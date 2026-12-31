@@ -211,6 +211,10 @@ Default:
 QSY-CAT_Proxy.log
 ```
 
+If there is no log file, check that `LOG_ENABLED=1` is set in `proxy_config.ini`.
+
+Older entries are in `QSY-CAT_Proxy.1.log` (newest) to `QSY-CAT_Proxy.5.log` (oldest). See [Log rotation](../README.md#log-rotation).
+
 When reporting a problem, include:
 
 - proxy version;
