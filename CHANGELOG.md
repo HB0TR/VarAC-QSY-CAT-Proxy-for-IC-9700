@@ -9,6 +9,9 @@ All notable changes to this project will be documented in this file.
 - Size-based log rotation: `LOG_MAX_SIZE_MB` (default 10, `0` = off) and `LOG_BACKUP_COUNT` (default 5). Log content is unchanged, and a failed rotation never stops the proxy.
 - Offline log rotation test in GitHub Actions.
 
+### Fixed
+- RF/10-Hz readback rounds the reported frequency to the nearest 10 Hz instead of answering `FA` when the IC-9700 VFO is between 10 Hz steps. This is the suspected cause of VarAC losing the frequency after the VFO knob is turned (issue #2); a test on the radio is pending. Safety windows and set commands are unchanged.
+
 ## V5.04 - 2026-09-27
 
 ### Added

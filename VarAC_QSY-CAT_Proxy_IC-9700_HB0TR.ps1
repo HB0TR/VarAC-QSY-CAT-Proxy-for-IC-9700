@@ -1139,6 +1139,9 @@ namespace QO100CatProxyV504
             return rxHz>=rxMin && rxHz<=rxMax;
         }
 
+        // Display only: the VFO knob can leave the IF between 10 Hz steps, so round
+        // to the nearest CAT unit. The window check uses the exact radio frequency,
+        // and the rounded value is never written to the radio by this readback.
         private bool TryMapRxToVarac(long rxHz,out long catUnits)
         {
             catUnits=-1;
@@ -1146,12 +1149,13 @@ namespace QO100CatProxyV504
             if (rxHz<rxMin || rxHz>rxMax || rxConverterLoHz<0 ||
                 rxHz>Int64.MaxValue-rxConverterLoHz) return false;
             long rfHz=rxHz+rxConverterLoHz;
-            if (rfHz%10!=0 || rfHz/10>9999999999L)
+            long units=rfHz/10+(rfHz%10>=5?1:0);
+            if (units>9999999999L)
             {
-                Log("VARAC CAT RF/10-Hz readback rejected: IF is not on a 10 Hz step or RF exceeds 10 BCD digits.");
+                Log("VARAC CAT RF/10-Hz readback rejected: RF exceeds 10 BCD digits.");
                 return false;
             }
-            catUnits=rfHz/10;
+            catUnits=units;
             return true;
         }
 
