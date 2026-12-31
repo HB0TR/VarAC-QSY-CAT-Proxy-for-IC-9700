@@ -97,6 +97,8 @@ D0 and D1 writes were operationally tested as independent in native SAT mode.
 
 ## Optional TX follow (`TX_FOLLOWS_RX_VFO=1`)
 
+With SAT tracking on NOR, the IC-9700 already moves D1/TX with the VFO knob. TX follow is mainly useful when tracking is not on NOR.
+
 After answering a VarAC frequency readback, the proxy compares `D0/RX - RX_TX_DELTA_HZ` with the last D1/TX value it set. If they differ in two consecutive, identical readings and both safety windows pass:
 
 1. `1C 00` — read the TX state; continue only if the radio reports receive.

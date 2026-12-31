@@ -4,15 +4,30 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
-## Unveröffentlicht
+## V5.06 - 2026-12-31
+
+Die CAT- und Funkgerätesteuerung ist gegenüber V5.05 unverändert. Dieses Release dokumentiert einen Test von V5.05 an einem echten IC-9700 und bringt die deutsche Dokumentation.
+
+### Am IC-9700 getestet (nur Empfang, mit einem Test-Client anstelle von VarAC)
+- Die Anzeige folgt dem VFO-Knopf und wird auf 10 Hz gerundet (433,596077 MHz wurde als 433,596080 MHz gemeldet), ohne `FA`-Antwort.
+- `TX_FOLLOWS_RX_VFO=1` setzte D1/TX mit SAT-Tracking auf REV bei D0/RX 433,597000 MHz auf 144,097000 MHz, etwa 2 bis 4 Sekunden nach dem Drehen.
+- QSY, Log, `LOG_ENABLED=0` und Beenden funktionieren.
+
+### Nicht am Funkgerät getestet
+- Die Sperre der Nachführung während des Sendens, der Betrieb mit VarAC/VARA selbst, die Grenzen der Frequenzfenster und die Log-Rotation. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
 
 ### Neu
 - Deutsche Fassungen von README, Anleitungen und Änderungsliste, mit Sprachumschalter oben auf jeder Seite. Die Issue-Formulare und die Pull-Request-Vorlage sind zweisprachig.
 - Das Release-Paket enthält beide Sprachen, und die Release-Notizen haben einen deutschen Teil.
+- Sicherheitshinweis: USB SEND am IC-9700 darf nicht auf DTR oder RTS des COM-Ports stehen, den der Proxy verwendet. Das Funkgerät könnte sonst schon beim Start des Proxys senden.
+- Anleitung, wie du in Windows den CI-V-COM-Port findest.
+
+### Behoben
+- In der Dokumentation stand, dass der VFO-Knopf nur D0/RX bewegt. Mit SAT-Tracking auf NOR führt der IC-9700 D1/TX selbst nach. `TX_FOLLOWS_RX_VFO=1` nützt vor allem, wenn das Tracking nicht auf NOR steht.
 
 ## V5.05 - 2026-12-31
 
-**Noch nicht am Funkgerät getestet:** Die Änderungen rund um den VFO-Knopf in diesem Release (Rundung beim Rücklesen und `TX_FOLLOWS_RX_VFO`) haben nur Offline-Tests ohne IC-9700 bestanden. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
+**Bei der Veröffentlichung nur offline getestet** (Test am Funkgerät: siehe V5.06). Die Änderungen rund um den VFO-Knopf in diesem Release (Rundung beim Rücklesen und `TX_FOLLOWS_RX_VFO`) hatten nur Offline-Tests ohne IC-9700 bestanden. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
 
 ### Neu
 - Wählbar mit `TX_FOLLOWS_RX_VFO=1`: Wird D0/RX mit dem VFO-Knopf des IC-9700 verstellt, folgt D1/TX mit `RX - RX_TX_DELTA_HZ`. Auslöser ist das Rücklesen der Frequenz durch VarAC. Der Proxy wartet auf zwei gleiche Messungen, prüft beide Sicherheitsfenster und den Sendezustand des Funkgeräts und kehrt auf D0/RX zurück. Der Standard `0` behält das bisherige Verhalten.

@@ -28,7 +28,7 @@ $common = @('127.0.0.1', 9701, '127.0.0.1', 4532, 'COM1', 115200, [byte]0xA2,
             $false, [long]433595000, [long]144095000, $true)
 foreach ($rfMode in @($true, $false)) {
     $constructorArguments = $common + @($rfMode, [long]10056000000, 'offline-test.log')
-    $proxy = New-Object -TypeName QO100CatProxyV505.Proxy -ArgumentList $constructorArguments
+    $proxy = New-Object -TypeName QO100CatProxyV506.Proxy -ArgumentList $constructorArguments
     try {
         if ($rfMode) {
             Test-Map $proxy 'TryMapVaracFrequency' 1048959500 $true 433595000
