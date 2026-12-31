@@ -1,5 +1,7 @@
 # Security and safety
 
+**English** | [Deutsch](SECURITY.de.md)
+
 This project controls a radio transmitter. Treat unexpected behavior as a station-safety issue as well as a software bug.
 
 ## Network exposure

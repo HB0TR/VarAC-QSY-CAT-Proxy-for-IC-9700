@@ -1,6 +1,14 @@
 # Changelog
 
+**English** | [Deutsch](CHANGELOG.de.md)
+
 All notable changes to this project will be documented in this file.
+
+## Unreleased
+
+### Added
+- German versions of the README, guides and changelog, with a language switch at the top of each page. The issue forms and the pull request template are bilingual.
+- The release package contains both languages, and the release notes include a German part.
 
 ## V5.05 - 2026-12-31
 

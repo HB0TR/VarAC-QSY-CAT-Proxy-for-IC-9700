@@ -1,67 +1,69 @@
-name: Bug report
-description: Report a CAT/QSY, PTT, or IC-9700 interoperability problem
+name: Bug report / Fehler melden
+description: Report a CAT/QSY, PTT, or IC-9700 problem, in English or German / Problem mit CAT/QSY, PTT oder IC-9700 melden, auf Deutsch oder Englisch
 title: "[Bug] "
 labels: ["bug"]
 body:
   - type: dropdown
     id: area
     attributes:
-      label: Affected area
+      label: Affected area / Betroffener Bereich
       options:
         - CAT / QSY
         - PTT
-        - Both CAT / QSY and PTT
+        - Both CAT / QSY and PTT / Beides
         - Startup / COM port
-        - Other
+        - Other / Anderes
     validations:
       required: true
   - type: input
     id: proxy
     attributes:
-      label: Proxy version
-      placeholder: V5.00
+      label: Proxy version / Version des Proxys
+      placeholder: V5.05
     validations:
       required: true
   - type: input
     id: varac
     attributes:
-      label: VarAC version
+      label: VarAC version / VarAC-Version
     validations:
       required: true
   - type: input
     id: firmware
     attributes:
-      label: IC-9700 firmware version
+      label: IC-9700 firmware version / Firmware-Version des IC-9700
   - type: textarea
     id: config
     attributes:
-      label: Relevant configuration
-      description: Include CAT host/port, PTT host/port, COM port, IF frequencies and converter arrangement. Remove anything you do not want public.
+      label: Relevant configuration / Betreffende Einstellungen
+      description: >-
+        Include CAT host/port, PTT host/port, COM port, IF frequencies and converter arrangement. Remove anything you do not want public. /
+        Gib CAT-Host/Port, PTT-Host/Port, COM-Port, ZF-Frequenzen und Konverteraufbau an. Entferne alles, was nicht öffentlich werden soll.
     validations:
       required: true
   - type: textarea
     id: log
     attributes:
-      label: Relevant proxy log excerpt
+      label: Relevant proxy log excerpt / Ausschnitt aus dem Proxy-Log
       render: text
     validations:
       required: true
   - type: textarea
     id: expected
     attributes:
-      label: Expected behavior
+      label: Expected behavior / Erwartetes Verhalten
     validations:
       required: true
   - type: textarea
     id: actual
     attributes:
-      label: Actual behavior
+      label: Actual behavior / Tatsächliches Verhalten
     validations:
       required: true
   - type: checkboxes
     id: safety
     attributes:
-      label: Safety check
+      label: Safety check / Sicherheit
       options:
-        - label: I reproduced the issue using a safe TX drive level / test arrangement.
+        - label: I reproduced the issue using a safe TX drive level / test arrangement. / Ich habe den Fehler mit sicherer Sendeleistung oder sicherem Testaufbau nachgestellt.
           required: true

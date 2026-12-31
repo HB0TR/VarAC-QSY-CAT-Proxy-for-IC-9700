@@ -1,23 +1,23 @@
-name: Feature request
-description: Suggest a new mapping, rig behavior, or usability improvement
+name: Feature request / Wunsch
+description: Suggest an improvement, in English or German / Verbesserung vorschlagen, auf Deutsch oder Englisch
 title: "[Feature] "
 labels: ["enhancement"]
 body:
   - type: textarea
     id: problem
     attributes:
-      label: Use case
-      description: What station configuration or workflow needs this feature?
+      label: Use case / Anwendungsfall
+      description: What station configuration or workflow needs this feature? / Für welche Station oder welchen Ablauf brauchst du das?
     validations:
       required: true
   - type: textarea
     id: proposal
     attributes:
-      label: Proposed behavior
+      label: Proposed behavior / Vorgeschlagenes Verhalten
     validations:
       required: true
   - type: textarea
     id: hardware
     attributes:
-      label: Hardware / IF details
-      description: Include transceiver, RX IF, TX IF, LO values and converter model if relevant.
+      label: Hardware / IF details / Technik und ZF
+      description: Include transceiver, RX IF, TX IF, LO values and converter model if relevant. / Falls wichtig, Funkgerät, RX-ZF, TX-ZF, LO-Werte und Konvertermodell.

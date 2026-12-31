@@ -1,5 +1,7 @@
 # Troubleshooting
 
+**English** | [Deutsch](TROUBLESHOOTING.de.md)
+
 ## Proxy says the COM port does not exist or is busy
 
 - Check `RADIO_PORT` in `proxy_config.ini`.

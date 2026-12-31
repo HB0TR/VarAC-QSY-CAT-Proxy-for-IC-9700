@@ -1,16 +1,17 @@
-## Summary
+## Summary / Zusammenfassung
 
-Describe the change and the station use case.
+Describe the change and the station use case. / Beschreibe die Änderung und den Anwendungsfall an der Station.
 
-## Testing
+## Testing / Tests
 
-- [ ] PowerShell syntax checked
-- [ ] Tested without unintended PTT
-- [ ] CAT/QSY tested
-- [ ] PTT tested if affected
-- [ ] Safety windows reviewed if affected
+- [ ] PowerShell syntax checked / PowerShell-Syntax geprüft
+- [ ] Tested without unintended PTT / Ohne ungewolltes PTT getestet
+- [ ] CAT/QSY tested / CAT/QSY getestet
+- [ ] PTT tested if affected / PTT getestet, falls betroffen
+- [ ] Safety windows reviewed if affected / Sicherheitsfenster geprüft, falls betroffen
+- [ ] Guides updated in both languages if affected / Anleitungen in beiden Sprachen angepasst, falls betroffen
 
-## Hardware / software used
+## Hardware / software used / Verwendete Technik und Software
 
 - VarAC version:
 - IC-9700 firmware:
@@ -18,6 +19,6 @@ Describe the change and the station use case.
 - TX IF:
 - Converter setup:
 
-## Notes
+## Notes / Hinweise
 
-Please avoid committing runtime logs containing information you do not want public.
+Please avoid committing runtime logs containing information you do not want public. / Bitte keine Logdateien mit Angaben hochladen, die nicht öffentlich werden sollen.

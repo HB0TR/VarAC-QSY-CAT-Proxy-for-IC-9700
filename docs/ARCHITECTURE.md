@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [Deutsch](ARCHITECTURE.de.md)
+
 ## Purpose
 
 VarAC presents one receive/downlink frequency to CAT. In the HBØTR QO-100 station, the IC-9700 must maintain two coordinated IF frequencies while operating full duplex:
