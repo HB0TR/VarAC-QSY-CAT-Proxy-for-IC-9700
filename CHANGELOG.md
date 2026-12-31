@@ -5,6 +5,8 @@ All notable changes to this project will be documented in this file.
 ## Unreleased
 
 ### Added
+- Opt-in `TX_FOLLOWS_RX_VFO=1`: when D0/RX is tuned with the IC-9700 VFO knob, D1/TX follows at `RX - RX_TX_DELTA_HZ`. It is driven by VarAC frequency readback, waits for two identical readings, checks both safety windows and the radio's TX state, and returns to D0/RX. The default `0` keeps the existing behavior.
+- Offline tests for TX follow with a simulated radio. Validation on a real IC-9700 is pending.
 - `LOG_ENABLED` (default 1): `0` writes no log file; messages still appear in the proxy window. Suggested by Lutz.
 - Size-based log rotation: `LOG_MAX_SIZE_MB` (default 10, `0` = off) and `LOG_BACKUP_COUNT` (default 5). Log content is unchanged, and a failed rotation never stops the proxy.
 - Offline log rotation test in GitHub Actions.

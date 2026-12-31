@@ -70,6 +70,10 @@ jobs:
         shell: powershell
         run: .\tools\Test_Cat_Rf10Hz_Offline.ps1
 
+      - name: Verify TX follow with a simulated radio
+        shell: powershell
+        run: .\tools\Test_TxFollow_Offline.ps1
+
       - name: Verify log rotation without a radio
         shell: powershell
         run: .\tools\Test_Log_Rotation_Offline.ps1

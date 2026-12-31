@@ -220,6 +220,7 @@ STARTUP_SET_FREQUENCIES=1
 QO100_DL_RF_HZ=10489595000
 RX_CONVERTER_LO_HZ=10056000000
 VARAC_CAT_RF_10HZ=0
+TX_FOLLOWS_RX_VFO=0
 
 RX_IF_MIN_HZ=433000000
 RX_IF_MAX_HZ=434000000
@@ -283,6 +284,21 @@ For each valid VarAC QSY mapped to the configured 433 MHz RX window, V5.04 perfo
 ```
 
 The D0 and D1 frequency writes were tested independently in SATELLITE mode; setting one side did not move the other side.
+
+### Optional: D1/TX follows the VFO knob
+
+By default, only startup and a VarAC QSY set D1/TX. Turning the IC-9700 VFO knob moves D0/RX alone, so the next transmission stays on the previous uplink frequency. To let D1/TX follow, set:
+
+```ini
+TX_FOLLOWS_RX_VFO=1
+```
+
+- VarAC **Read frequency** must be ON. The proxy checks D0/RX only when VarAC polls it.
+- D1/TX moves after two identical readings, so about 2 to 4 seconds after you stop turning with a 2-second interval. **Wait for the `TX FOLLOW: SAT D0/RX ...` log line before transmitting**; until then D1/TX is still on the old frequency.
+- Nothing is written if D1/TX already matches, if either frequency is outside its safety window, or if the radio reports that it is transmitting or does not answer the TX-state query (`1C 00`).
+- With `STARTUP_SET_FREQUENCIES=0`, a retained D1/TX that does not match `RX - RX_TX_DELTA_HZ` is also aligned.
+
+This option has been tested only against a simulated radio. Validation on a real IC-9700 is pending; make the first test without transmitting.
 
 ### VarAC CAT commands accepted by V5.04
 
@@ -443,6 +459,7 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
 │   ├── Test_Cat_Rf10Hz_Offline.ps1
+│   ├── Test_TxFollow_Offline.ps1
 │   └── Test_Log_Rotation_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
