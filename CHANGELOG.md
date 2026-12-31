@@ -2,7 +2,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## Unreleased
+## V5.05 - 2026-12-31
+
+**Not yet tested on a radio:** the VFO-knob changes in this release (readback rounding and `TX_FOLLOWS_RX_VFO`) have passed only offline tests without an IC-9700. Make the first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).
 
 ### Added
 - Opt-in `TX_FOLLOWS_RX_VFO=1`: when D0/RX is tuned with the IC-9700 VFO knob, D1/TX follows at `RX - RX_TX_DELTA_HZ`. It is driven by VarAC frequency readback, waits for two identical readings, checks both safety windows and the radio's TX state, and returns to D0/RX. The default `0` keeps the existing behavior.
@@ -13,6 +15,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 - RF/10-Hz readback rounds the reported frequency to the nearest 10 Hz instead of answering `FA` when the IC-9700 VFO is between 10 Hz steps. This is the suspected cause of VarAC losing the frequency after the VFO knob is turned (issue #2); a test on the radio is pending. Safety windows and set commands are unchanged.
+
+### Upgrade
+- An existing `proxy_config.ini` keeps working. Without the new options, TX follow stays off and logging stays on with rotation at 10 MB.
 
 ## V5.04 - 2026-09-27
 

@@ -11,7 +11,7 @@ $end = $text.IndexOf("`n'@", $bodyStart)
 if ($bodyStart -le 0 -or $end -lt 0) { throw 'Embedded C# source markers are incomplete.' }
 $csharp = $text.Substring($bodyStart, $end - $bodyStart)
 $csharp = [regex]::Replace($csharp, '\bSerialPort\b', 'SimulatedRadio')
-$csharp = $csharp.Replace('namespace QO100CatProxyV504', 'namespace TxFollowTest')
+$csharp = $csharp.Replace('namespace QO100CatProxyV505', 'namespace TxFollowTest')
 $csharp += @'
 
 namespace TxFollowTest
