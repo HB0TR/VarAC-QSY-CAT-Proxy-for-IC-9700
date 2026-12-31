@@ -73,3 +73,7 @@ jobs:
       - name: Verify TX follow with a simulated radio
         shell: powershell
         run: .\tools\Test_TxFollow_Offline.ps1
+
+      - name: Verify log rotation without a radio
+        shell: powershell
+        run: .\tools\Test_Log_Rotation_Offline.ps1
