@@ -67,6 +67,8 @@ $startupTxHz    = $startupRxHz - $rxTxDelta
 
 $ignoreMode= ((Get-Cfg $cfg 'IGNORE_VARAC_MODE_COMMANDS' '1') -ne '0')
 $logPath   = Join-Path $PSScriptRoot (Get-Cfg $cfg 'LOG_FILE' 'QSY-CAT_Proxy.log')
+$logEnabled= (Get-LogCfgInt $cfg 'LOG_ENABLED' 1 0 1) -eq 1
+if (-not $logEnabled) { $logPath = '' }  # empty path = no log file, console output only
 $logMaxMb  = Get-LogCfgInt $cfg 'LOG_MAX_SIZE_MB' 10 0 1024
 $logBackups= Get-LogCfgInt $cfg 'LOG_BACKUP_COUNT' 5 1 99
 
@@ -1200,6 +1202,7 @@ namespace QO100CatProxyV504
 
         private void AppendLogLine(string line)
         {
+            if (String.IsNullOrEmpty(logFile)) return; // LOG_ENABLED=0
             try { File.AppendAllText(logFile,line+Environment.NewLine,Encoding.UTF8); } catch { }
         }
 
@@ -1215,7 +1218,7 @@ namespace QO100CatProxyV504
         // file and rotation is retried after one minute.
         private void RotateLogIfNeeded(int nextBytes)
         {
-            if (logMaxBytes <= 0 || DateTime.UtcNow < logRotateRetryUtc) return;
+            if (String.IsNullOrEmpty(logFile) || logMaxBytes <= 0 || DateTime.UtcNow < logRotateRetryUtc) return;
             try
             {
                 FileInfo current = new FileInfo(logFile);
@@ -1266,6 +1269,7 @@ Write-Host ('CAT/Frequency: {0}:{1}   Hamlib/PTT: {2}:{3}' -f $listenHost,$liste
 Write-Host ('Radio: {0}   Baud: {1}' -f $radioPort,$baud)
 Write-Host ('RX/TX offset: {0} Hz' -f $rxTxDelta)
 Write-Host ('VarAC CAT frequency: {0}' -f $(if ($varacRf10Hz) {'QO-100 RF / 10 Hz'} else {'IC-9700 IF / 1 Hz'}))
+Write-Host ('Log file: {0}' -f $(if ($logEnabled) {$logPath} else {'OFF (LOG_ENABLED=0)'}))
 Write-Host ('Startup frequencies: {0}' -f $(if ($startupSetFreq) {'ON'} else {'OFF'}))
 if ($startupSetFreq) {
     Write-Host ('  QO-100 DL RF:   {0:F6} MHz' -f ($qo100DlRfHz/1000000.0))

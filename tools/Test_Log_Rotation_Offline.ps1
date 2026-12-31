@@ -15,13 +15,14 @@ $retryField = [QO100CatProxyV504.Proxy].GetField('logRotateRetryUtc', $flags)
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('qsycat-log-test-' + [guid]::NewGuid().ToString('N'))
 
 function Assert([bool]$Condition, [string]$Message) { if (-not $Condition) { throw "FAILED: $Message" } }
-function New-TestProxy([string]$Name, [long]$MaxBytes, [int]$Backups) {
+function New-TestProxy([string]$Name, [long]$MaxBytes, [int]$Backups, [switch]$NoFile) {
     $script:dir = Join-Path $root $Name
     New-Item -ItemType Directory -Path $script:dir | Out-Null
+    $path = if ($NoFile) { '' } else { Join-Path $script:dir 'proxy.log' }
     $p = New-Object -TypeName QO100CatProxyV504.Proxy -ArgumentList @(
         '127.0.0.1', 9701, '127.0.0.1', 4532, 'COM1', 115200, [byte]0xA2,
         [long]289500000, [long]433000000, [long]434000000, [long]144000000, [long]146000000,
-        $false, [long]433595000, [long]144095000, $true, $false, [long]10056000000, (Join-Path $script:dir 'proxy.log'))
+        $false, [long]433595000, [long]144095000, $true, $false, [long]10056000000, $path)
     $p.ConfigureLogRotation($MaxBytes, $Backups)
     return $p
 }
@@ -47,6 +48,15 @@ $console = [Console]::Out
 [Console]::SetOut([System.IO.TextWriter]::Null)
 $proxies = @()
 try {
+    # Log switched off: no file, messages still reach the console.
+    $p = New-TestProxy 'disabled' 500 2 -NoFile; $proxies += $p
+    $capture = New-Object System.IO.StringWriter
+    [Console]::SetOut($capture)
+    Write-TestLines $p 1 100
+    [Console]::SetOut([System.IO.TextWriter]::Null)
+    Assert (@(Get-ChildItem -LiteralPath $dir).Count -eq 0) 'LOG_ENABLED=0 must not write a file'
+    Assert ($capture.ToString() -match 'LINE 0100' -and $capture.ToString() -notmatch 'LOG ROTATION') 'LOG_ENABLED=0 keeps clean console output'
+
     # Rotation off: one file, every line kept.
     $p = New-TestProxy 'off' 0 2; $proxies += $p
     Write-TestLines $p 1 100
@@ -107,5 +117,6 @@ foreach ($case in @(@($null, 10), @('0', 0), @('25', 25), @('abc', 10), @('-1', 
     Assert ($got -eq $case[1]) "LOG_MAX_SIZE_MB=$($case[0]) gave $got, expected $($case[1])"
 }
 $shipped = Read-SimpleIni (Join-Path $PSScriptRoot '..\proxy_config.ini')
+Assert ($shipped['LOG_ENABLED'] -eq '1') 'the log must be on by default'
 Assert ($shipped['LOG_MAX_SIZE_MB'] -eq '10' -and $shipped['LOG_BACKUP_COUNT'] -eq '5') 'proxy_config.ini must contain the documented defaults'
 Write-Host 'Offline log rotation OK; no radio port opened.'

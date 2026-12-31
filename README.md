@@ -227,6 +227,7 @@ TX_IF_MIN_HZ=144000000
 TX_IF_MAX_HZ=146000000
 
 IGNORE_VARAC_MODE_COMMANDS=1
+LOG_ENABLED=1
 LOG_FILE=QSY-CAT_Proxy.log
 LOG_MAX_SIZE_MB=10
 LOG_BACKUP_COUNT=5
@@ -414,6 +415,10 @@ Before the first transmit test:
 See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 The proxy writes `QSY-CAT_Proxy.log` next to the script. This file is intentionally ignored by Git.
+
+### Turning the log file off
+
+Set `LOG_ENABLED=0` to write no log file. Messages still appear in the proxy window, and existing log files are left untouched. The default is `1`. Turn the log back on before reproducing a problem you want to report.
 
 ### Log rotation
 
