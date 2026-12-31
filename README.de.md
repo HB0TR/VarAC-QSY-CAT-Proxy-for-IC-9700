@@ -1,0 +1,535 @@
+# VarAC QSY-CAT Proxy für den IC-9700 von HBØTR V5.05
+
+[English](README.md) | **Deutsch**
+
+Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in einer QO-100-Station mit Transverter. V5.05 rundet die zurückgelesene Frequenz auf 10 Hz, damit VarAC dem VFO-Knopf folgt, führt auf Wunsch die TX-Frequenz nach und begrenzt die Grösse der Logdatei. Der wählbare CAT-Modus mit 10 Hz Auflösung für QO-100-HF-Frequenzen, der native SATELLITE-/Vollduplex-Betrieb und die automatische Bandzuordnung D0/D1 bleiben erhalten.
+
+**Autor:** HBØTR Stefan Franz  
+**QRZ:** https://www.qrz.com/db/HB0TR  
+**Version:** V5.05
+
+> Dies ist ein unabhängiges Amateurfunkprojekt. Es steht in keiner Verbindung zu VarAC, Icom, Kuhne electronic oder dem Autor der VARA-Software und wird von diesen nicht unterstützt.
+
+## Neu in V5.05
+
+- **Anzeige beim Drehen am VFO-Knopf:** Im RF/10-Hz-Modus wird die an VarAC gemeldete Frequenz auf die nächsten 10 Hz gerundet. Eine VFO-Stellung zwischen zwei Schritten wird deshalb nicht mehr abgelehnt.
+- **TX-Nachführung (wählbar, standardmässig aus):** Mit `TX_FOLLOWS_RX_VFO=1` folgt D1/TX, wenn du D0/RX mit dem VFO-Knopf des Funkgeräts verstellst.
+- **Logdatei:** Sie wird nach Grösse rotiert, und `LOG_ENABLED=0` schaltet sie ab.
+
+> **Noch nicht am Funkgerät getestet:** Die Rundung der Anzeige und die TX-Nachführung haben bisher nur Offline-Tests ohne IC-9700 bestanden. Mach den ersten Test, ohne zu senden.
+
+### RF/10-Hz-CAT-Modus aus V5.04 bleibt erhalten
+
+Mit der Option `VARAC_CAT_RF_10HZ=1` kann VarAC bei 10'489 MHz anzeigen und QSY machen, während der Proxy den IC-9700 auf die RX-ZF bei 433 MHz und die zugehörige TX-ZF bei 144 MHz abstimmt. Verwende dazu den passenden [VarAC-CAT-Abschnitt](docs/VarAC-QO100-RF10Hz-CAT.ini) und setze in VarAC **Offset Hz auf 0**. Die CAT-Auflösung von 10 Hz teilt die elfstellige HF-Frequenz, damit sie in die fünf BCD-Bytes von Icom passt. Der Proxy rechnet sie wieder in Hz um und zieht `RX_CONVERTER_LO_HZ` ab.
+
+Standard ist `0`, also die V5.03-kompatible ZF-Steuerung mit 1 Hz. Der neue Modus lehnt fehlerhafte HF-CAT-Befehle und solche ausserhalb des Fensters ab, statt sie an den IC-9700 weiterzugeben. Offline-Tests decken Umrechnung, Rücklesen und Sicherheitsgrenzen ab.
+
+**Stand der Praxistests (28.09.2026):** Lutz hat das QSY im RF/10-Hz-Modus mit VarAC 15.0.18 und IC-9700 1.50 bestätigt, nachdem er beim Start von VarAC einmal die gespeicherte QO-100-Frequenz 10'489,595 MHz gewählt hatte. Bei ausgeschaltetem Rücklesen zeigt das Log einen gültigen absoluten Schreibbefehl `25 00` und danach einen Befehl für einen Slot höher. Der Proxy setzte D0/RX auf 433,597550 MHz und D1/TX auf 144,097550 MHz, beides vom Funkgerät bestätigt. Screenshots zeigen zuerst 10'489,595 MHz und nach dem QSY 10'489,597550 MHz. Lutz berichtet ausserdem, dass **Load last frequency** die manuelle Auswahl beim Start erspart und dass das regelmässige Rücklesen mit QSY über Auswahlliste und Slots funktioniert, sobald VarAC eine Startfrequenz hat. Wurde danach am VFO-Knopf des Funkgeräts gedreht, blieb die Frequenzanzeige in VarAC stehen. Der Proxy rundet die angezeigte Frequenz jetzt auf die nächsten 10 Hz, statt eine VFO-Stellung zwischen zwei 10-Hz-Schritten abzulehnen. Das ist die vermutete Ursache; die Korrektur muss noch am Funkgerät mit eingeschaltetem Rücklesen getestet werden. Siehe [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).
+
+### CAT-Kompatibilität und Beenden aus V5.03 bleiben erhalten
+
+V5.03 verbessert Kompatibilität und Programmablauf. Grundlage war die Rückmeldung einer Station mit Windows 10, VarAC 15.0.18 und IC-9700 1.50.
+
+### CAT/QSY-Kompatibilität
+
+Der Proxy protokolliert jedes eingehende CAT-Telegramm von VarAC und erkennt diese Icom-Formen zum Setzen der Frequenz:
+
+- `25 00 + 5 BCD-Bytes`
+- `25 01 + 5 BCD-Bytes`
+- klassisch `05 + 5 BCD-Bytes`
+- CI-V-Sendefrequenz `00 + 5 BCD-Bytes`
+
+Erkannte Frequenzänderungen innerhalb des eingestellten RX-Fensters bei 433 MHz werden in den getesteten nativen SAT-Ablauf umgesetzt, der D0/RX und D1/TX gemeinsam setzt. Unbekannte CAT-Telegramme werden vor dem Weiterleiten protokolliert. So sind künftige Unterschiede in der Rig-Definition von VarAC in `QSY-CAT_Proxy.log` sichtbar.
+
+Das Rücklesen der Frequenz unterstützt `03` sowie die Abfragen `25 00` und `25 01`. Im neuen RF/10-Hz-Modus wird die QO-100-HF in Einheiten von 10 Hz gemeldet, im bisherigen Modus die SAT-ZF von D0/RX in Einheiten von 1 Hz.
+
+### Beenden zusammen mit VarAC
+
+V5.03 beendet sich absichtlich immer, sobald VarAC die CAT-Verbindung schliesst. Dafür gibt es keinen INI-Schalter.
+
+Bei einer CAT-Trennung macht der Proxy Folgendes:
+
+1. Er schliesst den CAT-Socket von VarAC.
+2. Er sendet zur Sicherheit ein natives SAT-`PTT OFF` (`1C 00 00`).
+3. Er beendet die Hauptschleife.
+4. Er schliesst die CAT/PTT-Ports und die serielle Schnittstelle zum IC-9700.
+5. Das Startfenster kann sich normal schliessen.
+
+Die Batch-Datei wartet nur nach einem Fehler auf eine Taste. Nach einem normalen Ende durch VarAC schliesst sich das Fenster von selbst.
+
+### SAT-Initialisierung aus V5.02 bleibt erhalten
+
+Bevor der Proxy Betriebsart oder Frequenz ändert, prüft er weiterhin SAT D0/D1. Liegt D0 auf 2 m und D1 auf 70 cm, tauscht er MAIN/SUB einmal mit `07 B0`, liest beide Seiten erneut und fährt nur fort, wenn D0 die RX-Seite auf 70 cm und D1 die TX-Seite auf 2 m ist.
+
+## Datenfluss
+
+```text
+QO-100-Downlinkfrequenz in VarAC
+        |
+        | HF / 10 Hz in fünf CAT-BCD-Bytes
+        v
+QO-100-CAT-Einheiten RF/10 Hz
+        |
+        v
++------------------------------------------------+
+| VarAC QSY-CAT Proxy V5.05                      |
+|                                                |
+| CAT/QSY: TCP 127.0.0.1:9701                    |
+| PTT:     Hamlib-kompatibel TCP 127.0.0.1:4532  |
+|                                                |
+| SAT D0 / RX = HF - Konverter-LO (433 MHz ZF)   |
+| SAT D1 / TX = D0 - 289.500 MHz                 |
+| PTT = natives CI-V 1C 00 01 / 1C 00 00         |
++------------------------------------------------+
+        |
+        v
+COM5 / 115200 / CI-V A2h
+        |
+        v
+Icom IC-9700 im SATELLITE-Modus
+        |
+        +--> D0: 433 MHz Downlink, Empfang
+        |
+        +--> D1: 144 MHz Uplink, Senden,
+             während D0 aktiv bleibt
+```
+
+## Getestetes Vollduplex-Verhalten
+
+Der native SAT-Vollduplex-Betrieb von V5.03 wurde am IC-9700 der Station HBØTR mit diesem Verhalten bestätigt:
+
+- `16 5A 01` schaltet den nativen SATELLITE-Modus ein.
+- `07 D0` spricht die SAT-Seite Downlink/RX bei 433 MHz an.
+- `07 D1` spricht die SAT-Seite Uplink/TX bei 144 MHz an.
+- V5.03 prüft D0/D1 vor der Initialisierung und verwendet `07 B0` nur, wenn die beiden SAT-Bänder vertauscht sind.
+- Beide SAT-Seiten lassen sich auf USB-D setzen:
+  - `06 01 01`: USB
+  - `1A 06 01 02`: DATA ein, Filter 2
+- Der CI-V-Befehl `05` setzt die Frequenzen von D0 und D1 unabhängig voneinander.
+- PTT verwendet nur `1C 00 01` und `1C 00 00`.
+- Beim Senden auf 144 MHz blieb der Downlink bei 433 MHz aktiv, und das eigene Signal über QO-100 war hörbar.
+
+## Was du brauchst
+
+- Windows 10 oder Windows 11
+- VarAC mit VARA SAT
+- Icom IC-9700, per USB angeschlossen und in Windows als COM-Port sichtbar
+- CI-V-Adresse `A2h` am IC-9700
+- USB-CI-V mit 115200 Baud
+- QO-100-Konverter mit rund 433 MHz RX-ZF und 144 MHz TX-ZF
+- freien lokalen TCP-Port `9701` für CAT/QSY
+- freien lokalen TCP-Port `4532` für Hamlib-kompatibles PTT
+
+Ein virtuelles COM-Port-Paar ist nicht nötig.
+
+## Schnellstart
+
+1. Lade das Repository herunter oder klone es.
+2. Passe `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt.
+3. Prüfe in `proxy_config.ini` die Konverterwerte und `QO100_DL_RF_HZ`.
+4. Starte `Start_VarAC_QSY-CAT_Proxy.bat`.
+5. Der Proxy öffnet das Funkgerät, schaltet bei Bedarf den SATELLITE-Modus ein und prüft die Bandzuordnung D0/D1. Sind 2 m und 70 cm vertauscht, tauscht er MAIN/SUB mit `07 B0`. Dann setzt er beide SAT-Seiten auf USB-D, stellt auf Wunsch die Startfrequenzen ein und prüft das Ergebnis.
+6. Erst nach erfolgreicher Initialisierung öffnet er den CAT-Port `9701` und den PTT-Port `4532`.
+7. Starte VarAC / VARA SAT.
+8. Für Anzeige und QSY bei 10 GHz richte zuerst den unten beschriebenen RF/10-Hz-CAT-Abschnitt und die Proxy-Option ein. Schalte erst danach in VarAC das Rücklesen der Frequenz ein.
+9. Verwende für den ersten Sendetest die kleinste sichere Steuerleistung und prüfe die ganze Konverterkette.
+
+Schliesst VarAC später die CAT-Verbindung, beendet sich V5.05 von selbst.
+
+## VarAC einrichten
+
+Die Menü- und Feldnamen stehen hier so, wie VarAC sie auf Englisch anzeigt.
+
+### Application Launcher
+
+Wähle **VARA SAT** als Modem-Anwendung.
+
+<a href="docs/images/application-launcher.jpg"><img src="docs/images/application-launcher.jpg" alt="Einstellungen im Application Launcher von VarAC" width="100%"></a>
+
+### Frequenzsteuerung: QO-100-Modus RF/10 Hz (empfohlen für die 10-GHz-Anzeige)
+
+1. Hänge den Abschnitt aus [`docs/VarAC-QO100-RF10Hz-CAT.ini`](docs/VarAC-QO100-RF10Hz-CAT.ini) an die `VarAC_cat_commands.ini` deiner **installierten** VarAC-Version an. Die vorhandenen Rig-Abschnitte bleiben stehen.
+2. Setze in `proxy_config.ini` `VARAC_CAT_RF_10HZ=1` und lass für diesen Konverter `RX_CONVERTER_LO_HZ=10056000000`.
+3. Wähle in VarAC den neuen Rig-Namen und diese Einstellungen:
+
+```text
+Frequency control: CAT
+Rig:               IC-9700 QO-100 Proxy RF 10Hz
+CAT connection:    TCP
+Host:              127.0.0.1
+Port:              9701
+Mode:              USB-D
+Offset Hz:         0
+Load last frequency: ON, oder nach dem Start von VarAC einmal die QO-100-Voreinstellung wählen
+Read frequency:    ON, alle 2 Sekunden; VFO-Korrektur noch nicht am Funkgerät getestet
+```
+
+Eingegeben und angezeigt wird die Downlinkfrequenz als **HF**, zum Beispiel 10'489,595 MHz. Der neue CAT-Abschnitt verwendet `SetFreqVfoA_hz_res=10` und `ReadFreqVfoA_Result_hz_res=10`. In beiden Richtungen stehen also Einheiten von 10 Hz in den zehn BCD-Ziffern von Icom. Die Umrechnung macht der Proxy:
+
+```text
+VarAC HF 10,489.595 MHz / 10 Hz = 1,048,959,500 CAT-Einheiten
+Proxy RX-ZF = 10,489.595 MHz - 10,056.000 MHz = 433.595 MHz
+Proxy TX-ZF = 433.595 MHz - 289.500 MHz = 144.095 MHz
+```
+
+Trag in diesem Modus in VarAC bei Offset Hz nicht `-10056000000` ein. Die Hilfe von VarAC warnt davor, Offset und Rücklesen gleichzeitig zu verwenden. Logs aus der Praxis zeigten zudem ungültige BCD-Bytes beim QSY mit der bisherigen CAT-Definition (10 Stellen, 1 Hz). Den LO des Konverters berücksichtigt der Proxy über `RX_CONVERTER_LO_HZ`. `QO100_DL_RF_HZ` legt unabhängig davon die Startfrequenz fest, bevor sich VarAC verbindet.
+
+### Bisheriger ZF/1-Hz-Modus, kompatibel mit V5.03
+
+Mit `VARAC_CAT_RF_10HZ=0` behältst du den ursprünglichen CAT-Abschnitt `Icom IC-9700` von VarAC. Er überträgt die ZF bei 433 MHz in Einheiten von 1 Hz. Dieser Modus rechnet die HF im CAT-Weg **nicht** um, VarAC muss also die tatsächliche ZF senden. Die bisherige Einstellung Offset Hz bei 10 GHz ist für zuverlässiges Slot-QSY nicht bestätigt und kein Ersatz für den RF/10-Hz-Abschnitt.
+
+### PTT-Steuerung
+
+```text
+PTT configuration: Hamlib
+Host:              localhost
+Port:              4532
+```
+
+Der Proxy nimmt die Hamlib-Befehle `T 1` und `T 0` entgegen.
+
+<a href="docs/images/varac-rig-control.jpg"><img src="docs/images/varac-rig-control.jpg" alt="RIG Control in VarAC für den IC-9700-Proxy" width="100%"></a>
+
+## IC-9700 mit V5.05
+
+V5.05 ist für den **nativen SATELLITE-Modus** gebaut.
+
+```text
+SATELLITE-Modus:       ON
+D0 / Downlink / RX:    433 MHz ZF, USB-D
+D1 / Uplink / TX:      144 MHz ZF, USB-D
+CI-V-Adresse:          A2h
+USB-CI-V-Baudrate:     115200
+```
+
+Der Proxy stellt SATELLITE-Modus und USB-D selbst ein. Die serielle Schnittstelle öffnet er so:
+
+```text
+Data:      8N1
+Handshake: none
+DTR:       HIGH
+RTS:       HIGH
+```
+
+## Proxy einstellen
+
+Standardinhalt von `proxy_config.ini`:
+
+```ini
+LISTEN_HOST=127.0.0.1
+LISTEN_PORT=9701
+
+HAMLIB_HOST=127.0.0.1
+HAMLIB_PORT=4532
+
+RADIO_PORT=COM5
+BAUD=115200
+CIV_ADDRESS=A2
+
+RX_TX_DELTA_HZ=289500000
+
+STARTUP_SET_FREQUENCIES=1
+QO100_DL_RF_HZ=10489595000
+RX_CONVERTER_LO_HZ=10056000000
+VARAC_CAT_RF_10HZ=0
+TX_FOLLOWS_RX_VFO=0
+
+RX_IF_MIN_HZ=433000000
+RX_IF_MAX_HZ=434000000
+TX_IF_MIN_HZ=144000000
+TX_IF_MAX_HZ=146000000
+
+IGNORE_VARAC_MODE_COMMANDS=1
+LOG_ENABLED=1
+LOG_FILE=QSY-CAT_Proxy.log
+LOG_MAX_SIZE_MB=10
+LOG_BACKUP_COUNT=5
+```
+
+Die Kommentare in der Datei selbst sind englisch. Das bedeuten die Einstellungen:
+
+| Einstellung | Bedeutung |
+|---|---|
+| `LISTEN_HOST`, `LISTEN_PORT` | Adresse und Port für CAT/QSY von VarAC |
+| `HAMLIB_HOST`, `HAMLIB_PORT` | Adresse und Port für PTT von VarAC |
+| `RADIO_PORT`, `BAUD`, `CIV_ADDRESS` | COM-Port, Baudrate und CI-V-Adresse des IC-9700 |
+| `RX_TX_DELTA_HZ` | Abstand zwischen RX-ZF und TX-ZF |
+| `STARTUP_SET_FREQUENCIES` | `1` stellt beim Start die Frequenzen ein, `0` lässt sie unverändert |
+| `QO100_DL_RF_HZ` | QO-100-Downlinkfrequenz beim Start, in Hz |
+| `RX_CONVERTER_LO_HZ` | LO des Empfangskonverters, in Hz |
+| `VARAC_CAT_RF_10HZ` | `1` für den RF/10-Hz-Modus, `0` für den bisherigen ZF/1-Hz-Modus |
+| `TX_FOLLOWS_RX_VFO` | `1` führt D1/TX dem VFO-Knopf nach, `0` nicht |
+| `RX_IF_MIN_HZ`, `RX_IF_MAX_HZ` | Sicherheitsfenster der RX-ZF |
+| `TX_IF_MIN_HZ`, `TX_IF_MAX_HZ` | Sicherheitsfenster der TX-ZF |
+| `IGNORE_VARAC_MODE_COMMANDS` | `1` gibt Betriebsart-Befehle von VarAC nicht ans Funkgerät weiter |
+| `LOG_ENABLED`, `LOG_FILE` | Logdatei ein oder aus, und ihr Name |
+| `LOG_MAX_SIZE_MB`, `LOG_BACKUP_COUNT` | Grösse, ab der rotiert wird, und Anzahl alter Dateien |
+
+### Berechnung der Startfrequenz
+
+Mit dieser Einstellung:
+
+```ini
+STARTUP_SET_FREQUENCIES=1
+```
+
+rechnet der Proxy:
+
+```text
+D0/RX-ZF = QO100_DL_RF_HZ - RX_CONVERTER_LO_HZ
+D1/TX-ZF = D0/RX-ZF - RX_TX_DELTA_HZ
+```
+
+Mit den Standardwerten:
+
+```text
+QO100_DL_RF_HZ      = 10,489.595 MHz
+RX_CONVERTER_LO_HZ  = 10,056.000 MHz
+D0/RX-ZF             =    433.595 MHz
+RX_TX_DELTA_HZ       =    289.500 MHz
+D1/TX-ZF             =    144.095 MHz
+```
+
+Die HF steht als **ganze Zahl in Hz** in der Datei (`10489595000`). So gibt es keine Verwechslung beim Dezimaltrennzeichen.
+
+Mit dieser Einstellung:
+
+```ini
+STARTUP_SET_FREQUENCIES=0
+```
+
+behält der IC-9700 beim Start seine vorhandenen SAT-Frequenzen. Sicherheitsfenster und USB-D werden trotzdem geprüft.
+
+Das Hilfsskript `tools/Test_QO100_Startup_Frequency_Config_HB0TR.ps1` prüft die Berechnung aus der INI-Datei, ohne den COM-Port zu öffnen oder das Funkgerät zu verstellen.
+
+## QSY-Ablauf
+
+Für jedes gültige QSY von VarAC innerhalb des eingestellten RX-Fensters bei 433 MHz sendet V5.05:
+
+```text
+07 D0       SAT D0/RX wählen
+05 ...      gewünschte RX-ZF setzen
+07 D1       SAT D1/TX wählen
+05 ...      RX-ZF - 289.500 MHz setzen
+07 D0       zurück auf D0/RX
+```
+
+Das Setzen von D0 und D1 wurde im SATELLITE-Modus einzeln getestet. Die jeweils andere Seite verstellte sich dabei nicht.
+
+### Wählbar: D1/TX folgt dem VFO-Knopf
+
+Standardmässig wird D1/TX nur beim Start und bei einem QSY von VarAC gesetzt. Drehst du am VFO-Knopf des IC-9700, bewegt sich nur D0/RX, und die nächste Aussendung bleibt auf der bisherigen Uplinkfrequenz. Damit D1/TX folgt, setze:
+
+```ini
+TX_FOLLOWS_RX_VFO=1
+```
+
+- **Read frequency** muss in VarAC eingeschaltet sein. Der Proxy prüft D0/RX nur, wenn VarAC die Frequenz abfragt.
+- D1/TX folgt nach zwei gleichen Messungen, bei einem Intervall von 2 Sekunden also etwa 2 bis 4 Sekunden nach dem Drehen. **Warte vor dem Senden auf die Logzeile `TX FOLLOW: SAT D0/RX ...`.** Bis dahin steht D1/TX noch auf der alten Frequenz.
+- Es wird nichts geschrieben, wenn D1/TX bereits passt, wenn eine der beiden Frequenzen ausserhalb ihres Sicherheitsfensters liegt oder wenn das Funkgerät gerade sendet oder die Abfrage des Sendezustands (`1C 00`) nicht beantwortet.
+- Bei `STARTUP_SET_FREQUENCIES=0` wird auch ein beibehaltenes D1/TX angeglichen, das nicht zu `RX - RX_TX_DELTA_HZ` passt.
+
+Diese Option wurde bisher nur mit einem simulierten Funkgerät getestet. Der Test an einem echten IC-9700 steht noch aus. Mach den ersten Test, ohne zu senden.
+
+### CAT-Befehle von VarAC, die V5.05 annimmt
+
+Im bisherigen ZF-Modus nimmt V5.05 dieselben neuen und klassischen Icom-Frequenzbefehle an wie V5.03. Im RF/10-Hz-Modus werden nur korrekt aufgebaute Befehle angenommen, die im RX-Sicherheitsfenster liegen:
+
+```text
+25 00 <5 BCD-Bytes>   VFO/Frequenz setzen
+25 01 <5 BCD-Bytes>   andere VFO-Auswahl
+05    <5 BCD-Bytes>   Frequenz setzen, klassisch
+00    <5 BCD-Bytes>   CI-V-Form «Frequenz senden»
+03                    aktuelle D0/RX-Frequenz lesen
+25 00                 VFO/Frequenz lesen
+25 01                 andere Auswahl zum Lesen
+```
+
+Jedes eingehende CAT-Telegramm steht im Log mit `VARAC CAT RX:`. Ein erkanntes QSY wird zusätzlich als `VARAC CAT SET FREQ ...` protokolliert, danach folgt der normale SAT-QSY-Ablauf in fünf Schritten.
+
+## PTT-Ablauf
+
+Die PTT-Steuerung im nativen SAT-Vollduplex ist bewusst einfach:
+
+```text
+PTT ON:   1C 00 01
+PTT OFF:  1C 00 00
+```
+
+Für PTT werden weder `07 D0/D1` noch der Tausch `07 B0` (XCHG) verwendet.
+
+## USB-D und Betriebsart-Befehle von VarAC
+
+V5.05 setzt beide SAT-Seiten mit dem getesteten klassischen CI-V-Ablauf auf USB-D:
+
+```text
+06 01 01
+1A 06 01 02
+```
+
+Danach prüft der Proxy durch Rücklesen, ob USB und DATA eingeschaltet sind.
+
+Lass diese Einstellung stehen:
+
+```ini
+IGNORE_VARAC_MODE_COMMANDS=1
+```
+
+Den Icom-Betriebsartbefehl `0x26` von VarAC bestätigt der Proxy selbst, statt ihn ans Funkgerät weiterzugeben. So bleibt der geprüfte USB-D-Zustand erhalten, und der Proxy ist nicht darauf angewiesen, dass `0x26` im SATELLITE-Modus des IC-9700 funktioniert.
+
+## Sicherheit beim Start
+
+Bevor V5.05 die CAT/PTT-Ports öffnet, prüft es:
+
+- Der SATELLITE-Modus ist eingeschaltet.
+- D0/D1 enthalten das erwartete Bandpaar 70 cm / 2 m. War es vertauscht, wird es mit `07 B0` korrigiert.
+- D0/RX steht auf USB-D.
+- D1/TX steht auf USB-D.
+- D0/RX liegt im eingestellten Sicherheitsfenster der RX-ZF.
+- D1/TX liegt im eingestellten Sicherheitsfenster der TX-ZF.
+- Ist das Setzen der Startfrequenz eingeschaltet, werden genau die gewünschten Werte zurückgelesen.
+- D0/RX wird nach dem Schreiben von D1/TX nochmals geprüft.
+
+Schlägt die Initialisierung fehl, bleiben die CAT/PTT-Ports geschlossen.
+
+## Erwartete Log-Ausgabe
+
+Der Proxy schreibt seine Meldungen auf Englisch. Ein erfolgreicher Start mit der Standardfrequenz enthält ähnliche Zeilen wie:
+
+```text
+INIT OK: SATELLITE = ON
+INIT BAND MAP PROBE: D0/MAIN 433.595000 MHz | D1/SUB 144.095000 MHz
+INIT BAND MAP OK: D0/MAIN is 70 cm RX and D1/SUB is 2 m TX; no exchange required.
+INIT START FREQUENCIES: ON | D0/RX 433.595000 MHz | D1/TX 144.095000 MHz
+INIT OK: D0/RX = USB-D
+INIT OK: D0/RX = 433.595000 MHz
+INIT OK: D1/TX = USB-D
+INIT OK: D1/TX = 144.095000 MHz
+RADIO INIT COMPLETE: SATELLITE ON | D0/RX 433.595000 MHz USB-D | D1/TX 144.095000 MHz USB-D | D0 selected.
+```
+
+Ein erfolgreiches QSY sieht etwa so aus:
+
+```text
+SAT QSY 1/5 select D0/RX (07 D0) ... OK (FB)
+SAT QSY 2/5 set D0/RX frequency (05) ... OK (FB)
+SAT QSY 3/5 select D1/TX (07 D1) ... OK (FB)
+SAT QSY 4/5 set D1/TX frequency (05) ... OK (FB)
+SAT QSY 5/5 select D0/RX again (07 D0) ... OK (FB)
+FREQ: SAT D0/RX 433.595000 MHz | SAT D1/TX 144.095000 MHz
+```
+
+Ein erfolgreicher PTT-Zyklus sieht etwa so aus:
+
+```text
+HAMLIB RX: T 1
+PTT TX ON (1C 00 01) ... OK (FB)
+PTT = TX | native SAT full-duplex active.
+
+HAMLIB RX: T 0
+PTT TX OFF (1C 00 00) ... OK (FB)
+PTT = RX | D0/downlink remains the receive side.
+```
+
+## Update von V5.04
+
+Eine vorhandene `proxy_config.ini` von V5.04 funktioniert weiter. Ohne die neuen Optionen bleibt die TX-Nachführung aus, und das Log bleibt eingeschaltet, mit Rotation bei 10 MB. Möchtest du das ändern, kopiere die neuen Optionen aus der mitgelieferten `proxy_config.ini`.
+
+## Update von V5.03
+
+V5.05 behält die SAT-Bandzuordnung, die Vollduplex-Steuerung und das Beenden über CAT aus V5.03. Vorhandene Konfigurationen ohne `VARAC_CAT_RF_10HZ` laufen im bisherigen ZF/1-Hz-Modus weiter. Für Anzeige und QSY bei 10 GHz verwende den passenden RF/10-Hz-CAT-Abschnitt und setze die neue INI-Option auf `1`.
+
+Darauf solltest du achten:
+
+- Im RF/10-Hz-Modus muss Offset Hz in VarAC `0` sein. Lade beim Start eine gespeicherte Frequenz oder wähle einmal die QO-100-Voreinstellung. Laut Praxisbericht funktioniert das regelmässige Rücklesen mit QSY über Voreinstellung und Slots. Die Korrektur für den VFO-Knopf (Anzeige auf 10 Hz gerundet) muss noch am Funkgerät getestet werden.
+- Der Proxy prüft RF/10-Hz-Schreibbefehle gegen beide ZF-Sicherheitsfenster und lehnt unbekannte Frequenzformen ab.
+- Startdatei und Konfiguration tragen im Kopf V5.05.
+
+Kommst du direkt von V5.00 oder V5.01, lies auch die oben beschriebene Einrichtung des nativen SATELLITE-Modus.
+
+## Sicherheit
+
+Der Proxy steuert ein echtes Funkgerät und kann den Sender einschalten.
+
+Vor dem ersten Sendetest:
+
+- Reduziere die Steuerleistung des IC-9700 auf einen Wert, der für den Aufwärtskonverter sicher ist.
+- Prüfe die TX-ZF bei 144 MHz und die zulässige Eingangsleistung des Konverters.
+- Prüfe, ob der Downlink bei 433 MHz weiterhin richtig zugeordnet ist.
+- Verwende wo sinnvoll einen Dummyload oder einen geeigneten Testaufbau.
+- Vergewissere dich, dass PTT OFF den Sender zuverlässig wieder auf Empfang schaltet.
+- Halte die örtlichen Amateurfunkvorschriften und die Regeln zur HF-Sicherheit ein.
+
+## Fehlersuche
+
+Siehe [docs/TROUBLESHOOTING.de.md](docs/TROUBLESHOOTING.de.md).
+
+Der Proxy schreibt `QSY-CAT_Proxy.log` in den Ordner des Skripts. Git ignoriert diese Datei absichtlich.
+
+### Logdatei ausschalten
+
+Mit `LOG_ENABLED=0` wird keine Logdatei geschrieben. Die Meldungen erscheinen weiterhin im Proxy-Fenster, und vorhandene Logdateien bleiben unverändert. Standard ist `1`. Schalte das Log wieder ein, bevor du einen Fehler nachstellst, den du melden möchtest.
+
+### Log-Rotation
+
+Erreicht das Log `LOG_MAX_SIZE_MB` (Standard 10), wird es in `QSY-CAT_Proxy.1.log` umbenannt und ein neues begonnen. Ältere Dateien rücken weiter auf `.2.log`, `.3.log` und so fort. `LOG_BACKUP_COUNT` (Standard 5) alte Dateien bleiben erhalten, die älteste wird gelöscht. Mit den Standardwerten belegt das Log höchstens rund 60 MB. Das entspricht etwa vier Tagen Dauerbetrieb mit Rücklesen alle 2 Sekunden, geschätzt aus der Länge der Logzeilen.
+
+Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0` schaltet die Rotation aus. Fehlen diese Optionen in einer vorhandenen `proxy_config.ini`, gelten die Standardwerte. Ist eine Datei durch ein anderes Programm gesperrt, schreibt der Proxy in die aktuelle Datei weiter und versucht es nach einer Minute erneut.
+
+## Projektdateien
+
+```text
+.
+├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
+├── Start_VarAC_QSY-CAT_Proxy.bat
+├── proxy_config.ini
+├── README.md
+├── README.de.md
+├── CHANGELOG.md
+├── CHANGELOG.de.md
+├── LICENSE
+├── NOTICE
+├── CITATION.cff
+├── CONTRIBUTING.md
+├── CONTRIBUTING.de.md
+├── SECURITY.md
+├── SECURITY.de.md
+├── tools/
+│   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
+│   ├── Test_Cat_Rf10Hz_Offline.ps1
+│   ├── Test_TxFollow_Offline.ps1
+│   └── Test_Log_Rotation_Offline.ps1
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── ARCHITECTURE.de.md
+│   ├── TROUBLESHOOTING.md
+│   ├── TROUBLESHOOTING.de.md
+│   ├── VarAC-QO100-RF10Hz-CAT.ini
+│   ├── LICENSE-OPTIONS.md
+│   ├── LICENSE-OPTIONS.de.md
+│   └── images/
+└── .github/
+```
+
+Dateien mit der Endung `.de.md` sind die deutschen Fassungen. Bei Abweichungen gilt die englische Fassung.
+
+## Lizenz
+
+MIT-Lizenz, siehe [LICENSE](LICENSE).
+
+## Autor
+
+**HBØTR Stefan Franz**  
+https://www.qrz.com/db/HB0TR
+
+## Quellen
+
+- VarAC: https://www.varac-hamradio.com/
+- Anleitung zu den CAT-Befehlen in VarAC (englisch): https://www.varac-hamradio.com/post/rig-control-cat-command-file-cat-customization-guide
+- Icom IC-9700 CI-V Reference Guide (englisch): https://www.icomjapan.com/support/manual/2161/
+- Produktseite des Icom IC-9700 (englisch): https://www.icomjapan.com/lineup/products/IC-9700/
+- Kuhne electronic: https://www.kuhne-electronic.com/
+
+## Haftungsausschluss
+
+Für den Amateurfunkbetrieb gelten deine örtlichen Vorschriften und deine Lizenz. Du bist selbst verantwortlich für HF-Sicherheit, Frequenzgenauigkeit, Steuerleistung, belegte Bandbreite und rechtmässigen Betrieb. Diese Software wird ohne Gewährleistung bereitgestellt. Teste sie sorgfältig an deiner eigenen Station, bevor du dich darauf verlässt.

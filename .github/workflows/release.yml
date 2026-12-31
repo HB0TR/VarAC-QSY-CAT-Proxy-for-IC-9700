@@ -59,6 +59,10 @@ jobs:
           if ($readme -notmatch [regex]::Escape("V$version")) {
             throw "README does not contain V$version."
           }
+          $readmeDe = Get-Content "README.de.md" -Raw
+          if ($readmeDe -notmatch [regex]::Escape("V$version")) {
+            throw "README.de.md does not contain V$version."
+          }
 
       - name: Build release package
         id: build
@@ -75,12 +79,16 @@ jobs:
             "Start_VarAC_QSY-CAT_Proxy.bat",
             "proxy_config.ini",
             "README.md",
+            "README.de.md",
             "CHANGELOG.md",
+            "CHANGELOG.de.md",
             "CITATION.cff",
             "LICENSE",
             "NOTICE",
             "SECURITY.md",
-            "CONTRIBUTING.md"
+            "SECURITY.de.md",
+            "CONTRIBUTING.md",
+            "CONTRIBUTING.de.md"
           )
 
           foreach ($file in $rootFiles) {
@@ -114,10 +122,18 @@ jobs:
           $match = [regex]::Match($changelog, $pattern)
           $section = if ($match.Success) { $match.Value.Trim() } else { "See CHANGELOG.md for the V$version changes." }
 
+          $changelogDe = Get-Content -LiteralPath "CHANGELOG.de.md" -Raw
+          $matchDe = [regex]::Match($changelogDe, $pattern)
+          $sectionDe = if ($matchDe.Success) { $matchDe.Value.Trim() } else { "Die Änderungen in V$version stehen in CHANGELOG.de.md." }
+
           $notes = "# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V$version`r`n`r`n" +
+                   "**English** | Deutsch weiter unten`r`n`r`n" +
                    $section +
-                   "`r`n`r`n**Author:** HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR" +
-                   "`r`n`r`nPlease read the README and safety notes before the first transmit test.`r`n"
+                   "`r`n`r`nPlease read the README and safety notes before the first transmit test." +
+                   "`r`n`r`n---`r`n`r`n# Deutsch`r`n`r`n" +
+                   $sectionDe +
+                   "`r`n`r`nBitte lies vor dem ersten Sendetest die README und die Sicherheitshinweise." +
+                   "`r`n`r`n---`r`n`r`n**Author / Autor:** HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR`r`n"
           Set-Content -LiteralPath "RELEASE_NOTES.md" -Value $notes -Encoding utf8
 
       - name: Publish GitHub release

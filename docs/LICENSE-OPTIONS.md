@@ -1,5 +1,7 @@
 # License options
 
+**English** | [Deutsch](LICENSE-OPTIONS.de.md)
+
 This file is a practical decision guide, not legal advice.
 
 ## Recommended default: MIT

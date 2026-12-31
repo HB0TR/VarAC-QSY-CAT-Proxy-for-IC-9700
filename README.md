@@ -1,5 +1,7 @@
 # VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.05
 
+**English** | [Deutsch](README.de.md)
+
 A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 transverter setup. V5.05 rounds the frequency readback to 10 Hz for VFO-knob tuning, adds an optional TX follow and limits log growth, while retaining the optional 10 Hz CAT transport for QO-100 RF frequencies, the native SATELLITE/full-duplex and automatic D0/D1 band mapping.
 
 **Author:** HBØTR Stefan Franz  
@@ -462,12 +464,16 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 ├── Start_VarAC_QSY-CAT_Proxy.bat
 ├── proxy_config.ini
 ├── README.md
+├── README.de.md
 ├── CHANGELOG.md
+├── CHANGELOG.de.md
 ├── LICENSE
 ├── NOTICE
 ├── CITATION.cff
 ├── CONTRIBUTING.md
+├── CONTRIBUTING.de.md
 ├── SECURITY.md
+├── SECURITY.de.md
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
 │   ├── Test_Cat_Rf10Hz_Offline.ps1
@@ -475,12 +481,17 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 │   └── Test_Log_Rotation_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
+│   ├── ARCHITECTURE.de.md
 │   ├── TROUBLESHOOTING.md
+│   ├── TROUBLESHOOTING.de.md
 │   ├── VarAC-QO100-RF10Hz-CAT.ini
 │   ├── LICENSE-OPTIONS.md
+│   ├── LICENSE-OPTIONS.de.md
 │   └── images/
 └── .github/
 ```
+
+Files ending in `.de.md` are the German versions. If the two differ, the English version applies.
 
 ## License
 
