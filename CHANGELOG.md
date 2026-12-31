@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+- Opt-in `TX_FOLLOWS_RX_VFO=1`: when D0/RX is tuned with the IC-9700 VFO knob, D1/TX follows at `RX - RX_TX_DELTA_HZ`. It is driven by VarAC frequency readback, waits for two identical readings, checks both safety windows and the radio's TX state, and returns to D0/RX. The default `0` keeps the existing behavior.
+- Offline tests for TX follow with a simulated radio. Validation on a real IC-9700 is pending.
+
 ## V5.04 - 2026-09-27
 
 ### Added

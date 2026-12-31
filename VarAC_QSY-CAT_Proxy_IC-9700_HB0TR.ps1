@@ -57,6 +57,9 @@ if ($varacRf10Hz -and ($rxConverterLoHz -lt 0 -or $rxConverterLoHz % 10 -ne 0)) 
 $startupRxHz    = $qo100DlRfHz - $rxConverterLoHz
 $startupTxHz    = $startupRxHz - $rxTxDelta
 
+# Opt-in: let D1/TX follow D0/RX when the operator turns the radio's VFO knob.
+$txFollowsRxVfo = ((Get-Cfg $cfg 'TX_FOLLOWS_RX_VFO' '0') -eq '1')
+
 $ignoreMode= ((Get-Cfg $cfg 'IGNORE_VARAC_MODE_COMMANDS' '1') -ne '0')
 $logPath   = Join-Path $PSScriptRoot (Get-Cfg $cfg 'LOG_FILE' 'QSY-CAT_Proxy.log')
 
@@ -99,6 +102,12 @@ namespace QO100CatProxyV504
         private bool stopRequested = false;
         private bool catWasConnected = false;
 
+        // Optional VFO tracking (TX_FOLLOWS_RX_VFO). Set before Run().
+        public bool TxFollowsRxVfo = false;
+        private long freshRxHz = -1;        // last D0 value actually read; -1 if that read failed
+        private long followPendingRxHz = -1; // RX value waiting for a second, identical readback
+        private long followRejectedRxHz = -1;
+
         public Proxy(string host, int port, string hamHost, int hamPort, string radioPort, int baud, byte civAddress,
                      long deltaHz, long rxIfMinHz, long rxIfMaxHz, long txIfMinHz, long txIfMaxHz,
                      bool startupSetFrequencies, long startupRxFrequencyHz, long startupTxFrequencyHz,
@@ -135,6 +144,9 @@ namespace QO100CatProxyV504
                 "VARAC CAT: IC-9700 IF in 1 Hz BCD units (V5.03 compatible).");
             Log(String.Format("CAT/Frequency: {0} | Hamlib/PTT: {1} | Radio: {2} | {3} baud | CI-V {4:X2}h",
                 ((IPEndPoint)listener.LocalEndpoint), ((IPEndPoint)hamListener.LocalEndpoint), radio.PortName, radio.BaudRate, civ));
+
+            if (TxFollowsRxVfo)
+                Log("TX FOLLOW: ON | D1/TX follows D0/RX VFO changes seen by VarAC frequency readback.");
 
             radio.Open();
             Log("COM port to the IC-9700 is open.");
@@ -888,6 +900,7 @@ namespace QO100CatProxyV504
                 long catHz;
                 if (hz > 0 && TryMapRxToVarac(hz,out catHz)) ReplyFrequency25(f,catHz);
                 else ReplyAck(f,false);
+                FollowRxVfo();
                 return;
             }
             if (cmd == 0x03 && f.Length == 6)
@@ -896,6 +909,7 @@ namespace QO100CatProxyV504
                 long catHz;
                 if (hz > 0 && TryMapRxToVarac(hz,out catHz)) ReplyFrequency03(f,catHz);
                 else ReplyAck(f,false);
+                FollowRxVfo();
                 return;
             }
 
@@ -972,12 +986,66 @@ namespace QO100CatProxyV504
 
         private long QueryRxFrequency()
         {
+            freshRxHz = -1;
             if (!SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"RX read: select SAT D0/RX")) return lastRxHz;
             byte[] response = SendQuery(BuildCommand(new byte[]{0x03}),0x03,900);
             long hz=-1;
             if (response != null && response.Length >= 11) TryDecodeBcdFrequency(response,5,out hz);
-            if (hz > 0) lastRxHz = hz;
+            if (hz > 0) { lastRxHz = hz; freshRxHz = hz; }
             return hz > 0 ? hz : lastRxHz;
+        }
+
+        // Called after a VarAC readback has been answered. Retunes D1/TX only when
+        // the operator has moved D0/RX and stopped turning the knob.
+        private void FollowRxVfo()
+        {
+            if (!TxFollowsRxVfo) return;
+
+            // QueryRxFrequency falls back to a cached value; never retune on that.
+            long rxHz = freshRxHz;
+            long txHz = rxHz - delta;
+            if (rxHz <= 0 || txHz == lastTxHz) { followPendingRxHz = -1; return; }
+
+            // The knob acts on the selected side. Wait for two identical readbacks so
+            // that D1 is not selected while the operator is still turning D0.
+            if (rxHz != followPendingRxHz) { followPendingRxHz = rxHz; return; }
+
+            if (rxHz < rxMin || rxHz > rxMax || txHz < txMin || txHz > txMax)
+            {
+                if (rxHz != followRejectedRxHz)
+                    Log(String.Format("TX FOLLOW SAFETY STOP: D0/RX {0} Hz -> D1/TX {1} Hz is outside a safety window; D1/TX unchanged.",
+                        rxHz,txHz));
+                followRejectedRxHz = rxHz;
+                return;
+            }
+            followRejectedRxHz = -1;
+
+            // pttState only knows Hamlib PTT. Ask the radio as well, so that CAT,
+            // microphone and front-panel transmit also block retuning.
+            if (pttState) return;
+            byte[] tx = SendQuery(BuildCommand(new byte[]{0x1C,0x00}),0x1C,700);
+            if (tx == null || tx.Length != 8 || tx[5] != 0x00 || tx[6] != 0x00)
+            {
+                Log("TX FOLLOW: radio is transmitting or its TX state is unknown; D1/TX unchanged.");
+                return;
+            }
+
+            bool ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD1}),700,
+                "TX FOLLOW 1/3 select D1/TX (07 D1)");
+            if (ok) ok = SendAckCommand(BuildSetFreq05(txHz),700,
+                "TX FOLLOW 2/3 set D1/TX frequency (05)");
+            if (ok) lastTxHz = txHz;
+
+            // Always return to D0/RX, even if selecting or setting D1/TX failed.
+            bool d0Ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,
+                "TX FOLLOW 3/3 select D0/RX again (07 D0)");
+            if (!d0Ok) d0Ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,
+                "TX FOLLOW 3/3 retry select D0/RX (07 D0)");
+
+            if (ok) Log(String.Format("TX FOLLOW: SAT D0/RX {0:F6} MHz | SAT D1/TX {1:F6} MHz",
+                rxHz/1000000.0,txHz/1000000.0));
+            else Log("TX FOLLOW ERROR: D1/TX was not acknowledged; retrying at the next readback.");
+            if (!d0Ok) Log("TX FOLLOW ERROR: D0/RX could not be selected again.");
         }
 
         private void Forward(byte[] f)
@@ -1219,4 +1287,5 @@ $proxy = New-Object -TypeName QO100CatProxyV504.Proxy -ArgumentList @(
     $startupSetFreq,$startupRxHz,$startupTxHz,
     $ignoreMode,$varacRf10Hz,$rxConverterLoHz,$logPath
 )
+$proxy.TxFollowsRxVfo = $txFollowsRxVfo
 try { $proxy.Run() } finally { $proxy.Dispose() }

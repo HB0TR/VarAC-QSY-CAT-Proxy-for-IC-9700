@@ -93,6 +93,15 @@ For a new VarAC RX IF:
 
 D0 and D1 writes were operationally tested as independent in native SAT mode.
 
+## Optional TX follow (`TX_FOLLOWS_RX_VFO=1`)
+
+After answering a VarAC frequency readback, the proxy compares `D0/RX - RX_TX_DELTA_HZ` with the last D1/TX value it set. If they differ in two consecutive, identical readings and both safety windows pass:
+
+1. `1C 00` — read the TX state; continue only if the radio reports receive.
+2. `07 D1` — select D1/TX.
+3. `05 ...` — set D1/TX, only if step 2 was acknowledged.
+4. `07 D0` — return to D0/RX, also after a failure.
+
 ## PTT sequence
 
 Native SAT full-duplex:
