@@ -27,6 +27,14 @@ function Get-Cfg([hashtable]$Cfg,[string]$Key,[string]$Default) {
     if ($Cfg.ContainsKey($Key) -and $Cfg[$Key] -ne '') { return [string]$Cfg[$Key] }
     return $Default
 }
+# Logging options must never prevent the proxy from starting: warn and use the default.
+function Get-LogCfgInt([hashtable]$Cfg,[string]$Key,[int]$Default,[int]$Min,[int]$Max) {
+    $text = Get-Cfg $Cfg $Key ([string]$Default)
+    $value = 0
+    if ([int]::TryParse($text,[ref]$value) -and $value -ge $Min -and $value -le $Max) { return $value }
+    Write-Warning "$Key=$text is invalid (allowed: $Min..$Max); using $Default."
+    return $Default
+}
 
 $cfg       = Read-SimpleIni $ConfigPath
 $listenHost= Get-Cfg $cfg 'LISTEN_HOST' '127.0.0.1'
@@ -59,6 +67,8 @@ $startupTxHz    = $startupRxHz - $rxTxDelta
 
 $ignoreMode= ((Get-Cfg $cfg 'IGNORE_VARAC_MODE_COMMANDS' '1') -ne '0')
 $logPath   = Join-Path $PSScriptRoot (Get-Cfg $cfg 'LOG_FILE' 'QSY-CAT_Proxy.log')
+$logMaxMb  = Get-LogCfgInt $cfg 'LOG_MAX_SIZE_MB' 10 0 1024
+$logBackups= Get-LogCfgInt $cfg 'LOG_BACKUP_COUNT' 5 1 99
 
 $source = @'
 using System;
@@ -91,6 +101,9 @@ namespace QO100CatProxyV504
         private readonly bool varacRf10Hz;
         private readonly long rxConverterLoHz;
         private readonly string logFile;
+        private long logMaxBytes = 0;      // 0 = no rotation
+        private int logBackupCount = 1;
+        private DateTime logRotateRetryUtc = DateTime.MinValue;
         private readonly List<byte> appBuffer = new List<byte>();
         private readonly StringBuilder hamBuffer = new StringBuilder();
         private long lastRxHz = -1;
@@ -122,6 +135,11 @@ namespace QO100CatProxyV504
             radio.WriteTimeout = 1000;
             radio.ReadBufferSize = 16384;
             radio.WriteBufferSize = 4096;
+        }
+
+        public void ConfigureLogRotation(long maxBytes, int backupCount)
+        {
+            logMaxBytes = Math.Max(0,maxBytes); logBackupCount = Math.Max(1,backupCount);
         }
 
         public void Run()
@@ -1175,7 +1193,53 @@ namespace QO100CatProxyV504
         private void Log(string msg)
         {
             string line=DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+"  "+msg;
-            Console.WriteLine(line); try { File.AppendAllText(logFile,line+Environment.NewLine,Encoding.UTF8); } catch { }
+            Console.WriteLine(line);
+            RotateLogIfNeeded(Encoding.UTF8.GetByteCount(line)+Environment.NewLine.Length);
+            AppendLogLine(line);
+        }
+
+        private void AppendLogLine(string line)
+        {
+            try { File.AppendAllText(logFile,line+Environment.NewLine,Encoding.UTF8); } catch { }
+        }
+
+        // QSY-CAT_Proxy.log -> QSY-CAT_Proxy.1.log (newest) ... .N.log (oldest).
+        private string LogBackupPath(int number)
+        {
+            string extension = Path.GetExtension(logFile);
+            return logFile.Substring(0,logFile.Length-extension.Length) + "." +
+                number.ToString(CultureInfo.InvariantCulture) + extension;
+        }
+
+        // Never throws. If a file is locked, logging continues in the current
+        // file and rotation is retried after one minute.
+        private void RotateLogIfNeeded(int nextBytes)
+        {
+            if (logMaxBytes <= 0 || DateTime.UtcNow < logRotateRetryUtc) return;
+            try
+            {
+                FileInfo current = new FileInfo(logFile);
+                if (!current.Exists || current.Length == 0 || current.Length + nextBytes <= logMaxBytes) return;
+
+                // Shift only up to the first free number. A retry after a partly
+                // failed rotation therefore does not discard another old file.
+                int free = 1;
+                while (free <= logBackupCount && File.Exists(LogBackupPath(free))) free++;
+                if (free > logBackupCount)
+                {
+                    free = logBackupCount;
+                    File.Delete(LogBackupPath(free));
+                }
+                for (int i=free;i>1;i--) File.Move(LogBackupPath(i-1),LogBackupPath(i));
+                File.Move(logFile,LogBackupPath(1));
+            }
+            catch (Exception ex)
+            {
+                logRotateRetryUtc = DateTime.UtcNow.AddMinutes(1);
+                string line = DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+
+                    "  LOG ROTATION failed; continuing in the current file, retry in 1 min: "+ex.Message;
+                Console.WriteLine(line); AppendLogLine(line);
+            }
         }
 
         public void Dispose()
@@ -1219,4 +1283,5 @@ $proxy = New-Object -TypeName QO100CatProxyV504.Proxy -ArgumentList @(
     $startupSetFreq,$startupRxHz,$startupTxHz,
     $ignoreMode,$varacRf10Hz,$rxConverterLoHz,$logPath
 )
+$proxy.ConfigureLogRotation([long]$logMaxMb * 1MB, $logBackups)
 try { $proxy.Run() } finally { $proxy.Dispose() }

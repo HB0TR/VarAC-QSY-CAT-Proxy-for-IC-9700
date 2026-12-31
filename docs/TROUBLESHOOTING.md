@@ -211,6 +211,8 @@ Default:
 QSY-CAT_Proxy.log
 ```
 
+Older entries are in `QSY-CAT_Proxy.1.log` (newest) to `QSY-CAT_Proxy.5.log` (oldest). See [Log rotation](../README.md#log-rotation).
+
 When reporting a problem, include:
 
 - proxy version;

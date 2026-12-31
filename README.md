@@ -228,6 +228,8 @@ TX_IF_MAX_HZ=146000000
 
 IGNORE_VARAC_MODE_COMMANDS=1
 LOG_FILE=QSY-CAT_Proxy.log
+LOG_MAX_SIZE_MB=10
+LOG_BACKUP_COUNT=5
 ```
 
 ### Startup frequency calculation
@@ -413,6 +415,12 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 The proxy writes `QSY-CAT_Proxy.log` next to the script. This file is intentionally ignored by Git.
 
+### Log rotation
+
+When the log reaches `LOG_MAX_SIZE_MB` (default 10), it is renamed to `QSY-CAT_Proxy.1.log` and a new log is started. Older files move up to `.2.log`, `.3.log` and so on; `LOG_BACKUP_COUNT` (default 5) old files are kept and the oldest is deleted. The defaults use about 60 MB at most, which is roughly four days of continuous 2-second frequency readback (estimated from the log line lengths).
+
+Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn it off. Existing `proxy_config.ini` files without these options use the defaults. If a file is locked by another program, the proxy keeps logging to the current file and tries again after one minute.
+
 ## Project files
 
 ```text
@@ -429,7 +437,8 @@ The proxy writes `QSY-CAT_Proxy.log` next to the script. This file is intentiona
 ├── SECURITY.md
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
-│   └── Test_Cat_Rf10Hz_Offline.ps1
+│   ├── Test_Cat_Rf10Hz_Offline.ps1
+│   └── Test_Log_Rotation_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── TROUBLESHOOTING.md
