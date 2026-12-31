@@ -6,13 +6,13 @@ Die Meldungen des Proxys und die Feldnamen in VarAC sind englisch und stehen hie
 
 ## Der COM-Port fehlt oder ist belegt
 
-- Prüfe `RADIO_PORT` in `proxy_config.ini`.
+- Prüfe `RADIO_PORT` in `proxy_config.ini`. Der CI-V-Port ist normalerweise USB (A); sein Geräteinstanzpfad im Geräte-Manager endet auf `_A`.
 - Schliesse RS-BA1, OmniRig, WSJT-X, Logbuchprogramme, Testskripte und alles andere, was den COM-Port des IC-9700 verwendet.
 - Prüfe im Geräte-Manager von Windows, ob der IC-9700 per USB verbunden ist.
 
 ## Der Start bricht ab, bevor Port 9701 / 4532 geöffnet ist
 
-V5.05 öffnet die Ports absichtlich nur, wenn alles stimmt. Schau in `QSY-CAT_Proxy.log` nach.
+V5.06 öffnet die Ports absichtlich nur, wenn alles stimmt. Schau in `QSY-CAT_Proxy.log` nach.
 
 Typische Ursachen:
 
@@ -26,7 +26,7 @@ Typische Ursachen:
 
 ## Beim Start sind die Bänder von D0/D1 vertauscht
 
-V5.05 prüft die SAT-Bandzuordnung, bevor es Betriebsarten oder Frequenzen schreibt.
+V5.06 prüft die SAT-Bandzuordnung, bevor es Betriebsarten oder Frequenzen schreibt.
 
 Erscheint gelegentlich `INIT ERROR: SATELLITE readback missing`, hat der IC-9700 eine erste Abfrage `16 5A` nicht beantwortet. Das hat nichts mit der CAT-Frequenzcodierung von VarAC zu tun. Prüfe die COM-Verbindung sowie CI-V-Baudrate und -Adresse. Ein weiterer Start kann SAT ON und beide Bänder bestätigen, ohne dass am QSY etwas geändert wurde.
 
@@ -79,7 +79,7 @@ Die vorhandenen SAT-Frequenzen bleiben erhalten. Sicherheitsfenster und USB-D-In
 
 ## Frequenzänderungen in VarAC bewirken nichts
 
-V5.05 protokolliert jedes CAT-Telegramm von VarAC. Suche nach einem Slotwechsel oder einer manuellen Frequenzeingabe diese Zeilen:
+V5.06 protokolliert jedes CAT-Telegramm von VarAC. Suche nach einem Slotwechsel oder einer manuellen Frequenzeingabe diese Zeilen:
 
 ```text
 VARAC CAT RX: ...
@@ -87,7 +87,7 @@ VARAC CAT SET FREQ via ...
 SAT SET START: ...
 ```
 
-Erscheint `VARAC CAT RX`, aber nicht `VARAC CAT SET FREQ`, prüfe im Log die BCD-Decodierung oder die Ablehnung durch das HF-Fenster. V5.05 erkennt die Icom-Formen `25 00`, `25 01`, `05` und `00` zum Setzen der Frequenz.
+Erscheint `VARAC CAT RX`, aber nicht `VARAC CAT SET FREQ`, prüfe im Log die BCD-Decodierung oder die Ablehnung durch das HF-Fenster. V5.06 erkennt die Icom-Formen `25 00`, `25 01`, `05` und `00` zum Setzen der Frequenz.
 
 Für Anzeige und QSY bei 10 GHz verwende den eigenen [RF/10-Hz-CAT-Abschnitt für VarAC](VarAC-QO100-RF10Hz-CAT.ini). Hänge ihn an die installierte `VarAC_cat_commands.ini` an, wähle in VarAC den neuen Rig-Namen und stelle ein:
 
@@ -99,7 +99,7 @@ Port:              9701
 Mode:              USB-D
 Offset Hz:         0
 Load last frequency: ON, oder nach dem Start einmal die QO-100-Voreinstellung wählen
-Read frequency:    ON / 2 Sekunden; VFO-Korrektur noch nicht am Funkgerät getestet
+Read frequency:    ON / 2 Sekunden; VFO-Knopf mit Test-Client bestätigt
 ```
 
 Setze in `proxy_config.ini` `VARAC_CAT_RF_10HZ=1` und lass den richtigen Wert für `RX_CONVERTER_LO_HZ` stehen. Eine HF von 10'489,595 MHz ergibt 1'048'959'500 CAT-Einheiten und eine RX-ZF von 433,595 MHz. Im Log sollten alle fünf SAT-QSY-Schritte stehen. Lass PTT ausgeschaltet, während du die ersten Slotwechsel prüfst.
@@ -110,7 +110,7 @@ Der mitgelieferte CAT-Abschnitt `Icom IC-9700` hat `SetFreqVfoA_param_length=10`
 
 Bei einem ersten Test mit VarAC 15.0.18 war die Frequenz beim Start leer. Ein Slotwechsel sendete `25 00 55 02 00 00 00` (255 CAT-Einheiten = 2'550 Hz) ohne absolute Ausgangsfrequenz. Der Proxy lehnte diese Anfrage ausserhalb des Fensters sicher ab. Im nächsten Test mit ausgeschaltetem Rücklesen erzeugte die Auswahl der gespeicherten QO-100-Voreinstellung nach dem Start von VarAC einen absoluten Schreibbefehl `25 00` für 10'489,595 MHz HF. Ein Slot höher schrieb danach 10'489,597550 MHz HF. Der Proxy stellte D0/RX auf 433,597550 MHz und D1/TX auf 144,097550 MHz, beides mit `FB` bestätigt. Screenshots bestätigten Anzeige und Slotwechsel in VarAC. Wähle beim Start einmal die QO-100-Voreinstellung oder schalte **Load last frequency** ein. Laut Rückmeldung funktioniert nach diesem Schritt das Rücklesen alle 2 Sekunden mit QSY über Auswahlliste und Slots.
 
-**Rücklesen beim Drehen am VFO-Knopf (Korrektur noch nicht am Funkgerät getestet):** Laut Rückmeldung erschien die geänderte Frequenz nicht in VarAC, wenn am VFO-Knopf des IC-9700 gedreht wurde, auch nach erfolgreichem Start. Die vermutete, noch nicht durch ein Log bestätigte Ursache: Der Proxy antwortete mit `FA`, sobald der VFO nicht genau auf einem 10-Hz-Schritt stand. Jetzt rundet er die gemeldete Frequenz auf die nächsten 10 Hz. Die Anzeige in VarAC kann deshalb um bis zu 5 Hz vom Funkgerät abweichen. Das Auslesen verstellt das Funkgerät nicht, und Sicherheitsfenster und Setzbefehle sind unverändert.
+**Rücklesen beim Drehen am VFO-Knopf (an einem IC-9700 mit einem Test-Client bestätigt, noch nicht mit VarAC selbst):** Laut Rückmeldung erschien die geänderte Frequenz nicht in VarAC, wenn am VFO-Knopf des IC-9700 gedreht wurde, auch nach erfolgreichem Start. Die vermutete, noch nicht durch ein Log bestätigte Ursache: Der Proxy antwortete mit `FA`, sobald der VFO nicht genau auf einem 10-Hz-Schritt stand. Jetzt rundet er die gemeldete Frequenz auf die nächsten 10 Hz. Die Anzeige in VarAC kann deshalb um bis zu 5 Hz vom Funkgerät abweichen. Das Auslesen verstellt das Funkgerät nicht, und Sicherheitsfenster und Setzbefehle sind unverändert.
 
 So prüfst du es:
 
@@ -136,6 +136,12 @@ SAT QSY 4/5 set D1/TX frequency (05) ... OK (FB)
 
 Prüfe, ob das Funkgerät im nativen SATELLITE-Modus ist, und suche in den CI-V-Antworten nach `FA` oder Zeitüberschreitungen.
 
+Tritt das beim Drehen am VFO-Knopf auf, prüfe das SAT-Tracking am Funkgerät (**NOR/REV**). Mit NOR führt der IC-9700 D1/TX selbst nach. Setze sonst `TX_FOLLOWS_RX_VFO=1`.
+
+## Das Funkgerät sendet schon beim Start des Proxys
+
+Beende den Proxy und prüfe **USB SEND** am IC-9700. Es darf nicht auf DTR oder RTS des COM-Ports aus `RADIO_PORT` stehen, normalerweise USB (A), denn der Proxy öffnet diesen Port mit DTR und RTS HIGH. Am sichersten ist OFF; der Proxy schaltet PTT über CI-V.
+
 ## PTT funktioniert nicht
 
 Prüfe in VarAC:
@@ -153,11 +159,11 @@ HAMLIB RX: T 1
 PTT TX ON (1C 00 01) ... OK (FB)
 ```
 
-PTT wechselt in V5.05 nicht zwischen D0/D1 und verwendet kein XCHG. `07 B0` kommt nur beim Start vor, wenn die SAT-Bänder vertauscht sind.
+PTT wechselt in V5.06 nicht zwischen D0/D1 und verwendet kein XCHG. `07 B0` kommt nur beim Start vor, wenn die SAT-Bänder vertauscht sind.
 
 ## Beim Senden ist der Downlink nicht zu hören
 
-V5.05 baut auf dem nativen SAT-Vollduplex des IC-9700 auf. Prüfe:
+V5.06 baut auf dem nativen SAT-Vollduplex des IC-9700 auf. Prüfe:
 
 - Der SATELLITE-Modus ist eingeschaltet.
 - D0 ist die Seite Downlink/RX bei 433 MHz.
@@ -173,7 +179,7 @@ Lass diese Einstellung stehen:
 IGNORE_VARAC_MODE_COMMANDS=1
 ```
 
-V5.05 stellt USB-D selbst ein. Den VarAC-Befehl `0x26` bestätigt es standardmässig selbst, statt ihn ans Funkgerät weiterzugeben.
+V5.06 stellt USB-D selbst ein. Den VarAC-Befehl `0x26` bestätigt es standardmässig selbst, statt ihn ans Funkgerät weiterzugeben.
 
 ## VarAC zeigt keine Frequenz an
 
@@ -190,12 +196,12 @@ Der Proxy beantwortet die Abfragen `03`, `25 00` und `25 01` im RF-Modus mit der
 
 ## Der Proxy schliesst sich nicht mit VarAC
 
-V5.05 beendet sich immer, wenn VarAC den CAT-Socket trennt. Am Ende des Logs sollten ähnliche Meldungen stehen:
+V5.06 beendet sich immer, wenn VarAC den CAT-Socket trennt. Am Ende des Logs sollten ähnliche Meldungen stehen:
 
 ```text
-VarAC CAT connection closed. V5.05 hard-wired behavior: stopping proxy with VarAC.
+VarAC CAT connection closed. V5.06 hard-wired behavior: stopping proxy with VarAC.
 EXIT SAFETY PTT OFF (1C 00 00) ... OK (FB)
-V5.05 shutdown complete: VarAC CAT disconnected; proxy is exiting.
+V5.06 shutdown complete: VarAC CAT disconnected; proxy is exiting.
 ```
 
 Nach einem normalen Ende schliesst sich das Startfenster von selbst. Es bleibt nur offen, wenn PowerShell einen Fehlercode meldet.

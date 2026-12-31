@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the project and author."
 title: "VarAC QSY-CAT Proxy for IC-9700"
-version: "5.05"
+version: "5.06"
 date-released: 2026-12-31
 authors:
   - family-names: "Franz"
