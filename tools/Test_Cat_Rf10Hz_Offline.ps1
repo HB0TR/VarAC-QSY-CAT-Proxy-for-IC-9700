@@ -37,11 +37,27 @@ foreach ($rfMode in @($true, $false)) {
             Test-Map $proxy 'TryMapVaracFrequency' 433595000 $false -1
             Test-Map $proxy 'TryMapVaracFrequency' 1048000000 $false -1
             Test-Map $proxy 'TryMapRxToVarac' 433595000 $true 1048959500
-            Test-Map $proxy 'TryMapRxToVarac' 433595001 $false -1
+            # VFO knob between 10 Hz steps: readback rounds to the nearest CAT unit.
+            Test-Map $proxy 'TryMapRxToVarac' 433595001 $true 1048959500
+            Test-Map $proxy 'TryMapRxToVarac' 433595004 $true 1048959500
+            Test-Map $proxy 'TryMapRxToVarac' 433595005 $true 1048959501
+            Test-Map $proxy 'TryMapRxToVarac' 433595009 $true 1048959501
+            Test-Map $proxy 'TryMapRxToVarac' 433595010 $true 1048959501
+            # Rounding must not widen the RX window at either edge.
+            Test-Map $proxy 'TryMapRxToVarac' 433000000 $true 1048900000
+            Test-Map $proxy 'TryMapRxToVarac' 432999999 $false -1
+            Test-Map $proxy 'TryMapRxToVarac' 433999999 $true 1049000000
+            Test-Map $proxy 'TryMapRxToVarac' 434000000 $true 1049000000
+            Test-Map $proxy 'TryMapRxToVarac' 434000001 $false -1
             Test-Map $proxy 'TryMapRxToVarac' 435000000 $false -1
+            # Set commands stay exact and keep their window.
+            Test-Map $proxy 'TryMapVaracFrequency' 1048959501 $true 433595010
+            Test-Map $proxy 'TryMapVaracFrequency' 1048899999 $false -1
+            Test-Map $proxy 'TryMapVaracFrequency' 1049000001 $false -1
         } else {
             Test-Map $proxy 'TryMapVaracFrequency' 433595000 $true 433595000
             Test-Map $proxy 'TryMapRxToVarac' 433595000 $true 433595000
+            Test-Map $proxy 'TryMapRxToVarac' 433595001 $true 433595001
         }
     } finally {
         $proxy.Dispose()
