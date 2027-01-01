@@ -1,16 +1,24 @@
-# VarAC QSY-CAT Proxy für den IC-9700 von HBØTR V5.07
+# VarAC QSY-CAT Proxy für den IC-9700 von HBØTR V5.08-beta
 
 [English](README.md) | **Deutsch**
 
-Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in einer QO-100-Station mit Transverter. V5.07 macht die wählbare TX-Nachführung unabhängig vom Rücklesen der Frequenz durch VarAC und beschreibt das unbeaufsichtigte Auto-QSY. Der wählbare CAT-Modus mit 10 Hz Auflösung für QO-100-HF-Frequenzen, der native SATELLITE-/Vollduplex-Betrieb und die automatische Bandzuordnung D0/D1 bleiben erhalten.
+Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in einer QO-100-Station mit Transverter. V5.08-beta bringt eine wählbare grafische Oberfläche. Die wählbare TX-Nachführung, der CAT-Modus mit 10 Hz Auflösung für QO-100-HF-Frequenzen, der native SATELLITE-/Vollduplex-Betrieb und die automatische Bandzuordnung D0/D1 bleiben erhalten.
 
 **Autor:** HBØTR Stefan Franz  
 **QRZ:** https://www.qrz.com/db/HB0TR  
-**Version:** V5.07
+**Version:** V5.08-beta
 
 > Dies ist ein unabhängiges Amateurfunkprojekt. Es steht in keiner Verbindung zu VarAC, Icom, Kuhne electronic oder dem Autor der VARA-Software und wird von diesen nicht unterstützt.
 
-## Neu in V5.07
+## Neu in V5.08-beta
+
+- **Grafische Oberfläche:** `Start_Proxy_GUI.bat` öffnet ein Fenster auf Deutsch und Englisch, um den Proxy zu starten und zu stoppen, mit Startprüfung, allen Einstellungen, Log und Updates von GitHub nach einem Klick. Siehe [Grafische Oberfläche](#grafische-oberfläche).
+- **Sauberer Stopp von aussen:** Der Proxy schaltet zuerst den Sender aus und beendet sich dann.
+- **USB SEND wird geprüft:** Der Proxy liest die Einstellung bei jedem Start am Funkgerät aus und startet nicht, wenn sie den Sender tasten könnte.
+
+> **Beta:** Das Fenster lief an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5, auch beim Senden. Verwendet wurde der klassische IF/1-Hz-Modus, nicht der 10-GHz-Modus. Danach kamen der Start aus VarAC, der Eintrag per Knopf und der neue Update-Ablauf dazu. Diese liefen bisher nur im automatischen Test.
+
+### Funktionen aus V5.07 bleiben erhalten
 
 - **TX-Nachführung ohne Rücklesen durch VarAC:** Mit `TX_FOLLOWS_RX_VFO=1` liest der Proxy den VFO jetzt selbst etwa einmal pro Sekunde aus. Bis V5.06 bemerkte er das Drehen nur, wenn VarAC die Frequenz abfragte. Bei ausgeschaltetem **Read frequency** passierte deshalb nichts. Siehe [TX-Nachführung](#wählbar-d1tx-folgt-dem-vfo-knopf).
 - **Sichtbarer Zustand:** Log und Proxy-Fenster zeigen jetzt, ob die TX-Nachführung ON oder OFF ist, und ein falscher Wert führt zu einer Warnung.
@@ -91,7 +99,7 @@ QO-100-CAT-Einheiten RF/10 Hz
         |
         v
 +------------------------------------------------+
-| VarAC QSY-CAT Proxy V5.07                      |
+| VarAC QSY-CAT Proxy V5.08-beta                 |
 |                                                |
 | CAT/QSY: TCP 127.0.0.1:9701                    |
 | PTT:     Hamlib-kompatibel TCP 127.0.0.1:4532  |
@@ -144,7 +152,7 @@ Ein virtuelles COM-Port-Paar ist nicht nötig.
 ## Schnellstart
 
 1. Lade das Repository herunter oder klone es.
-2. Passe `RADIO_PORT` in `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt ([Port finden](#den-richtigen-com-port-finden)), und prüfe, dass **USB SEND** nicht auf DTR oder RTS dieses Ports steht.
+2. Passe `RADIO_PORT` in `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt ([Port finden](#den-richtigen-com-port-finden)).
 3. Prüfe in `proxy_config.ini` die Konverterwerte und `QO100_DL_RF_HZ`.
 4. Starte `Start_VarAC_QSY-CAT_Proxy.bat`.
 5. Der Proxy öffnet das Funkgerät, schaltet bei Bedarf den SATELLITE-Modus ein und prüft die Bandzuordnung D0/D1. Sind 2 m und 70 cm vertauscht, tauscht er MAIN/SUB mit `07 B0`. Dann setzt er beide SAT-Seiten auf USB-D, stellt auf Wunsch die Startfrequenzen ein und prüft das Ergebnis.
@@ -153,7 +161,30 @@ Ein virtuelles COM-Port-Paar ist nicht nötig.
 8. Für Anzeige und QSY bei 10 GHz richte zuerst den unten beschriebenen RF/10-Hz-CAT-Abschnitt und die Proxy-Option ein. Schalte erst danach in VarAC das Rücklesen der Frequenz ein.
 9. Verwende für den ersten Sendetest die kleinste sichere Steuerleistung und prüfe die ganze Konverterkette.
 
-Schliesst VarAC später die CAT-Verbindung, beendet sich V5.07 von selbst.
+Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta von selbst.
+
+## Grafische Oberfläche
+
+`Start_Proxy_GUI.bat` öffnet ein Fenster für den Proxy. Installieren musst du nichts: Es verwendet Windows PowerShell 5.1, das der Proxy ohnehin braucht. Das Fenster gibt es auf Deutsch und Englisch.
+
+<img src="docs/images/gui-betrieb.png" alt="Fenster des Proxys mit Frequenzen, Verbindungen und letzten Ereignissen" width="80%">
+
+*Automatischer Test mit simuliertem Funkgerät, darum mit anderen Netzwerkports.*
+
+- **Betrieb:** startet und stoppt den Proxy, startet VarAC, solange es nicht läuft, und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. RX liest der Proxy etwa einmal pro Sekunde aus, solange nicht gesendet wird. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Bleibt RX danach zwei Sekunden gleich, liest der Proxy TX einmal aus. Dafür wählt er kurz die TX-Seite, was am Display des Funkgeräts zu sehen ist. Klappt das Auslesen nicht, bittet dich das Fenster, TX am Funkgerät abzulesen. Die Bereichsprüfung des Proxys vor dem Senden verwendet den ausgelesenen Wert. Das ist am IC-9700 getestet, auch mit verbundenem VarAC.
+- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC, die Einstellungen in VarAC und die Startreihenfolge. Die Dateien von VarAC werden für die Prüfung der Einstellungen nur gelesen. Du bekommst einen Hinweis, wenn VarAC noch einen anderen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
+- **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Ganz unten steht die Lightning-Adresse für freiwillige Spenden. Falsche Eingaben werden abgelehnt. Auf Wunsch startet das Programm auch VarAC automatisch, sobald das Funkgerät bereit ist. Dafür wählst du VarAC.exe oder eine Verknüpfung aus. Kommentare in der Datei bleiben stehen.
+- **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
+
+**Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
+
+**Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Nachgefragt wird dabei nur, wenn VarAC verbunden ist. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
+
+**Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert. Vor dem Ersetzen prüft das Programm, ob die neue Version auf deinem Computer startet. Danach startet sie von selbst. Der Eintrag in VarAC stimmt weiterhin, weil der Ordner gleich bleibt. Ein offenes Fenster fragt alle zwölf Stunden erneut nach.
+
+`Start_VarAC_QSY-CAT_Proxy.bat` funktioniert weiterhin, ganz ohne Fenster.
+
+> **Am 1.1.2027 an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 getestet (IF/1-Hz-Modus, `VARAC_CAT_RF_10HZ=0`):** Startprüfung, Start von VarAC mit dem Knopf und automatisch, 25 Frequenzwechsel aus VarAC, 4 Aussendungen, RX- und TX-Anzeige beim Drehen am VFO und das Ende des Proxys beim Schliessen von VarAC. Noch nicht getestet: das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1` sowie ein echtes Update von GitHub. Später dazugekommen und nur automatisch getestet: der Start aus dem Applications Launcher von VarAC, **In VarAC eintragen** und der neue Update-Ablauf. Mach deinen ersten Test, ohne zu senden.
 
 ## VarAC einrichten
 
@@ -162,6 +193,15 @@ Die Menü- und Feldnamen stehen hier so, wie VarAC sie auf Englisch anzeigt.
 ### Application Launcher
 
 Wähle **VARA SAT** als Modem-Anwendung.
+
+Mit dem Fenster gibt es zwei Wege. Beide kannst du auch zusammen einrichten, doppelt startet nichts:
+
+1. **Das Fenster startet VarAC:** mit dem Knopf **VarAC starten** oder automatisch (Einstellungen).
+2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf 5 Sekunden und die Haken **Enable** und oben **Enable applications launcher**. **Restart if active** bleibt leer. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
+
+   Das Programm kann den Eintrag auch selbst machen: Der Knopf **In VarAC eintragen** zeigt zuerst, was sich in welcher Datei ändert. Geschrieben wird erst nach **Ja, eintragen**, nur bei geschlossenem VarAC und mit einer Sicherung jeder geänderten Datei daneben. Ein älterer Proxy wird dabei ersetzt, andere Einträge bleiben. Mit **Im Editor öffnen** machst du es von Hand.
+
+Ein älterer Proxy darf im Applications Launcher nicht mehr eingetragen sein. Die Abbildung zeigt den Betrieb ohne Fenster.
 
 <a href="docs/images/application-launcher.jpg"><img src="docs/images/application-launcher.jpg" alt="Einstellungen im Application Launcher von VarAC" width="100%"></a>
 
@@ -234,9 +274,9 @@ Der Proxy nimmt die Hamlib-Befehle `T 1` und `T 0` entgegen.
 
 <a href="docs/images/varac-rig-control.jpg"><img src="docs/images/varac-rig-control.jpg" alt="RIG Control in VarAC für den IC-9700-Proxy" width="100%"></a>
 
-## IC-9700 mit V5.07
+## IC-9700 mit V5.08-beta
 
-V5.07 ist für den **nativen SATELLITE-Modus** gebaut.
+V5.08-beta ist für den **nativen SATELLITE-Modus** gebaut.
 
 ```text
 SATELLITE-Modus:       ON
@@ -251,11 +291,10 @@ Der Proxy stellt SATELLITE-Modus und USB-D selbst ein. Die serielle Schnittstell
 ```text
 Data:      8N1
 Handshake: none
-DTR:       HIGH
-RTS:       HIGH
+DTR, RTS:  LOW, nach der Prüfung von USB SEND dann HIGH
 ```
 
-> **Prüfe USB SEND vor dem ersten Start.** Der Proxy öffnet seinen Port mit DTR und RTS HIGH. Die Einstellung **USB SEND** am IC-9700 darf deshalb nicht auf DTR oder RTS genau dieses Ports stehen, normalerweise USB (A). Sonst sendet das Funkgerät möglicherweise schon beim Start des Proxys. Am sichersten ist OFF; der Proxy schaltet den Sender über CI-V und braucht USB SEND nicht. Das ergibt sich aus der Icom-Referenz und dem Code des Proxys und wurde nicht am Gerät ausprobiert.
+> **USB SEND:** Der IC-9700 kann DTR oder RTS eines USB-Ports zum Tasten des Senders verwenden. Der Proxy öffnet seinen Port deshalb mit beiden Leitungen auf LOW und liest **USB SEND** über CI-V aus (`1A 05 01 20`). Steht es auf USB (A), also auf dem Port des Proxys, stoppt er und sagt dir, was du umstellen musst. Meldet das Funkgerät die Einstellung nicht, bleiben beide Leitungen LOW. Am sichersten ist OFF; der Proxy schaltet den Sender über CI-V und braucht USB SEND nicht. Ob der Windows-Treiber die Leitungen beim Öffnen kurz bewegt, ist nicht gemessen. Stell USB SEND darum auf OFF, wenn du es nicht brauchst. Diese Prüfung lief bisher nur mit simuliertem Funkgerät.
 
 ### Den richtigen COM-Port finden
 
@@ -354,7 +393,7 @@ Das Hilfsskript `tools/Test_QO100_Startup_Frequency_Config_HB0TR.ps1` prüft die
 
 ## QSY-Ablauf
 
-Für jedes gültige QSY von VarAC innerhalb des eingestellten RX-Fensters bei 433 MHz sendet V5.07:
+Für jedes gültige QSY von VarAC innerhalb des eingestellten RX-Fensters bei 433 MHz sendet V5.08-beta:
 
 ```text
 07 D0       SAT D0/RX wählen
@@ -388,9 +427,9 @@ TX_FOLLOWS_RX_VFO=1
 
 Diese Option wurde an einem IC-9700 bestätigt, aber nur auf Empfang, mit V5.05 und mit einem Test-Client, der die Frequenz abfragte. Das eigene Auslesen des Proxys und die Sperre während des Sendens wurden bisher nur mit einem simulierten Funkgerät getestet. Mach den ersten Test, ohne zu senden.
 
-### CAT-Befehle von VarAC, die V5.07 annimmt
+### CAT-Befehle von VarAC, die V5.08-beta annimmt
 
-Im bisherigen ZF-Modus nimmt V5.07 dieselben neuen und klassischen Icom-Frequenzbefehle an wie V5.03. Im RF/10-Hz-Modus werden nur korrekt aufgebaute Befehle angenommen, die im RX-Sicherheitsfenster liegen:
+Im bisherigen ZF-Modus nimmt V5.08-beta dieselben neuen und klassischen Icom-Frequenzbefehle an wie V5.03. Im RF/10-Hz-Modus werden nur korrekt aufgebaute Befehle angenommen, die im RX-Sicherheitsfenster liegen:
 
 ```text
 25 00 <5 BCD-Bytes>   VFO/Frequenz setzen
@@ -417,7 +456,7 @@ Für PTT werden weder `07 D0/D1` noch der Tausch `07 B0` (XCHG) verwendet.
 
 ## USB-D und Betriebsart-Befehle von VarAC
 
-V5.07 setzt beide SAT-Seiten mit dem getesteten klassischen CI-V-Ablauf auf USB-D:
+V5.08-beta setzt beide SAT-Seiten mit dem getesteten klassischen CI-V-Ablauf auf USB-D:
 
 ```text
 06 01 01
@@ -436,7 +475,7 @@ Den Icom-Betriebsartbefehl `0x26` von VarAC bestätigt der Proxy selbst, statt i
 
 ## Sicherheit beim Start
 
-Bevor V5.07 die CAT/PTT-Ports öffnet, prüft es:
+Bevor V5.08-beta die CAT/PTT-Ports öffnet, prüft es:
 
 - Der SATELLITE-Modus ist eingeschaltet.
 - D0/D1 enthalten das erwartete Bandpaar 70 cm / 2 m. War es vertauscht, wird es mit `07 B0` korrigiert.
@@ -494,13 +533,13 @@ Eine vorhandene `proxy_config.ini` funktioniert weiter. Ohne die neuen Optionen 
 
 ## Update von V5.03
 
-V5.07 behält die SAT-Bandzuordnung, die Vollduplex-Steuerung und das Beenden über CAT aus V5.03. Vorhandene Konfigurationen ohne `VARAC_CAT_RF_10HZ` laufen im bisherigen ZF/1-Hz-Modus weiter. Für Anzeige und QSY bei 10 GHz verwende den passenden RF/10-Hz-CAT-Abschnitt und setze die neue INI-Option auf `1`.
+V5.08-beta behält die SAT-Bandzuordnung, die Vollduplex-Steuerung und das Beenden über CAT aus V5.03. Vorhandene Konfigurationen ohne `VARAC_CAT_RF_10HZ` laufen im bisherigen ZF/1-Hz-Modus weiter. Für Anzeige und QSY bei 10 GHz verwende den passenden RF/10-Hz-CAT-Abschnitt und setze die neue INI-Option auf `1`.
 
 Darauf solltest du achten:
 
 - Im RF/10-Hz-Modus muss Offset Hz in VarAC `0` sein. Lade beim Start eine gespeicherte Frequenz oder wähle einmal die QO-100-Voreinstellung. Laut Praxisbericht funktioniert das regelmässige Rücklesen mit QSY über Voreinstellung und Slots. Die Anzeige beim Drehen am VFO-Knopf (auf 10 Hz gerundet) wurde an einem IC-9700 mit einem Test-Client bestätigt, noch nicht mit VarAC selbst.
 - Der Proxy prüft RF/10-Hz-Schreibbefehle gegen beide ZF-Sicherheitsfenster und lehnt unbekannte Frequenzformen ab.
-- Startdatei und Konfiguration tragen im Kopf V5.07.
+- Startdatei und Konfiguration tragen im Kopf V5.08-beta.
 
 Kommst du direkt von V5.00 oder V5.01, lies auch die oben beschriebene Einrichtung des nativen SATELLITE-Modus.
 
@@ -510,7 +549,7 @@ Der Proxy steuert ein echtes Funkgerät und kann den Sender einschalten.
 
 Vor dem ersten Sendetest:
 
-- Prüfe, dass USB SEND nicht auf DTR oder RTS des COM-Ports steht, den der Proxy verwendet.
+- Prüfe, dass USB SEND nicht auf DTR oder RTS von USB (A) steht, am besten stellst du es auf OFF.
 - Reduziere die Steuerleistung des IC-9700 auf einen Wert, der für den Aufwärtskonverter sicher ist.
 - Prüfe die TX-ZF bei 144 MHz und die zulässige Eingangsleistung des Konverters.
 - Prüfe, ob der Downlink bei 433 MHz weiterhin richtig zugeordnet ist.
@@ -540,6 +579,8 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 .
 ├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
 ├── Start_VarAC_QSY-CAT_Proxy.bat
+├── Start_Proxy_GUI.bat
+├── Start_Proxy_GUI_from_VarAC.bat
 ├── proxy_config.ini
 ├── README.md
 ├── README.de.md
@@ -552,11 +593,16 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 ├── CONTRIBUTING.de.md
 ├── SECURITY.md
 ├── SECURITY.de.md
+├── gui/
+│   ├── Gui.ps1
+│   ├── Core.ps1
+│   └── Window.xaml
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
 │   ├── Test_Cat_Rf10Hz_Offline.ps1
 │   ├── Test_TxFollow_Offline.ps1
-│   └── Test_Log_Rotation_Offline.ps1
+│   ├── Test_Log_Rotation_Offline.ps1
+│   └── Test_Gui_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ARCHITECTURE.de.md

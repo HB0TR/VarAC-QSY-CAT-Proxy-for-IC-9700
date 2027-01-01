@@ -1,4 +1,4 @@
-# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP
+# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP
 # Author: HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR
 # Copyright (c) 2026 Stefan Franz, HBØTR
 # SPDX-License-Identifier: MIT
@@ -6,7 +6,9 @@
 # See README.md for setup, safety notes, and supported IF mapping.
 
 param(
-    [string]$ConfigPath = "$PSScriptRoot\proxy_config.ini"
+    [string]$ConfigPath = "$PSScriptRoot\proxy_config.ini",
+    # Used by the graphical interface: prints machine-readable @STATUS lines to the console.
+    [switch]$StatusLines
 )
 
 $ErrorActionPreference = 'Stop'
@@ -87,7 +89,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace QO100CatProxyV507
+namespace QO100CatProxyV508
 {
     public sealed class Proxy : IDisposable
     {
@@ -114,8 +116,23 @@ namespace QO100CatProxyV507
         private long lastRxHz = -1;
         private bool pttState = false;
         private long lastTxHz = -1;
+        private long txReadAtRx = -1;      // D0/RX for which lastTxHz is known to be right
+        private bool txReadFailed = false; // TX could not be read at txReadAtRx
+        private long shownPendingRxHz = -1;
+        private long displayStableMs = 2000; // RX must stay the same this long before D1/TX is read
+        private readonly Stopwatch sinceShownRx = Stopwatch.StartNew(), shownPendingAge = Stopwatch.StartNew();
         private bool stopRequested = false;
         private bool catWasConnected = false;
+
+        // External stop (graphical interface). The name is fixed, so a restarted
+        // interface can also stop a proxy that it did not start itself.
+        public const string StopEventName = @"Local\VarAC_QSY-CAT_Proxy_Stop";
+        private EventWaitHandle stopEvent;
+        private string stopReason = "VarAC CAT disconnected";
+
+        // Optional @STATUS lines on the console, never in the log file. Set before Run().
+        public bool StatusLines = false;
+        private string lastStatus = "";
 
         // Optional VFO tracking (TX_FOLLOWS_RX_VFO). Set before Run().
         public bool TxFollowsRxVfo = false;
@@ -147,9 +164,9 @@ namespace QO100CatProxyV507
             rxConverterLoHz = converterLoHz; logFile = logPath;
             radio = new SerialPort(radioPort, baud, Parity.None, 8, StopBits.One);
             radio.Handshake = Handshake.None;
-            // Matches DTR=H / RTS=H from the working direct CAT test.
-            radio.DtrEnable = true;
-            radio.RtsEnable = true;
+            // LOW until CheckUsbSend has read that these lines cannot key the radio.
+            radio.DtrEnable = false;
+            radio.RtsEnable = false;
             radio.ReadTimeout = 30;
             radio.WriteTimeout = 1000;
             radio.ReadBufferSize = 16384;
@@ -163,11 +180,11 @@ namespace QO100CatProxyV507
 
         public void Run()
         {
-            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP started ===");
+            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP started ===");
             Log("Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR");
             Log("RADIO INIT: native SATELLITE FULL-DUPLEX; auto-detect D0/D1 band mapping; exchange MAIN/SUB if reversed; QO-100 startup frequencies; USB-D.");
             Log("PTT MODE: native SAT PTT only (1C 00 01 / 1C 00 00); no XCHG.");
-            Log("LIFECYCLE: V5.07 exits automatically when the VarAC CAT connection closes.");
+            Log("LIFECYCLE: V5.08-beta exits automatically when the VarAC CAT connection closes.");
             Log(varacRf10Hz ? "VARAC CAT: QO-100 RF in 10 Hz BCD units; proxy translates RF to RX IF." :
                 "VARAC CAT: IC-9700 IF in 1 Hz BCD units (V5.03 compatible).");
             Log(String.Format("CAT/Frequency: {0} | Hamlib/PTT: {1} | Radio: {2} | {3} baud | CI-V {4:X2}h",
@@ -176,8 +193,11 @@ namespace QO100CatProxyV507
             Log(TxFollowsRxVfo ? "TX FOLLOW: ON | D1/TX follows D0/RX VFO changes; independent of VarAC Read frequency." :
                 "TX FOLLOW: OFF | To enable it, set TX_FOLLOWS_RX_VFO=1 in proxy_config.ini and restart.");
 
+            OpenStopEvent();
+
             radio.Open();
             Log("COM port to the IC-9700 is open.");
+            CheckUsbSend();
 
             // Fail closed: VarAC CAT and Hamlib/PTT listeners are started only
             // after the radio initialization has been acknowledged and verified.
@@ -196,6 +216,10 @@ namespace QO100CatProxyV507
             {
                 try
                 {
+                    // First, so that a stop also works when a connection keeps failing.
+                    if (StopWasRequested()) { StopOnRequest(); continue; }
+                    WriteStatus();
+
                     if (client == null && listener.Pending())
                     {
                         client = listener.AcceptTcpClient();
@@ -223,6 +247,7 @@ namespace QO100CatProxyV507
                     PumpHamlib();
                     PumpRadioRaw();
                     PollRxVfoForFollow();
+                    PollForDisplay();
 
                     // V5.03: VarAC's Application Launcher may close the CAT socket
                     // without generating a read exception. Poll it explicitly so the
@@ -248,7 +273,89 @@ namespace QO100CatProxyV507
                 }
             }
 
-            Log("V5.07 shutdown complete: VarAC CAT disconnected; proxy is exiting.");
+            WriteStatus();
+            Log("V5.08-beta shutdown complete: " + stopReason + "; proxy is exiting.");
+        }
+
+        private void OpenStopEvent()
+        {
+            try
+            {
+                stopEvent = new EventWaitHandle(false,EventResetMode.AutoReset,StopEventName);
+                stopEvent.Reset(); // ignore a signal that was meant for an earlier proxy
+            }
+            catch (Exception ex) { Log("External stop is not available: " + ex.Message); }
+        }
+
+        private bool StopWasRequested()
+        {
+            return stopEvent != null && stopEvent.WaitOne(0);
+        }
+
+        // Same fail-safe as on a VarAC disconnect: TX off first, then exit.
+        private void StopOnRequest()
+        {
+            stopRequested = true;
+            stopReason = "stop requested";
+            Log("STOP requested by the user interface.");
+            for (int attempt=1;attempt<=3;attempt++)
+            {
+                if (SafetyPttOff()) return;
+            }
+            Log("EXIT SAFETY WARNING: the radio did not confirm PTT OFF. Check that it is receiving.");
+        }
+
+        private bool SafetyPttOff()
+        {
+            try
+            {
+                bool rxOk = SendAckCommand(BuildCommand(new byte[]{0x1C,0x00,0x00}),700,
+                    "EXIT SAFETY PTT OFF (1C 00 00)");
+                if (rxOk) { pttState = false; catPttOn = false; }
+                return rxOk;
+            }
+            catch (Exception ex)
+            {
+                Log("EXIT SAFETY PTT OFF exception: " + ex.Message);
+                return false;
+            }
+        }
+
+        private void WriteStatus()
+        {
+            if (!StatusLines) return;
+            string status = String.Format(CultureInfo.InvariantCulture,
+                "@STATUS rx={0} tx={1} ptt={2} cat={3} ham={4} txread={5}",
+                lastRxHz,lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0,
+                lastRxHz != txReadAtRx ? 0 : txReadFailed ? 2 : 1); // TX: 0 not read yet, 1 known, 2 not readable
+            if (status == lastStatus) return;
+            lastStatus = status;
+            WriteConsole(status);
+        }
+
+        // USB SEND (1A 05 01 20) can make DTR or RTS key the transmitter. Only the USB (A)
+        // values concern this port, because the IC-9700 answers CI-V there and not on USB (B).
+        private void CheckUsbSend()
+        {
+            byte[] query = BuildCommand(new byte[]{0x1A,0x05,0x01,0x20});
+            byte[] r = SendQuery(query,0x1A,700);
+            if (r == null) r = SendQuery(query,0x1A,700);
+            bool valid = r != null && r.Length == 10 && r[5] == 0x05 && r[6] == 0x01 && r[7] == 0x20 && r[8] <= 0x04;
+            if (!valid)
+            {
+                Log("USB SEND: the radio did not report the setting. DTR and RTS stay LOW, so they cannot key the radio.");
+                return;
+            }
+            string value = new string[]{"OFF","USB (A) DTR","USB (A) RTS","USB (B) DTR","USB (B) RTS"}[r[8]];
+            if (r[8] == 0x01 || r[8] == 0x02)
+            {
+                Log("SAFETY STOP: USB SEND is set to " + value + ", the port of this proxy. Set it to OFF: SET > Connectors > USB SEND/Keying > USB SEND.");
+                throw new InvalidOperationException("USB SEND of the IC-9700 is set to the port of this proxy.");
+            }
+            // Matches DTR=H / RTS=H from the working direct CAT test.
+            radio.DtrEnable = true;
+            radio.RtsEnable = true;
+            Log("USB SEND: " + value + " | does not concern the port of this proxy.");
         }
 
         private bool InitializeRadio()
@@ -379,7 +486,7 @@ namespace QO100CatProxyV507
                 return false;
             }
 
-            lastRxHz = d0FinalHz;
+            lastRxHz = d0FinalHz; txReadAtRx = d0FinalHz; txReadFailed = false;
 
             if (ReadBinaryFunction(0x5A,"SATELLITE") != 1)
             {
@@ -621,19 +728,10 @@ namespace QO100CatProxyV507
 
             if (shouldExit)
             {
-                Log(reason + " V5.07 hard-wired behavior: stopping proxy with VarAC.");
+                Log(reason + " V5.08-beta hard-wired behavior: stopping proxy with VarAC.");
 
                 // Fail safe: never leave TX asserted when the controlling CAT client exits.
-                try
-                {
-                    bool rxOk = SendAckCommand(BuildCommand(new byte[]{0x1C,0x00,0x00}),700,
-                        "EXIT SAFETY PTT OFF (1C 00 00)");
-                    if (rxOk) pttState = false;
-                }
-                catch (Exception ex)
-                {
-                    Log("EXIT SAFETY PTT OFF exception: " + ex.Message);
-                }
+                SafetyPttOff();
 
                 stopRequested = true;
                 return;
@@ -1008,7 +1106,7 @@ namespace QO100CatProxyV507
                 "SAT QSY 5/5 select D0/RX again (07 D0)")) return false;
 
             lastRxHz = rxHz;
-            lastTxHz = txHz;
+            lastTxHz = txHz; txReadAtRx = rxHz; txReadFailed = false;
 
             Log("SAT SET OK: D0/RX and D1/TX acknowledged with FB; D0/RX selected.");
             return true;
@@ -1053,6 +1151,63 @@ namespace QO100CatProxyV507
             if (hz >= txMin && hz <= txMax) { followPendingRxHz = -1; return; }
             lastRxHz = hz; freshRxHz = hz;
             FollowRxVfo();
+        }
+
+        // Only for the window. RX is read about once per second with 03, which selects nothing.
+        // TX can only be read by selecting D1, and the display of the radio shows that briefly
+        // (1C 03 returns the RX frequency in SAT mode while receiving). So TX is read once
+        // after RX has changed and then stayed the same.
+        private void PollForDisplay()
+        {
+            if (!StatusLines || lastTxHz <= 0 || pttState || catPttOn) return;
+            if (sinceShownRx.ElapsedMilliseconds < followPollMs) return;
+            if (sinceCatFrame.ElapsedMilliseconds < followCatQuietMs || radio.BytesToRead > 0) return;
+            if (app != null && (appBuffer.Count > 0 || app.DataAvailable)) return;
+            // With VarAC and TX follow, the proxy reads RX and sets TX itself.
+            if (TxFollowsRxVfo && app != null && lastRxHz != followRejectedRxHz) return;
+
+            sinceShownRx.Restart();
+            long hz = ReadSelectedForDisplay();
+            if (hz <= 0) return;
+            if (hz >= txMin && hz <= txMax)
+            {
+                // The operator has selected D1/TX at the radio. Leave it selected.
+                lastTxHz = hz; txReadAtRx = lastRxHz; txReadFailed = false;
+                return;
+            }
+            if (hz != lastRxHz || hz != shownPendingRxHz)
+            {
+                lastRxHz = hz; shownPendingRxHz = hz; shownPendingAge.Restart();
+                return;
+            }
+            if (hz == txReadAtRx || shownPendingAge.ElapsedMilliseconds < displayStableMs) return;
+
+            // CAT, microphone and front-panel transmit also block selecting D1.
+            byte[] state = SendQuery(BuildCommand(new byte[]{0x1C,0x00}),0x1C,300,false);
+            if (state == null || state.Length != 8 || state[5] != 0x00 || state[6] != 0x00) return;
+
+            long txHz = -1;
+            if (SendAckCommand(BuildCommand(new byte[]{0x07,0xD1}),700,"TX DISPLAY 1/2 select D1/TX (07 D1)"))
+                txHz = ReadSelectedForDisplay();
+            // Always return to D0/RX, even if selecting or reading D1/TX failed.
+            if (!SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"TX DISPLAY 2/2 select D0/RX again (07 D0)") &&
+                !SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"TX DISPLAY 2/2 retry select D0/RX (07 D0)"))
+                Log("TX DISPLAY ERROR: D0/RX was not acknowledged; check the selected side at the radio.");
+
+            // The same value as RX means that the side did not change. Do not try again before
+            // RX moves, so that the display of the radio does not keep switching.
+            txReadFailed = txHz <= 0 || txHz == hz;
+            txReadAtRx = hz;
+            if (txReadFailed) { Log("TX DISPLAY: TX could not be read from the radio."); return; }
+            lastTxHz = txHz; // the range check before PTT uses this value, too
+            Log(String.Format("TX DISPLAY: SAT D0/RX {0:F6} MHz | SAT D1/TX {1:F6} MHz",hz/1000000.0,txHz/1000000.0));
+        }
+
+        private long ReadSelectedForDisplay()
+        {
+            byte[] f = SendQuery(BuildCommand(new byte[]{0x03}),0x03,300,false);
+            long hz = -1;
+            return f != null && f.Length >= 11 && TryDecodeBcdFrequency(f,5,out hz) ? hz : -1;
         }
 
         // Called after each D0/RX readback, by VarAC or by the proxy itself. Retunes D1/TX
@@ -1100,7 +1255,7 @@ namespace QO100CatProxyV507
                 "TX FOLLOW 1/3 select D1/TX (07 D1)");
             if (ok) ok = SendAckCommand(BuildSetFreq05(txHz),700,
                 "TX FOLLOW 2/3 set D1/TX frequency (05)");
-            if (ok) lastTxHz = txHz;
+            if (ok) { lastTxHz = txHz; txReadAtRx = rxHz; txReadFailed = false; }
 
             // Always return to D0/RX, even if selecting or setting D1/TX failed.
             bool d0Ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,
@@ -1316,9 +1471,16 @@ namespace QO100CatProxyV507
         private void Log(string msg)
         {
             string line=DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+"  "+msg;
-            Console.WriteLine(line);
+            WriteConsole(line);
             RotateLogIfNeeded(Encoding.UTF8.GetByteCount(line)+Environment.NewLine.Length);
             AppendLogLine(line);
+        }
+
+        // Must never throw: if the program reading the output is gone, an exception here
+        // would otherwise skip the command after it, in the worst case PTT OFF.
+        private static void WriteConsole(string line)
+        {
+            try { Console.WriteLine(line); } catch { }
         }
 
         private void AppendLogLine(string line)
@@ -1362,12 +1524,13 @@ namespace QO100CatProxyV507
                 logRotateRetryUtc = DateTime.UtcNow.AddMinutes(1);
                 string line = DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+
                     "  LOG ROTATION failed; continuing in the current file, retry in 1 min: "+ex.Message;
-                Console.WriteLine(line); AppendLogLine(line);
+                WriteConsole(line); AppendLogLine(line);
             }
         }
 
         public void Dispose()
         {
+            try { if (stopEvent!=null) stopEvent.Close(); } catch { }
             try { if (app!=null) app.Close(); } catch { }
             try { if (client!=null) client.Close(); } catch { }
             try { listener.Stop(); } catch { }
@@ -1384,7 +1547,7 @@ namespace QO100CatProxyV507
 Add-Type -TypeDefinition $source -Language CSharp -ReferencedAssemblies 'System.dll'
 
 Write-Host ''
-Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP' -ForegroundColor Cyan
+Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP' -ForegroundColor Cyan
 Write-Host 'Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR'
 Write-Host ('CAT/Frequency: {0}:{1}   Hamlib/PTT: {2}:{3}' -f $listenHost,$listenPort,$hamHost,$hamPort)
 Write-Host ('Radio: {0}   Baud: {1}' -f $radioPort,$baud)
@@ -1400,15 +1563,16 @@ if ($startupSetFreq) {
     Write-Host ('  D1/TX IF:       {0:F6} MHz' -f ($startupTxHz/1000000.0))
 }
 Write-Host ''
-Write-Host 'V5.07: TX follow independent of VarAC Read frequency; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
+Write-Host 'V5.08-beta: TX follow independent of VarAC Read frequency; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
 Write-Host ''
 
-$proxy = New-Object -TypeName QO100CatProxyV507.Proxy -ArgumentList @(
+$proxy = New-Object -TypeName QO100CatProxyV508.Proxy -ArgumentList @(
     $listenHost,$listenPort,$hamHost,$hamPort,$radioPort,$baud,$civAddr,
     $rxTxDelta,$rxMin,$rxMax,$txMin,$txMax,
     $startupSetFreq,$startupRxHz,$startupTxHz,
     $ignoreMode,$varacRf10Hz,$rxConverterLoHz,$logPath
 )
 $proxy.TxFollowsRxVfo = $txFollowsRxVfo
+$proxy.StatusLines = [bool]$StatusLines
 $proxy.ConfigureLogRotation([long]$logMaxMb * 1MB, $logBackups)
 try { $proxy.Run() } finally { $proxy.Dispose() }

@@ -4,6 +4,28 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
+## V5.08-beta - 2027-01-02
+
+**Beta.** Am IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 geprüft (IF/1-Hz-Modus): Fenster, Startprüfung, Start von VarAC mit Knopf und automatisch, 25 Frequenzwechsel, 4 Aussendungen, RX- und TX-Anzeige, Ende mit VarAC.
+
+**Nur automatisch mit simuliertem Funkgerät und Kopien der VarAC-Dateien geprüft:** Start aus dem Applications Launcher von VarAC, Schutz gegen ein zweites Fenster, **In VarAC eintragen** und das Update mit Neustart. **Noch nicht am Gerät geprüft:** das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1`. Mach den ersten Test, ohne zu senden.
+
+### Neu
+- Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. An einem IC-9700 mit VarAC 17.1.9 im IF/1-Hz-Modus getestet, auch beim Senden.
+- Das Fenster kann VarAC starten, sobald der Proxy läuft und das Funkgerät bereit ist: mit einem Knopf oder automatisch. Der automatische Start ist ab Werk ausgeschaltet.
+- Umgekehrt kann VarAC das Fenster über den Applications Launcher öffnen (`Start_Proxy_GUI_from_VarAC.bat`). Der Proxy startet dann ohne Klick. Ist das Fenster schon offen, geht kein zweites auf. Der Pfad steht zum Kopieren in den Einstellungen, oder das Programm trägt ihn nach Rückfrage in VarAC ein, mit Sicherung.
+- Updates: Die neue Version wird vor dem Ersetzen probeweise geladen. Dazu kommen «Auf GitHub ansehen», «Später» und eine neue Suche alle zwölf Stunden.
+- Lightning-Adresse für freiwillige Spenden unten in den Einstellungen.
+- Die Startprüfung liest die Einstellungen von VarAC, ohne sie zu ändern. Sie meldet, wenn VarAC noch einen anderen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Derselbe Hinweis kommt, wenn der Proxy oder VarAC aus dem Fenster gestartet wird.
+- Der Proxy lässt sich von aussen stoppen. Er sendet dann PTT OFF, bis zu dreimal, bis das Funkgerät es bestätigt, und endet.
+- Der Proxy liest USB SEND bei jedem Start am Funkgerät aus, mit DTR und RTS auf LOW. Er startet nicht, wenn USB SEND auf USB (A) steht, weil DTR oder RTS dann den Sender tasten könnten.
+- Mit `-StatusLines`, also auch im Fenster, liest der Proxy RX etwa einmal pro Sekunde und TX einmal nach jedem Drehen von RX aus, auch ohne VarAC, aber nie beim Senden.
+- `-StatusLines` gibt maschinenlesbare Zeilen mit `@STATUS` in der Konsole aus, nie in der Logdatei.
+- Offline-Test mit dem echten Fenster, dem echten Proxy-Skript und einem simulierten Funkgerät.
+
+### Behoben
+- Verschwindet das Programm, das die Ausgabe des Proxys liest, kann eine fehlgeschlagene Konsolenmeldung den Befehl danach nicht mehr verhindern, zum Beispiel PTT OFF.
+
 ## V5.07 - 2027-01-01
 
 **Nur offline getestet.** Das neue Auslesen lief mit einem simulierten Funkgerät, nicht an einem IC-9700. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.

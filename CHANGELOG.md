@@ -4,6 +4,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## V5.08-beta - 2027-01-02
+
+**Beta.** Tested on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5 (IF/1-Hz mode): window, start check, starting VarAC by button and automatically, 25 frequency changes, 4 transmissions, RX and TX display, end together with VarAC.
+
+**Tested only automatically, with a simulated radio and copies of VarAC's files:** start from VarAC's Application Launcher, protection against a second window, **Enter in VarAC**, and the update with restart. **Not tested on the radio yet:** the window with the 10 GHz mode and with `TX_FOLLOWS_RX_VFO=1`. Make the first test without transmitting.
+
+### Added
+- Graphical interface in Windows PowerShell, started with `Start_Proxy_GUI.bat`, in English and German: start and stop, frequencies, connections, start check, settings, log and updates from GitHub after a click. Nothing has to be installed. Tested on an IC-9700 with VarAC 17.1.9 in IF/1-Hz mode, also while transmitting.
+- The window can start VarAC as soon as the proxy is running and the radio is ready: with a button or automatically. The automatic start is off by default.
+- The other way round, VarAC can open the window through its Application Launcher (`Start_Proxy_GUI_from_VarAC.bat`). The proxy then starts without a click. If the window is open already, no second one opens. The path is in the settings for copying, or the program enters it in VarAC after asking, with a backup.
+- Updates: the new version is loaded as a trial before anything is replaced. There are also "View on GitHub", "Later" and a new search every twelve hours.
+- Lightning address for voluntary donations at the bottom of the settings.
+- The start check reads the settings of VarAC without changing them. It reports if VarAC still starts another proxy, or if address, port, rig or offset do not fit. The same note appears when the proxy or VarAC is started from the window.
+- The proxy can be asked to stop from outside. It then sends PTT OFF, up to three times until the radio confirms it, and ends.
+- The proxy reads USB SEND from the radio at every start, with DTR and RTS LOW. It does not start if USB SEND is set to USB (A), because DTR or RTS could then key the transmitter.
+- With `-StatusLines`, so also in the window, the proxy reads RX about once per second, and TX once after RX was turned, also without VarAC but never while transmitting.
+- `-StatusLines` prints machine-readable `@STATUS` lines to the console, never to the log file.
+- Offline test of the real window and the real proxy script with a simulated radio.
+
+### Fixed
+- If the program reading the proxy's output disappears, a failing console message can no longer prevent the command after it, for example PTT OFF.
+
 ## V5.07 - 2027-01-01
 
 **Tested only offline.** The new readback has run against a simulated radio, not on an IC-9700. Make the first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).

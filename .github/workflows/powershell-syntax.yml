@@ -4,10 +4,14 @@ on:
   push:
     paths:
       - "**/*.ps1"
+      - "gui/**"
+      - "Start_Proxy_GUI*.bat"
       - ".github/workflows/powershell-syntax.yml"
   pull_request:
     paths:
       - "**/*.ps1"
+      - "gui/**"
+      - "Start_Proxy_GUI*.bat"
       - ".github/workflows/powershell-syntax.yml"
 
 jobs:
@@ -77,3 +81,16 @@ jobs:
       - name: Verify log rotation without a radio
         shell: powershell
         run: .\tools\Test_Log_Rotation_Offline.ps1
+
+      - name: Verify the graphical interface with a simulated radio
+        shell: powershell
+        run: .\tools\Test_Gui_Offline.ps1 -ScreenshotFolder "$env:RUNNER_TEMP\gui-screenshots"
+
+      - name: Keep the screenshots of the graphical interface
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gui-screenshots
+          path: ${{ runner.temp }}/gui-screenshots
+          if-no-files-found: ignore
+          retention-days: 14

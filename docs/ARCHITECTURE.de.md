@@ -29,7 +29,7 @@ Der Proxy erkennt die Icom-CI-V-Formen zum Setzen der Frequenz, die VarAC verwen
 - Serieller Port aus `proxy_config.ini`
 - Standard: `COM5`, 115200 Baud, 8N1
 - CI-V-Adresse: `A2h`
-- DTR HIGH, RTS HIGH
+- DTR und RTS LOW, bis USB SEND (`1A 05 01 20`) ausgelesen ist, danach HIGH; kein Start, wenn USB SEND auf USB (A) steht
 
 ## Ablauf beim Start
 
@@ -157,3 +157,9 @@ Ablauf beim Beenden:
 5. Serielle Schnittstelle zum IC-9700 schliessen.
 
 Dieses Verhalten ist in V5.03 fest eingebaut und hat keine INI-Einstellung.
+
+## Grafische Oberfläche und Stopp von aussen
+
+`gui/Gui.ps1` startet den Proxy als eigenen Prozess mit `-StatusLines` und liest seine Konsolenausgabe. Das Funkgerät spricht es selbst nicht an.
+
+Zum Stoppen löst es das benannte Ereignis `Local\VarAC_QSY-CAT_Proxy_Stop` aus. Der Proxy prüft das Ereignis in der Hauptschleife, sendet `1C 00 00` bis zu dreimal, bis das Funkgerät es bestätigt, und endet. Während der Initialisierung wirkt ein Stopp erst danach. Der Name ist fest, deshalb kann ein neu gestartetes Fenster auch einen Proxy stoppen, der von einem früheren übrig ist.

@@ -19,3 +19,9 @@ Desktop.ini
 
 # Local release staging
 release-staging/
+
+# Written by the graphical interface
+gui_settings.json
+proxy_config.default.ini
+QSY-CAT_Report_*.zip
+_OLD/

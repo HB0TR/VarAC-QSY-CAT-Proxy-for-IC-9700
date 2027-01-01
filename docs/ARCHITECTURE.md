@@ -29,7 +29,7 @@ The proxy recognizes the Icom CI-V frequency-set forms used by VarAC (`25 00` an
 - Serial port from `proxy_config.ini`
 - Default: `COM5`, 115200 baud, 8N1
 - CI-V address: `A2h`
-- DTR HIGH, RTS HIGH
+- DTR and RTS LOW until USB SEND (`1A 05 01 20`) has been read, then HIGH; no start if USB SEND is set to USB (A)
 
 ## Startup sequence
 
@@ -158,3 +158,9 @@ Shutdown sequence:
 5. close the IC-9700 serial port.
 
 This behavior is hard-wired in V5.03 and has no INI setting.
+
+## Graphical interface and external stop
+
+`gui/Gui.ps1` runs the proxy as a separate process with `-StatusLines` and reads its console output. It does not touch the radio itself.
+
+To stop, it signals the named event `Local\VarAC_QSY-CAT_Proxy_Stop`. The proxy checks the event in its main loop, sends `1C 00 00` up to three times until the radio confirms it, and ends. During the radio initialization a stop takes effect only afterwards. The name is fixed, so a restarted window can also stop a proxy left over from an earlier one.
