@@ -4,6 +4,13 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
+## V5.08-beta2 - Unreleased
+
+**Beta.** Der Proxy selbst arbeitet wie in V5.08-beta. Was dort am IC-9700 und was nur automatisch geprüft wurde, steht im Abschnitt zu V5.08-beta.
+
+### Neu
+- Knopf zu GitHub Sponsors neben der Lightning-Adresse, unten in den Einstellungen.
+
 ## V5.08-beta - 2027-01-02
 
 **Beta.** Am IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 geprüft (IF/1-Hz-Modus): Fenster, Startprüfung, Start von VarAC mit Knopf und automatisch, 25 Frequenzwechsel, 4 Aussendungen, RX- und TX-Anzeige, Ende mit VarAC.
