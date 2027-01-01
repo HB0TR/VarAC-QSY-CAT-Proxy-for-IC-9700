@@ -62,7 +62,7 @@ Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige
 
 # Neue Version
 - Das Programm sucht beim Start und danach alle zwölf Stunden auf GitHub nach einer neuen Version und zeigt sie auf der Seite «Betrieb» an. Betas kommen nur mit dem Haken «Auch Vorabversionen anbieten».
-- Stoppe den Proxy und klick auf «Jetzt aktualisieren». Das Programm lädt die Version, prüft sie, setzt sie ein und startet neu. Deine Einstellungen bleiben, die bisherige Version liegt danach im Ordner _OLD.
+- Klick auf «Jetzt aktualisieren». Läuft der Proxy, stoppt er zuerst. Ist VarAC noch verbunden, fragt das Programm vorher nach. Danach lädt es die Version, prüft sie, setzt sie ein und startet neu. Deine Einstellungen bleiben, die bisherige Version liegt danach im Ordner _OLD.
 - Ohne deinen Klick ändert sich nichts. Die Suche schaltest du mit «Beim Start nach Updates suchen» aus.
 
 # Wenn etwas nicht geht

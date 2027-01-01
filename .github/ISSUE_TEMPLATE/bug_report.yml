@@ -19,7 +19,7 @@ body:
     id: proxy
     attributes:
       label: Proxy version / Version des Proxys
-      placeholder: V5.08-beta3
+      placeholder: V5.08-beta4
     validations:
       required: true
   - type: input

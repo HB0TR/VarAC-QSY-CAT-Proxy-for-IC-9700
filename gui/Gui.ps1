@@ -112,7 +112,8 @@ $script:Texts = @{
     VerNoNet = 'V{0}. GitHub ist nicht erreichbar, der Proxy läuft auch ohne', 'V{0}. GitHub cannot be reached, the proxy works without it'
     VerNew = 'V{0} ist auf GitHub verfügbar. Deine Einstellungen bleiben erhalten.', 'V{0} is available on GitHub. Your settings are kept.'
     VerPre = 'V{0} ist als Vorabversion auf GitHub verfügbar. Deine Einstellungen bleiben erhalten.', 'V{0} is available on GitHub as a pre-release. Your settings are kept.'
-    UpdateNow = 'Jetzt aktualisieren', 'Update now'; UpdateStopFirst = 'V{0} ist auf GitHub verfügbar. Aktualisieren geht, sobald der Proxy gestoppt ist.', 'V{0} is available on GitHub. You can update once the proxy is stopped.'
+    UpdateNow = 'Jetzt aktualisieren', 'Update now'; UpdateStopFirst = 'V{0} ist auf GitHub verfügbar. Beim Aktualisieren stoppt der Proxy zuerst.', 'V{0} is available on GitHub. When you update, the proxy stops first.'
+    AskUpdate = 'VarAC ist noch verbunden. Zum Aktualisieren schaltet der Proxy den Sender aus und stoppt. Ein laufendes QSO bricht ab. Trotzdem aktualisieren?', 'VarAC is still connected. To update, the proxy switches the transmitter off and stops. A QSO in progress is cut off. Update anyway?'
     UpdateLoading = 'V{0} wird geladen ...', 'Downloading V{0} ...'; UpdateFailed = "Die Aktualisierung hat nicht geklappt, die bisherige Version bleibt. {0}", "The update did not work, the current version stays. {0}"
     SysOk = 'Version {0} vorhanden, der Programmordner ist beschreibbar', 'Version {0} present, the program folder is writable'
     SysOld = 'Version {0} ist zu alt, nötig ist 5.1', 'Version {0} is too old, 5.1 is required'; SysFolder = 'Der Programmordner ist schreibgeschützt. Verschiebe ihn zum Beispiel nach Dokumente.', 'The program folder is read-only. Move it, for example to Documents.'
@@ -232,7 +233,7 @@ $script:StartedFollow = $false
 $script:StartedDelta = [long]0; $script:TxOffset = $null; $script:TxLeftBehind = $false
 $script:CloseWhenStopped = $false
 $script:Update = $null; $script:UpdateState = 'Off'   # Off, Wait, Ok, NoNet, New, Loading
-$script:UpdateLater = $null; $script:UpdateLooked = [Diagnostics.Stopwatch]::StartNew()
+$script:UpdateWanted = $false; $script:UpdateLater = $null; $script:UpdateLooked = [Diagnostics.Stopwatch]::StartNew()
 $script:LauncherPlan = $null
 $script:Background = $null
 $script:Checks = @()
@@ -360,7 +361,8 @@ function Update-RunPage {
     if ($script:Update) {
         $v = Format-Version $script:Update.Version
         $UI.UpdateText.Text = $(if ($script:UpdateState -eq 'Loading') { T UpdateLoading $v } elseif ($stop) { T UpdateStopFirst $v } elseif ($script:Update.Prerelease) { T VerPre $v } else { T VerNew $v })
-        $UI.UpdateButton.Visibility = $(if ($stop -or $script:UpdateState -eq 'Loading') { 'Collapsed' } else { 'Visible' })
+        $UI.UpdateButton.Visibility = $(if ($script:UpdateState -eq 'Loading') { 'Collapsed' } else { 'Visible' })
+        $UI.UpdateButton.IsEnabled = $state -in 'Stopped', 'Running'
         $UI.UpdateLater.Visibility = $(if ($script:UpdateState -eq 'Loading') { 'Collapsed' } else { 'Visible' })
     }
 }
@@ -525,6 +527,7 @@ function Step-Window {
         if ($script:ProxyHost.ExitCode -ne 0) { Show-Notice (T $script:FailText) }
         $script:StopSince = $null
         if ($script:CloseWhenStopped) { $script:Window.Close(); return }
+        if ($script:UpdateWanted) { $script:UpdateWanted = $false; if ($script:ProxyHost.ExitCode -eq 0) { Start-Update } }
     }
     # Closing during the start: the proxy listens for a stop only after the radio setup.
     if ($script:CloseWhenStopped -and $script:State -eq 'Running') { Stop-Proxy }
@@ -574,6 +577,16 @@ function Find-Update {
     $script:Update = $null; $script:UpdateState = 'Wait'
 }
 
+function Confirm-Update { return [Windows.MessageBox]::Show($script:Window, (T AskUpdate), $script:Window.Title, 'YesNo', 'Question') -eq 'Yes' }
+# The button: a running proxy stops first, Step-Window then starts the update.
+function Request-Update {
+    if ($script:State -eq 'Stopped') { Start-Update; return }
+    if ($script:State -ne 'Running' -or $script:UpdateState -ne 'New') { return }
+    if ((Test-AskBeforeClosing) -and -not (Confirm-Update)) { return }
+    $script:UpdateWanted = $true; $script:StartWanted = $false
+    if ($script:State -eq 'Running') { Stop-Proxy }   # it may have ended during the question, then Step-Window goes on
+    if ($script:State -eq 'Stopped') { $script:UpdateWanted = $false; Start-Update }
+}
 function Start-Update {
     if ($script:State -ne 'Stopped' -or -not $script:Update -or $script:UpdateState -ne 'New') { return }
     $script:UpdateFolder = Join-Path ([IO.Path]::GetTempPath()) ('qsycat-update-' + [guid]::NewGuid().ToString('N'))
@@ -611,7 +624,7 @@ function Get-VersionCheck {
         'Ok'      { New-Check 'Version' 'Ok' (T VerOk $v) }
         'NoNet'   { New-Check 'Version' 'Hint' (T VerNoNet $v) }
         'Loading' { New-Check 'Version' 'Wait' (T UpdateLoading (Format-Version $script:Update.Version)) }
-        'New'     { New-Check 'Version' 'Hint' (T $(if ($script:Update.Prerelease) { 'VerPre' } else { 'VerNew' }) (Format-Version $script:Update.Version)) $(if ($script:State -eq 'Stopped') { T UpdateNow }) }
+        'New'     { New-Check 'Version' 'Hint' (T $(if ($script:Update.Prerelease) { 'VerPre' } else { 'VerNew' }) (Format-Version $script:Update.Version)) (T UpdateNow) }
     }
 }
 
@@ -706,7 +719,7 @@ function Show-Checks {
 
 function Invoke-CheckAction([string]$Id) {
     switch ($Id) {
-        'Version' { Start-Update; return }
+        'Version' { Request-Update; return }
         'Config'  { Show-Settings; return }
         'Freq'    { Show-Settings; return }
         'Usb'     {
@@ -850,7 +863,7 @@ $UI.NoticeClose.Add_Click({ $UI.Notice.Visibility = 'Collapsed' })
 $UI.RunButton.Add_Click({ Invoke-Safely { if ($script:State -eq 'Running') { Stop-Proxy } else { Start-Proxy } } })
 $UI.CheckStart.Add_Click({ Invoke-Safely { Start-Proxy } })
 $UI.CheckAgain.Add_Click({ Invoke-Safely { if ($script:UpdateState -in 'NoNet', 'Ok') { Find-Update }; Invoke-Checks } })
-$UI.UpdateButton.Add_Click({ Invoke-Safely { Start-Update } })
+$UI.UpdateButton.Add_Click({ Invoke-Safely { Request-Update } })
 $UI.CheckList.AddHandler([Windows.Controls.Button]::ClickEvent, [Windows.RoutedEventHandler]{ param($s, $e) $id = $e.OriginalSource.Tag; Invoke-Safely { Invoke-CheckAction $id } })
 foreach ($box in @($script:MHzKeys.Keys)) { $UI[$box].Add_TextChanged({ Invoke-Safely { Update-Plan } }) }
 $UI.VarAcPick.Add_Click({ Invoke-Safely {
