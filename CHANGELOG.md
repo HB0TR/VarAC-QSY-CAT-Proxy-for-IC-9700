@@ -4,6 +4,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## V5.08-beta3 - 2027-01-02
+
+**Beta.** The proxy itself works as in V5.08-beta2. Only the window has something new, so far tested only automatically.
+
+### Added
+- Page "Guide" in the window, in English and German: setup, VarAC, operation, all pages of the program, updates and help with problems.
+- Note in the window if TX did not move along when the knob was turned: set SAT tracking on the radio to NOR.
+- Button "Create desktop shortcut" in the settings. The program now has its own icon.
+- The Lightning address in the settings is also shown as a QR code. A small link at the bottom right of the window leads there.
+
+### Tested
+- The update from the window from V5.08-beta to V5.08-beta2 worked with the real release on 2027-01-02.
+
 ## V5.08-beta2 - 2027-01-02
 
 **Beta.** The functions are the same as in V5.08-beta, only the version number is new. This version serves to test the update from the window with a real release. The section on V5.08-beta says what was tested on the IC-9700 and what only automatically.

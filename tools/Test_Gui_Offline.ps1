@@ -58,6 +58,24 @@ try {
     }
     Assert ($proxyText.Contains('@"' + $script:StopEventName + '"')) 'same stop signal name in proxy and window'
 
+    # ---- Guide: both languages have the same rows, and every name in quotes is in the window
+    $guide = @{}; foreach ($language in 'de', 'en') { $guide[$language] = @(Read-Guide (Join-Path $repo "gui/Guide.$language.txt")) }
+    Assert ($guide.de.Count -gt 50 -and (($guide.de | ForEach-Object { $_.Kind + $_.Mark.Length * ($_.Kind -ne 'Term') }) -join ',') -eq (($guide.en | ForEach-Object { $_.Kind + $_.Mark.Length * ($_.Kind -ne 'Term') }) -join ',')) 'the guide has the same rows in both languages'
+    $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $repo 'gui/Gui.ps1'), [ref]$null, [ref]$null)
+    $texts = $ast.Find({ param($n) $n -is [Management.Automation.Language.AssignmentStatementAst] -and $n.Left.Extent.Text -eq '$script:Texts' }, $true).Right.Expression.SafeGetValue()
+    $inVarAc = 'USB SEND', 'Frequency control', 'IC-9700 QO-100 Proxy RF 10Hz', 'Icom IC-9700', 'Offset Hz', 'Load last frequency', 'Applications launcher'   # names in VarAC and on the radio
+    $open = [string][char]0xAB; $close = [string][char]0xBB; $unknown = @()
+    for ($i = 0; $i -lt $guide.de.Count; $i++) {
+        $names = @([regex]::Matches($guide.de[$i].Text, "$open([^$close]+)$close") | ForEach-Object { $_.Groups[1].Value })
+        $english = @([regex]::Matches($guide.en[$i].Text, '"([^"]+)"') | ForEach-Object { $_.Groups[1].Value })
+        if ($names.Count -ne $english.Count) { $unknown += "row $i" }
+        foreach ($name in $names) {
+            $pairs = @($texts.Values | Where-Object { $_[0] -ceq $name } | ForEach-Object { $_[1] }) + @($inVarAc | Where-Object { $_ -ceq $name })
+            if (@($pairs | Where-Object { $english -ccontains $_ }).Count -eq 0) { $unknown += $name }
+        }
+    }
+    Assert ($unknown.Count -eq 0) "names in the guide match the window in both languages $($unknown -join ', ')"
+
     # ---- VarAC rig definition
     $cat = Join-Path $temp 'VarAC_cat_commands.ini'
     $original = [byte[]](0x5B, 0x41, 0x5D, 0x0D, 0x0A, 0xE4)   # "[A]" and an ANSI umlaut without a line end
@@ -309,6 +327,18 @@ namespace QsyCatSimulation
     Show-Page 'Check'; Save-Screenshot '2_Startpruefung_VarAC'; Show-Page 'Settings'
     Show-VarAcProblems; Assert ($UI.Notice.IsVisible) 'the warning is also shown when the proxy or VarAC is started'; $UI.Notice.Visibility = 'Collapsed'
     Assert ($UI.DonateBox.Text -ceq 'hb0tr@bitbox.cash' -and ($UI.DonateSponsors.Visibility -eq 'Visible') -eq [bool]$script:Sponsors) 'the address for donations is shown, GitHub Sponsors only with a page'
+    Assert ($UI.DonateQrCode.Data.Bounds.Width -eq 25 -and $UI.DonateQrCode.Data.Bounds.Height -eq 25) 'the QR code of the address is complete'
+    # The shortcut goes into a folder that stands in for the desktop.
+    $script:DesktopFolder = Join-Path $temp 'Desktop (OneDrive)'; New-Item -ItemType Directory -Path $script:DesktopFolder | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo 'Start_Proxy_GUI.bat') -Destination $live
+    New-Item -ItemType Directory -Path (Join-Path $live 'gui') | Out-Null; Copy-Item -LiteralPath (Join-Path $repo 'gui/App.ico') -Destination (Join-Path $live 'gui')
+    $UI.DesktopButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
+    $links = @(Get-ChildItem -LiteralPath $script:DesktopFolder); $made = (New-Object -ComObject WScript.Shell).CreateShortcut($links[0].FullName)
+    Assert ($links.Count -eq 1 -and $links[0].Name -eq 'QSY-CAT Proxy.lnk' -and $made.TargetPath -eq (Join-Path $live 'Start_Proxy_GUI.bat') -and $made.WorkingDirectory -eq $live -and (Test-Path -LiteralPath $made.IconLocation.Split(',')[0]) -and $UI.NoticeText.Text.Contains('QSY-CAT Proxy')) 'the button puts a shortcut with an icon on the desktop'
+    Rename-Item -LiteralPath $links[0].FullName -NewName 'My proxy.lnk'; [void](Save-DesktopShortcut $live $script:DesktopFolder)
+    Assert ((@(Get-ChildItem -LiteralPath $script:DesktopFolder) -join ',') -like '*My proxy.lnk' -and @(Get-ChildItem -LiteralPath $script:DesktopFolder).Count -eq 1) 'a renamed shortcut is renewed, not doubled'
+    Assert ($null -ne $script:Window.Icon) 'the window has its own icon'
+    Step-Ui 200; $UI.SettingsScroll.ScrollToVerticalOffset(420); Save-Screenshot '3_Desktop'; $UI.Notice.Visibility = 'Collapsed'; $UI.SettingsScroll.ScrollToHome()
     # The button in the settings replaces the old proxy, but only after "Yes, enter it".
     $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; $entryBefore = [IO.File]::ReadAllText($entry)
     function Push($Button) { $Button.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) }
@@ -371,6 +401,21 @@ namespace QsyCatSimulation
     Add-ProxyLine '@STATUS rx=433599550 tx=144099550 ptt=0 cat=1 ham=1 txread=1'; Update-RunPage
     Assert ($UI.TxText.Text -eq '144,099550 MHz') 'TX is shown again when the proxy knows it'
     Add-ProxyLine '@STATUS rx=433597550 tx=144097550 ptt=0 cat=1 ham=1 txread=1'; Update-RunPage
+    # SAT tracking: the radio moves TX the other way (REV), then the next QSY corrects it.
+    $script:StartedFollow = $false
+    Add-ProxyLine '@STATUS rx=433598550 tx=144098550 ptt=0 cat=1 ham=1 txread=1'; Update-RunPage
+    Assert (-not $UI.TrackText.IsVisible) 'no note while TX moves along'
+    Add-ProxyLine '@STATUS rx=433599550 tx=144098550 ptt=0 cat=1 ham=1 txread=0'; Update-RunPage
+    Assert (-not $UI.TrackText.IsVisible) 'no note before TX has been read'
+    Add-ProxyLine '@STATUS rx=433599550 tx=144097550 ptt=0 cat=1 ham=1 txread=1'; Update-RunPage; Step-Ui
+    Assert ($UI.TrackText.IsVisible -and $UI.TrackText.Text.Contains('NOR')) 'the window says to set SAT tracking to NOR when TX did not move along'
+    Save-Screenshot '4_Betrieb_Tracking'
+    $script:StartedFollow = $true; Update-RunPage; Assert (-not $UI.TrackText.IsVisible) 'no note when the proxy corrects TX itself'; $script:StartedFollow = $false
+    Add-ProxyLine '@STATUS rx=433597550 tx=144097550 ptt=0 cat=1 ham=1 txread=1'; Update-RunPage
+    Assert (-not $UI.TrackText.IsVisible) 'the note goes away when TX fits again'
+    $script:TxOffset = $null; foreach ($hz in 0, 1000) { Add-ProxyLine "@STATUS rx=$(433597550 + $hz) tx=$(144000000 + $hz) ptt=0 cat=1 ham=1 txread=1" }; Update-RunPage
+    Assert (-not $UI.TrackText.IsVisible) 'no note for another distance that stays the same'
+    Add-ProxyLine '@STATUS rx=433597550 tx=144097550 ptt=0 cat=1 ham=1 txread=1'; $script:StartedFollow = $true; Update-RunPage
     $UI.MinimizeButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
     Assert ($script:Window.WindowState -eq 'Minimized') 'button minimizes the window'
     Send-Ham $ham "T 1`n"
@@ -386,6 +431,14 @@ namespace QsyCatSimulation
     Assert ([regex]::Matches($log, 'TX DISPLAY 1/2 .*TX FE').Count -eq 2 -and [regex]::Matches($log, 'TX DISPLAY 2/2 .*TX FE').Count -eq 2) 'TX is read once after each turn, and D0 is selected again'
     Assert (-not $log.Contains('@STATUS')) 'status lines are not in the log file'
     Show-Page 'Log'; Save-Screenshot '6_Log'
+    $UI.TabGuide.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))); Step-Ui
+    Assert ($UI.PageGuide.IsVisible -and -not $UI.PageLog.IsVisible -and $UI.GuideBody.Children.Count -eq $guide.de.Count) 'the guide opens with every row'
+    Push $UI.SupportLink; Step-Ui 200
+    Assert ($UI.PageSettings.IsVisible -and $UI.SettingsScroll.VerticalOffset -eq $UI.SettingsScroll.ScrollableHeight -and $UI.SettingsScroll.ScrollableHeight -gt 0) 'the link at the bottom right leads to the donations'
+    $typed = $UI.BaudBox.Text; $UI.BaudBox.Text = '1'; $UI.SettingsScroll.ScrollToHome(); Push $UI.SupportLink; Assert ($UI.BaudBox.Text -eq '1') 'the link keeps what is typed in'; $UI.BaudBox.Text = $typed
+    Save-Screenshot '6_Spenden_unten'; Show-Page 'Guide'
+    Save-Screenshot '6_Anleitung'; $UI.PageGuide.ScrollToVerticalOffset(900); Save-Screenshot '6_Anleitung_weiter'
+    Set-Language 'en'; Assert ($UI.GuideBody.Children[0].Text -ceq $guide.en[0].Text) 'the guide changes with the language'; Save-Screenshot '6_Guide'; Set-Language 'de'; Show-Page 'Log'
     Save-Report; Assert (@(Get-ChildItem -LiteralPath $live -Filter 'QSY-CAT_Report_*.zip').Count -eq 1) 'package for a bug report is saved'
 
     # VarAC opens the program through its applications launcher while the window is open.
