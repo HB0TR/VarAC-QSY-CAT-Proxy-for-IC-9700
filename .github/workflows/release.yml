@@ -77,6 +77,7 @@ jobs:
           $rootFiles = @(
             "VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1",
             "Start_VarAC_QSY-CAT_Proxy.bat",
+            "Start_Proxy_GUI.bat",
             "proxy_config.ini",
             "README.md",
             "README.de.md",
@@ -95,6 +96,7 @@ jobs:
             Copy-Item -LiteralPath $file -Destination $stage
           }
           Copy-Item -LiteralPath "docs" -Destination (Join-Path $stage "docs") -Recurse
+          Copy-Item -LiteralPath "gui" -Destination (Join-Path $stage "gui") -Recurse
           Copy-Item -LiteralPath "tools" -Destination (Join-Path $stage "tools") -Recurse
 
           Remove-Item -LiteralPath $archive -Force -ErrorAction SilentlyContinue

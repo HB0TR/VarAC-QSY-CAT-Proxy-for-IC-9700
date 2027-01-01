@@ -6,7 +6,9 @@
 # See README.md for setup, safety notes, and supported IF mapping.
 
 param(
-    [string]$ConfigPath = "$PSScriptRoot\proxy_config.ini"
+    [string]$ConfigPath = "$PSScriptRoot\proxy_config.ini",
+    # Used by the graphical interface: prints machine-readable @STATUS lines to the console.
+    [switch]$StatusLines
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,6 +119,16 @@ namespace QO100CatProxyV507
         private bool stopRequested = false;
         private bool catWasConnected = false;
 
+        // External stop (graphical interface). The name is fixed, so a restarted
+        // interface can also stop a proxy that it did not start itself.
+        public const string StopEventName = @"Local\VarAC_QSY-CAT_Proxy_Stop";
+        private EventWaitHandle stopEvent;
+        private string stopReason = "VarAC CAT disconnected";
+
+        // Optional @STATUS lines on the console, never in the log file. Set before Run().
+        public bool StatusLines = false;
+        private string lastStatus = "";
+
         // Optional VFO tracking (TX_FOLLOWS_RX_VFO). Set before Run().
         public bool TxFollowsRxVfo = false;
         private long freshRxHz = -1;        // last D0 value actually read; -1 if that read failed
@@ -176,6 +188,8 @@ namespace QO100CatProxyV507
             Log(TxFollowsRxVfo ? "TX FOLLOW: ON | D1/TX follows D0/RX VFO changes; independent of VarAC Read frequency." :
                 "TX FOLLOW: OFF | To enable it, set TX_FOLLOWS_RX_VFO=1 in proxy_config.ini and restart.");
 
+            OpenStopEvent();
+
             radio.Open();
             Log("COM port to the IC-9700 is open.");
 
@@ -196,6 +210,10 @@ namespace QO100CatProxyV507
             {
                 try
                 {
+                    // First, so that a stop also works when a connection keeps failing.
+                    if (StopWasRequested()) { StopOnRequest(); continue; }
+                    WriteStatus();
+
                     if (client == null && listener.Pending())
                     {
                         client = listener.AcceptTcpClient();
@@ -248,7 +266,63 @@ namespace QO100CatProxyV507
                 }
             }
 
-            Log("V5.07 shutdown complete: VarAC CAT disconnected; proxy is exiting.");
+            WriteStatus();
+            Log("V5.07 shutdown complete: " + stopReason + "; proxy is exiting.");
+        }
+
+        private void OpenStopEvent()
+        {
+            try
+            {
+                stopEvent = new EventWaitHandle(false,EventResetMode.AutoReset,StopEventName);
+                stopEvent.Reset(); // ignore a signal that was meant for an earlier proxy
+            }
+            catch (Exception ex) { Log("External stop is not available: " + ex.Message); }
+        }
+
+        private bool StopWasRequested()
+        {
+            return stopEvent != null && stopEvent.WaitOne(0);
+        }
+
+        // Same fail-safe as on a VarAC disconnect: TX off first, then exit.
+        private void StopOnRequest()
+        {
+            stopRequested = true;
+            stopReason = "stop requested";
+            Log("STOP requested by the user interface.");
+            for (int attempt=1;attempt<=3;attempt++)
+            {
+                if (SafetyPttOff()) return;
+            }
+            Log("EXIT SAFETY WARNING: the radio did not confirm PTT OFF. Check that it is receiving.");
+        }
+
+        private bool SafetyPttOff()
+        {
+            try
+            {
+                bool rxOk = SendAckCommand(BuildCommand(new byte[]{0x1C,0x00,0x00}),700,
+                    "EXIT SAFETY PTT OFF (1C 00 00)");
+                if (rxOk) { pttState = false; catPttOn = false; }
+                return rxOk;
+            }
+            catch (Exception ex)
+            {
+                Log("EXIT SAFETY PTT OFF exception: " + ex.Message);
+                return false;
+            }
+        }
+
+        private void WriteStatus()
+        {
+            if (!StatusLines) return;
+            string status = String.Format(CultureInfo.InvariantCulture,
+                "@STATUS rx={0} tx={1} ptt={2} cat={3} ham={4}",
+                lastRxHz,lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0);
+            if (status == lastStatus) return;
+            lastStatus = status;
+            WriteConsole(status);
         }
 
         private bool InitializeRadio()
@@ -624,16 +698,7 @@ namespace QO100CatProxyV507
                 Log(reason + " V5.07 hard-wired behavior: stopping proxy with VarAC.");
 
                 // Fail safe: never leave TX asserted when the controlling CAT client exits.
-                try
-                {
-                    bool rxOk = SendAckCommand(BuildCommand(new byte[]{0x1C,0x00,0x00}),700,
-                        "EXIT SAFETY PTT OFF (1C 00 00)");
-                    if (rxOk) pttState = false;
-                }
-                catch (Exception ex)
-                {
-                    Log("EXIT SAFETY PTT OFF exception: " + ex.Message);
-                }
+                SafetyPttOff();
 
                 stopRequested = true;
                 return;
@@ -1316,9 +1381,16 @@ namespace QO100CatProxyV507
         private void Log(string msg)
         {
             string line=DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+"  "+msg;
-            Console.WriteLine(line);
+            WriteConsole(line);
             RotateLogIfNeeded(Encoding.UTF8.GetByteCount(line)+Environment.NewLine.Length);
             AppendLogLine(line);
+        }
+
+        // Must never throw: if the program reading the output is gone, an exception here
+        // would otherwise skip the command after it, in the worst case PTT OFF.
+        private static void WriteConsole(string line)
+        {
+            try { Console.WriteLine(line); } catch { }
         }
 
         private void AppendLogLine(string line)
@@ -1362,12 +1434,13 @@ namespace QO100CatProxyV507
                 logRotateRetryUtc = DateTime.UtcNow.AddMinutes(1);
                 string line = DateTime.Now.ToString("HH:mm:ss.fff",CultureInfo.InvariantCulture)+
                     "  LOG ROTATION failed; continuing in the current file, retry in 1 min: "+ex.Message;
-                Console.WriteLine(line); AppendLogLine(line);
+                WriteConsole(line); AppendLogLine(line);
             }
         }
 
         public void Dispose()
         {
+            try { if (stopEvent!=null) stopEvent.Close(); } catch { }
             try { if (app!=null) app.Close(); } catch { }
             try { if (client!=null) client.Close(); } catch { }
             try { listener.Stop(); } catch { }
@@ -1410,5 +1483,6 @@ $proxy = New-Object -TypeName QO100CatProxyV507.Proxy -ArgumentList @(
     $ignoreMode,$varacRf10Hz,$rxConverterLoHz,$logPath
 )
 $proxy.TxFollowsRxVfo = $txFollowsRxVfo
+$proxy.StatusLines = [bool]$StatusLines
 $proxy.ConfigureLogRotation([long]$logMaxMb * 1MB, $logBackups)
 try { $proxy.Run() } finally { $proxy.Dispose() }

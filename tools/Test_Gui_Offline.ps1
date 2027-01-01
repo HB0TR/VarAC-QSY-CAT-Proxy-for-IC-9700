@@ -1,0 +1,276 @@
+# Offline checks for the graphical interface. Never opens a COM port and never contacts GitHub.
+# On Windows it also opens the real window and runs the real proxy script, in a temporary
+# folder, with its SerialPort replaced by a simulated IC-9700.
+param([string]$ScreenshotFolder = '')
+$ErrorActionPreference = 'Stop'
+$repo = Split-Path -Parent $PSScriptRoot
+. (Join-Path $repo 'gui/Core.ps1')
+$onWindows = $env:OS -eq 'Windows_NT'
+
+function Assert([bool]$Condition, [string]$Name) { if (-not $Condition) { throw "FAILED: $Name" }; Write-Host "OK: $Name" }
+function Assert-Throws([scriptblock]$Action, [string]$Name) { $thrown = $false; try { & $Action } catch { $thrown = $true }; Assert $thrown $Name }
+
+$temp = Join-Path ([IO.Path]::GetTempPath()) ('qsycat-gui-test-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $temp | Out-Null
+$children = @()
+try {
+    # ---- Frequencies and settings file
+    foreach ($text in "10'489,595", '10,489.595', '10489.595', '10489,595', "10$([char]0x2019)489,595") { Assert ((ConvertFrom-MHzText $text) -eq 10489595000) "MHz text $text" }
+    foreach ($text in '', 'abc', '10.489.595.000', '433,5950001', '-5', '1,2,3') { Assert ($null -eq (ConvertFrom-MHzText $text)) "unclear MHz text '$text' is refused" }
+    Assert ((ConvertTo-MHzText 10489597550 'de') -eq "10'489,597550") 'German frequency text'
+    Assert ((ConvertTo-MHzText 433595000 'en' -Short) -eq '433.595') 'short frequency text'
+    Assert ((ConvertTo-MHzText 433597550 'en' -Short) -eq '433.59755') 'short text keeps every digit that counts'
+
+    $ini = Join-Path $temp 'proxy_config.ini'
+    Copy-Item -LiteralPath (Join-Path $repo 'proxy_config.ini') -Destination $ini
+    $before = [IO.File]::ReadAllLines($ini)
+    Save-ProxyConfig $ini @{ RADIO_PORT = 'COM4'; NEW_OPTION = '7' }
+    $after = [IO.File]::ReadAllLines($ini)
+    Assert ($after.Count -eq $before.Count + 1 -and $after[-1] -eq 'NEW_OPTION=7') 'a missing option is appended'
+    Assert (@(Compare-Object $before $after).Count -eq 3) 'only the changed line differs, comments stay'
+    $cfg = Read-ProxyConfig $ini
+    Assert ($cfg.RADIO_PORT -eq 'COM4' -and (Get-InvalidOptions $cfg).Count -eq 0) 'saved settings are valid'
+    $plan = Get-FrequencyPlan $cfg
+    Assert ($plan.Rx -eq 433595000 -and $plan.Tx -eq 144095000 -and $plan.Ok) 'frequency plan'
+    $cfg.LISTEN_PORT = '70000'; $cfg.CIV_ADDRESS = 'XY'; $cfg.QO100_DL_RF_HZ = 'abc'
+    Assert (((Get-InvalidOptions $cfg) -join ',') -eq 'LISTEN_PORT,QO100_DL_RF_HZ,CIV_ADDRESS') 'invalid options are named'
+
+    # ---- Ports of the radio
+    $devices = @(
+        [pscustomobject]@{ Name = 'Silicon Labs CP210x USB to UART Bridge (COM4)'; DeviceId = 'USB\VID_10C4&PID_EA60\IC-9700_12345678_A' },
+        [pscustomobject]@{ Name = 'Silicon Labs CP210x USB to UART Bridge (COM3)'; DeviceId = 'USB\VID_10C4&PID_EA60\IC-9700_12345678_B' },
+        [pscustomobject]@{ Name = 'USB Serial Port (COM7)'; DeviceId = 'FTDIBUS\VID_0403+PID_6001+ABCDA\0000' })
+    Assert (((ConvertTo-PortList $devices | ForEach-Object { $_.Port + $_.Side }) -join ',') -eq 'COM4A,COM3B,COM7') 'CI-V port is recognized'
+
+    # ---- Proxy output
+    $status = ConvertFrom-StatusLine '@STATUS rx=433595000 tx=-1 ptt=1 cat=0 ham=1'
+    Assert ($status.Rx -eq 433595000 -and $status.Tx -eq -1 -and $status.Ptt -and -not $status.Cat -and $status.Ham) 'status line'
+    Assert ((Get-LogCategory 'PTT TX ON (1C 00 01) | TX FE FE') -eq 'PTT' -and (Get-LogCategory 'PTT OFF ERROR: radio did not acknowledge TX OFF.') -eq 'Error') 'log categories'
+    # The window depends on these log lines; a renamed line must fail here.
+    $proxyText = [IO.File]::ReadAllText((Join-Path $repo 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'))
+    foreach ($line in 'RADIO READY', 'VarAC CAT connected.', 'VarAC Hamlib/PTT connected.', 'FREQ: SAT', 'TX FOLLOW: SAT', 'PTT = TX', 'PTT = RX', 'PTT -> TX', 'SAFETY STOP: radio', 'PTT OFF ERROR', 'EXIT SAFETY WARNING', 'VarAC CAT connection closed.') {
+        Assert ($proxyText.Contains('"' + $line) -and (Get-EventKey $line) -ne '') "proxy log line '$line' is known"
+    }
+    Assert ($proxyText.Contains('@"' + $script:StopEventName + '"')) 'same stop signal name in proxy and window'
+
+    # ---- VarAC rig definition
+    $cat = Join-Path $temp 'VarAC_cat_commands.ini'
+    $original = [byte[]](0x5B, 0x41, 0x5D, 0x0D, 0x0A, 0xE4)   # "[A]" and an ANSI umlaut without a line end
+    [IO.File]::WriteAllBytes($cat, $original)
+    $section = Join-Path $repo 'docs/VarAC-QO100-RF10Hz-CAT.ini'
+    $backup = Add-CatSection $cat $section
+    Assert (Test-CatSection $cat) 'rig definition is added'
+    Assert ((([IO.File]::ReadAllBytes($cat))[0..5] -join ',') -eq ($original -join ',') -and ([IO.File]::ReadAllBytes($backup) -join ',') -eq ($original -join ',')) 'existing content stays, backup is identical'
+    $size = (Get-Item -LiteralPath $cat).Length; [void](Add-CatSection $cat $section)
+    Assert ((Get-Item -LiteralPath $cat).Length -eq $size) 'rig definition is never added twice'
+
+    # ---- Updates
+    function New-Release([string]$Version, [bool]$Pre, [bool]$Complete = $true) {
+        $assets = @([pscustomobject]@{ name = "VarAC_QSY-CAT_Proxy_IC-9700_HB0TR_V$Version.zip"; browser_download_url = 'zip' })
+        if ($Complete) { $assets += [pscustomobject]@{ name = 'SHA256SUMS.txt'; browser_download_url = 'sums' } }
+        [pscustomobject]@{ tag_name = "v$Version"; prerelease = $Pre; draft = $false; html_url = ''; assets = $assets }
+    }
+    $releases = @((New-Release '5.03' $false), (New-Release '9.01' $false), (New-Release '9.10' $true), (New-Release '9.02' $true), (New-Release '9.50' $true $false))
+    Assert ((Select-Update $releases '9.00' $true).Version -eq [version]'9.10') 'newest complete release is offered'
+    Assert ((Select-Update $releases '9.00' $false).Version -eq [version]'9.01') 'pre-releases can be left out'
+    Assert ((Format-Version (Get-InstalledVersion $repo)) -eq ([regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'CITATION.cff')), '(?m)^version:\s*"?([\d.]+)').Groups[1].Value)) 'version keeps its leading zero'
+    Assert ($null -eq (Select-Update $releases '9.10' $true)) 'no older release is ever offered'
+
+    $root = Join-Path $temp 'installed'; $download = Join-Path $temp 'download'; $source = Join-Path $temp 'source'
+    foreach ($folder in $root, $download, $source) { New-Item -ItemType Directory -Path $folder | Out-Null }
+    foreach ($name in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'Start_Proxy_GUI.bat', 'proxy_config.ini', 'CITATION.cff', 'gui') {
+        Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $root -Recurse
+        Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $source -Recurse
+    }
+    $installed = Get-InstalledVersion $root
+    $cff = Join-Path $source 'CITATION.cff'
+    [IO.File]::WriteAllText($cff, ([IO.File]::ReadAllText($cff) -replace '(?m)^version:.*$', 'version: "9.10"'))
+    [IO.File]::WriteAllText((Join-Path $source 'new.txt'), 'new'); [IO.File]::WriteAllText((Join-Path $root 'proxy_config.ini'), 'MINE=1')
+    $update = [pscustomobject]@{ Version = [version]'9.10'; ZipName = 'u.zip' }
+    Compress-Archive -Path (Join-Path $source '*') -DestinationPath (Join-Path $download 'update.zip')
+    $sums = Join-Path $download 'SHA256SUMS.txt'
+    [IO.File]::WriteAllText($sums, ('0' * 64) + '  u.zip')
+    Assert-Throws { Expand-Update $download $update } 'wrong checksum is refused'
+    [IO.File]::WriteAllText($sums, (Get-FileHash -LiteralPath (Join-Path $download 'update.zip') -Algorithm SHA256).Hash.ToLowerInvariant() + '  u.zip')
+    Assert-Throws { Expand-Update $download ([pscustomobject]@{ Version = [version]'9.11'; ZipName = 'u.zip' }) } 'another version is refused'
+    $expanded = Expand-Update $download $update
+    $broken = [pscustomobject]@{ Stage = $expanded.Stage; Names = @($expanded.Names) + 'missing.txt' }
+    Assert-Throws { Install-Update $root $broken $installed } 'a failing installation is reported'
+    Assert ((Get-InstalledVersion $root) -eq $installed -and -not (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'a failing installation is undone'
+    $saved = Install-Update $root $expanded $installed
+    Assert ((Get-InstalledVersion $root) -eq [version]'9.10' -and (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'update is installed'
+    Assert ([IO.File]::ReadAllText((Join-Path $root 'proxy_config.ini')) -eq 'MINE=1' -and (Test-Path -LiteralPath (Join-Path $root 'proxy_config.default.ini'))) 'own settings are kept'
+    Assert ((Get-InstalledVersion $saved) -eq $installed) 'previous version is in _OLD'
+
+    if (-not $onWindows) { Write-Host 'Window tests skipped, they need Windows.'; return }
+
+    # ---- Real window, real proxy script, simulated radio
+    $live = Join-Path $temp 'live (test)'
+    New-Item -ItemType Directory -Path (Join-Path $live 'docs') -Force | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo 'CITATION.cff') -Destination $live
+    Copy-Item -LiteralPath $section -Destination (Join-Path $live 'docs')
+    Copy-Item -LiteralPath (Join-Path $repo 'proxy_config.ini') -Destination $live
+    $liveIni = Join-Path $live 'proxy_config.ini'
+    Save-ProxyConfig $liveIni @{ LISTEN_PORT = '19701'; HAMLIB_PORT = '14532'; VARAC_CAT_RF_10HZ = '1' }
+    $simulator = @'
+
+namespace QsyCatSimulation
+{
+    using System; using System.Collections.Generic; using System.IO.Ports;
+    public sealed class SimulatedRadio : IDisposable
+    {
+        private long d0 = 144000000, d1 = 433000000; // MAIN/SUB reversed: the proxy must exchange them
+        private byte selected = 0xD0, sat = 0; private readonly Queue<byte> rx = new Queue<byte>();
+        public SimulatedRadio(string port, int baud, Parity parity, int bits, StopBits stop) { PortName = port; BaudRate = baud; }
+        public string PortName; public int BaudRate; public Handshake Handshake; public bool DtrEnable, RtsEnable, IsOpen;
+        public int ReadTimeout, WriteTimeout, ReadBufferSize, WriteBufferSize;
+        public void Open() { IsOpen = true; } public void Close() { IsOpen = false; } public void Dispose() { }
+        public int BytesToRead { get { return rx.Count; } }
+        public int Read(byte[] b, int offset, int count) { int n = 0; while (n < count && rx.Count > 0) b[offset + n++] = rx.Dequeue(); return n; }
+        public void Write(byte[] f, int offset, int count)
+        {
+            for (int i = 0; i < count; i++) rx.Enqueue(f[offset + i]);
+            string p = BitConverter.ToString(f, 4, count - 5).Replace("-", " ");
+            if (p == "16 5A") Reply(0x16, 0x5A, sat);
+            else if (p == "16 5A 01") { sat = 1; Reply(0xFB); }
+            else if (p == "07 B0") { long t = d0; d0 = d1; d1 = t; Reply(0xFB); }
+            else if (p.StartsWith("07 ")) { selected = f[5]; Reply(0xFB); }
+            else if (p == "04") Reply(0x04, 0x01, 0x02);
+            else if (p == "1A 06") Reply(0x1A, 0x06, 0x01, 0x02);
+            else if (p == "1C 00") Reply(0x1C, 0x00, 0x00);
+            else if (p == "03")
+            {
+                long hz = selected == 0xD0 ? d0 : d1; byte[] o = new byte[6]; o[0] = 0x03;
+                for (int i = 1; i < 6; i++) { o[i] = (byte)(((hz / 10 % 10) << 4) | (hz % 10)); hz /= 100; }
+                Reply(o);
+            }
+            else if (p.StartsWith("05 "))
+            {
+                long hz = 0; for (int i = 9; i >= 5; i--) hz = hz * 100 + (f[i] >> 4) * 10 + (f[i] & 15);
+                if (selected == 0xD0) d0 = hz; else d1 = hz; Reply(0xFB);
+            }
+            else Reply(0xFB);
+        }
+        private void Reply(params byte[] payload)
+        {
+            rx.Enqueue(0xFE); rx.Enqueue(0xFE); rx.Enqueue(0xE0); rx.Enqueue(0xA2); foreach (byte b in payload) rx.Enqueue(b); rx.Enqueue(0xFD);
+        }
+    }
+}
+'@
+    $simulated = [regex]::Replace($proxyText, '\bSerialPort\b', 'QsyCatSimulation.SimulatedRadio')
+    $end = $simulated.IndexOf("`n'@", $simulated.IndexOf("`$source = @'"))
+    $liveProxy = Join-Path $live 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'
+    [IO.File]::WriteAllText($liveProxy, $simulated.Substring(0, $end) + $simulator + $simulated.Substring($end), (New-Object Text.UTF8Encoding $true))
+    [IO.File]::WriteAllText((Join-Path $live 'gui_settings.json'), (@{ Language = 'de'; CheckUpdates = $false; CatFile = $cat } | ConvertTo-Json))
+    [IO.File]::WriteAllBytes($cat, $original)
+
+    . (Join-Path $repo 'gui/Gui.ps1') -Root $live -NoShow
+    function Get-SerialDevices { $devices }
+
+    function Step-Ui([int]$Milliseconds = 50) {
+        $frame = New-Object Windows.Threading.DispatcherFrame
+        $timer = New-Object Windows.Threading.DispatcherTimer -Property @{ Interval = [TimeSpan]::FromMilliseconds($Milliseconds) }
+        $timer.Add_Tick({ $timer.Stop(); $frame.Continue = $false }.GetNewClosure()); $timer.Start()
+        [Windows.Threading.Dispatcher]::PushFrame($frame)
+    }
+    function Wait-Ui([scriptblock]$Until, [string]$Name, [int]$Seconds = 40) {
+        $limit = (Get-Date).AddSeconds($Seconds)
+        while (-not (& $Until)) {
+            if ((Get-Date) -gt $limit) { $script:LogRows | ForEach-Object { Write-Host "  $($_.Time) $($_.Text)" }; throw "FAILED: $Name (notice: $($UI.NoticeText.Text))" }
+            Step-Ui
+        }
+        Write-Host "OK: $Name"
+    }
+    function Save-Screenshot([string]$Name) {
+        if (-not $ScreenshotFolder) { return }
+        New-Item -ItemType Directory -Force -Path $ScreenshotFolder | Out-Null
+        Step-Ui 200
+        $content = $script:Window.Content; $w = [int]$content.ActualWidth; $h = [int]$content.ActualHeight
+        $visual = New-Object Windows.Media.DrawingVisual; $dc = $visual.RenderOpen(); $area = New-Object Windows.Rect 0, 0, $w, $h
+        $dc.DrawRectangle($script:Window.Background, $null, $area); $dc.DrawRectangle((New-Object Windows.Media.VisualBrush $content), $null, $area); $dc.Close()
+        $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($visual)
+        $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder; $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
+        $stream = [IO.File]::Create((Join-Path $ScreenshotFolder "$Name.png")); try { $encoder.Save($stream) } finally { $stream.Close() }
+    }
+    function Get-Check([string]$Id) { $script:Checks | Where-Object Id -eq $Id }
+    function Connect-Tcp([int]$Port) { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $Port); $script:clients += $c; return $c }
+    function Send-Ham($Client, [string]$Text) {
+        $stream = $Client.GetStream(); $b = [Text.Encoding]::ASCII.GetBytes($Text); $stream.Write($b, 0, $b.Length)
+    }
+    $script:clients = @()
+
+    foreach ($key in $script:Texts.Keys) { if (@($script:Texts[$key]).Count -ne 2) { throw "Text '$key' needs German and English." } }
+    $script:Window.Show()
+    Wait-Ui { $script:Checks.Count -eq 9 } 'window opens and the start check runs'
+    Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and (Get-Check 'Send').Blocks) 'wrong COM port, missing rig definition and USB SEND are reported'
+    Assert ($UI.PageCheck.IsVisible -and -not $UI.CheckStart.IsEnabled) 'an open problem blocks the start'
+    Save-Screenshot '1_Startpruefung_offen'
+    Start-Proxy; Assert ($script:State -eq 'Stopped') 'start is refused while a problem is open'
+    foreach ($id in 'Usb', 'Cat', 'Send') { Invoke-CheckAction $id }
+    Assert ((Read-ProxyConfig $liveIni).RADIO_PORT -eq 'COM4' -and (Test-CatSection $cat)) 'the buttons repair COM port and rig definition'
+    Assert (@($script:Checks | Where-Object Blocks).Count -eq 0 -and $UI.CheckStart.IsEnabled) 'start is allowed afterwards'
+    Save-Screenshot '2_Startpruefung_bereit'
+
+    Show-Settings; $UI.DlBox.Text = "10'489,700"; $UI.OptFollow.IsChecked = $true; Save-Settings
+    $cfg = Read-ProxyConfig $liveIni
+    Assert ($cfg.QO100_DL_RF_HZ -eq '10489700000' -and $cfg.TX_FOLLOWS_RX_VFO -eq '1') 'settings are saved'
+    Save-Screenshot '3_Einstellungen'
+    $UI.DlBox.Text = '12'; Save-Settings
+    Assert ((Get-Check 'Freq').Blocks) 'a frequency outside the window blocks the start'
+    Show-Settings; $UI.DlBox.Text = '10489.595'; Save-Settings
+
+    Start-Proxy
+    Wait-Ui { $script:State -eq 'Running' } 'proxy starts and reports the radio ready'
+    Wait-Ui { $script:Status -and $script:Status.Rx -eq 433595000 -and $script:Status.Tx -eq 144095000 } 'frequencies arrive in the window'
+    Assert ((Get-Check 'Net').Result -eq 'Ok' -and (Test-ProxyRunning)) 'running proxy is recognized'
+    $varac = Connect-Tcp 19701; $ham = Connect-Tcp 14532
+    Wait-Ui { $script:Status.Cat -and $script:Status.Ham } 'VarAC connections are shown'
+    $qsy = [byte[]](0xFE,0xFE,0xA2,0xE0,0x25,0x00,0x55,0x97,0x95,0x48,0x10,0xFD)   # 10489.597550 MHz in 10 Hz units
+    $varac.GetStream().Write($qsy, 0, $qsy.Length)
+    Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 } 'QSY is shown'
+    Save-Screenshot '4_Betrieb_Empfang'
+    Send-Ham $ham "T 1`n"
+    Wait-Ui { $script:Status.Ptt } 'transmit is shown'
+    Save-Screenshot '5_Betrieb_Senden'
+    Stop-Proxy
+    Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops on request'
+    Assert ($script:ProxyHost.ExitCode -eq 0) 'proxy ends without an error'
+    $log = [IO.File]::ReadAllText((Join-Path $live 'QSY-CAT_Proxy.log'))
+    Assert ($log -match '(?s)STOP requested.*EXIT SAFETY PTT OFF \(1C 00 00\) \| OK \(FB\).*stop requested; proxy is exiting') 'PTT OFF is sent and confirmed before the end'
+    Assert (-not $log.Contains('@STATUS')) 'status lines are not in the log file'
+    Show-Page 'Log'; Save-Screenshot '6_Log'
+    Save-Report; Assert (@(Get-ChildItem -LiteralPath $live -Filter 'QSY-CAT_Report_*.zip').Count -eq 1) 'package for a bug report is saved'
+
+    # VarAC ends the connection: the proxy still stops by itself.
+    Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts again'
+    $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
+    $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
+
+    # The window disappears while transmitting: PTT OFF must still work, and a new window can stop the proxy.
+    $info = New-Object Diagnostics.ProcessStartInfo 'powershell.exe', "-NoProfile -ExecutionPolicy Bypass -File `"$liveProxy`" -StatusLines"
+    $info.UseShellExecute = $false; $info.RedirectStandardOutput = $true; $info.CreateNoWindow = $true
+    $orphan = [Diagnostics.Process]::Start($info); $children += $orphan
+    while (($line = $orphan.StandardOutput.ReadLine()) -notmatch 'Waiting for VarAC') { if ($null -eq $line) { throw 'FAILED: the proxy without a window did not start' } }
+    $ham = Connect-Tcp 14532; $ham.ReceiveTimeout = 5000; $answer = New-Object IO.StreamReader $ham.GetStream()
+    Send-Ham $ham "T 1`n"; Assert ($answer.ReadLine() -eq 'RPRT 0') 'PTT on without a window'
+    $orphan.StandardOutput.Close()
+    Send-Ham $ham "T 0`n"; Assert ($answer.ReadLine() -eq 'RPRT 0') 'PTT off works after the window has gone'
+    Invoke-Checks; Assert ((Get-Check 'Net').Blocks) 'the remaining proxy is found'
+    Invoke-CheckAction 'Net'
+    Assert ($orphan.WaitForExit(10000)) 'the remaining proxy can be stopped'
+    Invoke-Checks; Assert (-not (Get-Check 'Net').Blocks) 'the ports are free again'
+
+    Set-Language 'en'; Invoke-Checks; Show-Page 'Check'; Save-Screenshot '7_English_start_check'
+    $script:Update = [pscustomobject]@{ Version = [version]'9.10'; Prerelease = $false }; $script:UpdateState = 'New'
+    Update-RunPage; Show-Page 'Run'; Save-Screenshot '8_English_update'
+    Assert ($UI.UpdateBar.IsVisible -and $UI.UpdateButton.IsVisible) 'an update is offered while the proxy is stopped'
+    $script:Window.Close(); $script:Timer.Stop()
+    Write-Host 'Offline window test OK; no radio port opened.'
+}
+finally {
+    foreach ($c in $script:clients) { $c.Close() }
+    foreach ($p in $children) { if (-not $p.HasExited) { $p.Kill() } }
+    if ($script:ProxyHost -and $script:ProxyHost.Running) { $script:ProxyHost.Kill() }
+    Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
+}
