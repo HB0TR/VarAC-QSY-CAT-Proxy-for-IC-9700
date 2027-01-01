@@ -16,7 +16,7 @@ Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in eine
 - **Sauberer Stopp von aussen:** Der Proxy schaltet zuerst den Sender aus und beendet sich dann.
 - **USB SEND wird geprüft:** Der Proxy liest die Einstellung bei jedem Start am Funkgerät aus und startet nicht, wenn sie den Sender tasten könnte.
 
-> **Beta:** Das Fenster lief an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5, auch beim Senden. Verwendet wurde der klassische IF/1-Hz-Modus, nicht der 10-GHz-Modus.
+> **Beta:** Das Fenster lief an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5, auch beim Senden. Verwendet wurde der klassische IF/1-Hz-Modus, nicht der 10-GHz-Modus. Danach kamen der Start aus VarAC, der Eintrag per Knopf und der neue Update-Ablauf dazu. Diese liefen bisher nur im automatischen Test.
 
 ### Funktionen aus V5.07 bleiben erhalten
 
@@ -173,18 +173,18 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta von selbst.
 
 - **Betrieb:** startet und stoppt den Proxy, startet VarAC, solange es nicht läuft, und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. RX liest der Proxy etwa einmal pro Sekunde aus, solange nicht gesendet wird. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Bleibt RX danach zwei Sekunden gleich, liest der Proxy TX einmal aus. Dafür wählt er kurz die TX-Seite, was am Display des Funkgeräts zu sehen ist. Klappt das Auslesen nicht, bittet dich das Fenster, TX am Funkgerät abzulesen. Die Bereichsprüfung des Proxys vor dem Senden verwendet den ausgelesenen Wert. Das ist am IC-9700 getestet, auch mit verbundenem VarAC.
 - **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC, die Einstellungen in VarAC und die Startreihenfolge. Die Dateien von VarAC werden für die Prüfung der Einstellungen nur gelesen. Du bekommst einen Hinweis, wenn VarAC noch einen anderen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
-- **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Falsche Eingaben werden abgelehnt. Auf Wunsch startet das Programm auch VarAC automatisch, sobald das Funkgerät bereit ist. Dafür wählst du VarAC.exe oder eine Verknüpfung aus. Kommentare in der Datei bleiben stehen.
+- **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Ganz unten steht die Lightning-Adresse für freiwillige Spenden. Falsche Eingaben werden abgelehnt. Auf Wunsch startet das Programm auch VarAC automatisch, sobald das Funkgerät bereit ist. Dafür wählst du VarAC.exe oder eine Verknüpfung aus. Kommentare in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
 **Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
 
 **Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Nachgefragt wird dabei nur, wenn VarAC verbunden ist. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
 
-**Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert.
+**Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert. Vor dem Ersetzen prüft das Programm, ob die neue Version auf deinem Computer startet. Danach startet sie von selbst. Der Eintrag in VarAC stimmt weiterhin, weil der Ordner gleich bleibt. Ein offenes Fenster fragt alle zwölf Stunden erneut nach.
 
 `Start_VarAC_QSY-CAT_Proxy.bat` funktioniert weiterhin, ganz ohne Fenster.
 
-> **Am 1.1.2027 an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 getestet (IF/1-Hz-Modus, `VARAC_CAT_RF_10HZ=0`):** Startprüfung, Start von VarAC mit dem Knopf und automatisch, 25 Frequenzwechsel aus VarAC, 4 Aussendungen, RX- und TX-Anzeige beim Drehen am VFO und das Ende des Proxys beim Schliessen von VarAC. Noch nicht getestet: das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1` sowie ein Update von GitHub. Mach deinen ersten Test, ohne zu senden.
+> **Am 1.1.2027 an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 getestet (IF/1-Hz-Modus, `VARAC_CAT_RF_10HZ=0`):** Startprüfung, Start von VarAC mit dem Knopf und automatisch, 25 Frequenzwechsel aus VarAC, 4 Aussendungen, RX- und TX-Anzeige beim Drehen am VFO und das Ende des Proxys beim Schliessen von VarAC. Noch nicht getestet: das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1` sowie ein echtes Update von GitHub. Später dazugekommen und nur automatisch getestet: der Start aus dem Applications Launcher von VarAC, **In VarAC eintragen** und der neue Update-Ablauf. Mach deinen ersten Test, ohne zu senden.
 
 ## VarAC einrichten
 
@@ -197,7 +197,9 @@ Wähle **VARA SAT** als Modem-Anwendung.
 Mit dem Fenster gibt es zwei Wege. Beide kannst du auch zusammen einrichten, doppelt startet nichts:
 
 1. **Das Fenster startet VarAC:** mit dem Knopf **VarAC starten** oder automatisch (Einstellungen).
-2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf etwa 15 Sekunden und die Haken **Enable** und oben **Enable applications launcher**. Die übrigen Haken bleiben leer. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
+2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf 5 Sekunden und die Haken **Enable** und oben **Enable applications launcher**. **Restart if active** bleibt leer. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
+
+   Das Programm kann den Eintrag auch selbst machen: Der Knopf **In VarAC eintragen** zeigt zuerst, was sich in welcher Datei ändert. Geschrieben wird erst nach **Ja, eintragen**, nur bei geschlossenem VarAC und mit einer Sicherung jeder geänderten Datei daneben. Ein älterer Proxy wird dabei ersetzt, andere Einträge bleiben. Mit **Im Editor öffnen** machst du es von Hand.
 
 Ein älterer Proxy darf im Applications Launcher nicht mehr eingetragen sein. Die Abbildung zeigt den Betrieb ohne Fenster.
 

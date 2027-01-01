@@ -2,6 +2,7 @@
 # tools/Test_Gui_Offline.ps1 can check it. Never opens a COM port.
 
 $script:ProjectUrl    = 'https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700'
+$script:Lightning     = 'hb0tr@bitbox.cash'   # Lightning address for donations
 $script:ReleasesUrl   = 'https://api.github.com/repos/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases?per_page=30'
 $script:StopEventName = 'Local\VarAC_QSY-CAT_Proxy_Stop'   # same name as in the proxy
 $script:CatSection    = 'IC-9700 QO-100 Proxy RF 10Hz'

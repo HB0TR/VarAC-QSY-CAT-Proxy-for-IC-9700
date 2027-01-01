@@ -159,6 +159,8 @@ $script:Texts = @{
     LpEncoding = 'Der Pfad oder eine Datei von VarAC enthält besondere Zeichen. Trag den Pfad bitte in VarAC selbst ein.', 'The path or a file of VarAC contains special characters. Please enter the path in VarAC yourself.'
     LpFull = 'In VarAC sind schon alle zehn Plätze belegt. Mach dort zuerst einen frei.', 'All ten places in VarAC are taken. Free one there first.'
     LpSwitch = 'Dieses VarAC-Profil kennt den Schalter für den «Applications launcher» nicht. Trag den Pfad bitte in VarAC selbst ein.', 'This VarAC profile has no switch for the "Applications launcher". Please enter the path in VarAC yourself.'
+    Donate = 'Projekt unterstützen', 'Support the project'; DonateNote = 'Freiwillig, mit Bitcoin über Lightning. Kopiere die Adresse in deine Wallet.', 'Voluntary, with Bitcoin over Lightning. Copy the address into your wallet.'
+    DonateOpen = 'In Wallet öffnen', 'Open in wallet'; DonateNoWallet = 'Auf diesem Computer ist keine Lightning-Wallet eingerichtet. Kopiere die Adresse in deine Wallet.', 'No Lightning wallet is set up on this computer. Copy the address into your wallet.'
     ViewGitHub = 'Auf GitHub ansehen', 'View on GitHub'; Later = 'Später', 'Later'; UpdateProbe = 'Sie startet auf diesem Computer nicht.', 'It does not start on this computer.'
     VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
@@ -724,6 +726,7 @@ function Show-Settings {
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
     $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe' })
+    $UI.DonateBox.Text = $script:Lightning
     $UI.CallBox.Text = $script:CallFile; $UI.CallPanel.Visibility = 'Collapsed'
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
@@ -817,6 +820,8 @@ $UI.CallLineCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($UI.Ca
 $UI.CallYes.Add_Click({ Invoke-Safely { Save-LauncherEntry } })
 $UI.CallEditor.Add_Click({ Invoke-Safely { Start-Process notepad.exe -ArgumentList "`"$($script:LauncherPlan.Launcher)`"" } })
 $UI.CallNo.Add_Click({ $UI.CallPanel.Visibility = 'Collapsed' })
+$UI.DonateCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($script:Lightning) } })
+$UI.DonateOpen.Add_Click({ try { Start-Process "lightning:$($script:Lightning)" } catch { Show-Notice (T DonateNoWallet) } })
 $UI.UpdateView.Add_Click({ Invoke-Safely { Start-Process "$($script:ProjectUrl)/releases" } })
 $UI.UpdateLater.Add_Click({ Invoke-Safely { $script:UpdateLater = $script:Update.Version; Update-RunPage } })
 $UI.VarAcButton.Add_Click({ Invoke-Safely { Invoke-VarAcButton } })
