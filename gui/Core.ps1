@@ -3,6 +3,8 @@
 
 $script:ProjectUrl    = 'https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700'
 $script:Lightning     = 'hb0tr@bitbox.cash'   # Lightning address for donations
+# QR code of exactly this address, 25 by 25 modules. Make a new one if the address changes.
+$script:LightningQr   = 'M0,0h7v1h-7zM8,0h1v1h-1zM10,0h2v1h-2zM13,0h2v1h-2zM18,0h7v1h-7zM0,1h1v1h-1zM6,1h1v1h-1zM13,1h2v1h-2zM18,1h1v1h-1zM24,1h1v1h-1zM0,2h1v1h-1zM2,2h3v1h-3zM6,2h1v1h-1zM9,2h3v1h-3zM15,2h2v1h-2zM18,2h1v1h-1zM20,2h3v1h-3zM24,2h1v1h-1zM0,3h1v1h-1zM2,3h3v1h-3zM6,3h1v1h-1zM8,3h2v1h-2zM16,3h1v1h-1zM18,3h1v1h-1zM20,3h3v1h-3zM24,3h1v1h-1zM0,4h1v1h-1zM2,4h3v1h-3zM6,4h1v1h-1zM8,4h1v1h-1zM10,4h1v1h-1zM14,4h3v1h-3zM18,4h1v1h-1zM20,4h3v1h-3zM24,4h1v1h-1zM0,5h1v1h-1zM6,5h1v1h-1zM8,5h1v1h-1zM11,5h2v1h-2zM16,5h1v1h-1zM18,5h1v1h-1zM24,5h1v1h-1zM0,6h7v1h-7zM8,6h1v1h-1zM10,6h1v1h-1zM12,6h1v1h-1zM14,6h1v1h-1zM16,6h1v1h-1zM18,6h7v1h-7zM8,7h6v1h-6zM16,7h1v1h-1zM0,8h1v1h-1zM4,8h1v1h-1zM6,8h3v1h-3zM10,8h1v1h-1zM13,8h1v1h-1zM16,8h6v1h-6zM24,8h1v1h-1zM2,9h1v1h-1zM5,9h1v1h-1zM7,9h1v1h-1zM9,9h2v1h-2zM13,9h4v1h-4zM20,9h1v1h-1zM23,9h1v1h-1zM0,10h3v1h-3zM4,10h1v1h-1zM6,10h1v1h-1zM8,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM15,10h1v1h-1zM17,10h1v1h-1zM21,10h3v1h-3zM1,11h5v1h-5zM10,11h2v1h-2zM14,11h6v1h-6zM22,11h3v1h-3zM0,12h2v1h-2zM3,12h1v1h-1zM6,12h1v1h-1zM13,12h2v1h-2zM17,12h2v1h-2zM21,12h2v1h-2zM24,12h1v1h-1zM0,13h1v1h-1zM3,13h1v1h-1zM8,13h3v1h-3zM12,13h1v1h-1zM15,13h2v1h-2zM20,13h2v1h-2zM5,14h2v1h-2zM9,14h1v1h-1zM11,14h5v1h-5zM18,14h2v1h-2zM21,14h2v1h-2zM2,15h1v1h-1zM5,15h1v1h-1zM7,15h1v1h-1zM9,15h3v1h-3zM13,15h1v1h-1zM16,15h1v1h-1zM18,15h1v1h-1zM20,15h1v1h-1zM22,15h2v1h-2zM0,16h2v1h-2zM4,16h3v1h-3zM8,16h3v1h-3zM12,16h2v1h-2zM16,16h7v1h-7zM8,17h1v1h-1zM13,17h2v1h-2zM16,17h1v1h-1zM20,17h1v1h-1zM0,18h7v1h-7zM8,18h1v1h-1zM16,18h1v1h-1zM18,18h1v1h-1zM20,18h2v1h-2zM0,19h1v1h-1zM6,19h1v1h-1zM10,19h1v1h-1zM12,19h1v1h-1zM14,19h1v1h-1zM16,19h1v1h-1zM20,19h1v1h-1zM22,19h1v1h-1zM0,20h1v1h-1zM2,20h3v1h-3zM6,20h1v1h-1zM8,20h1v1h-1zM10,20h2v1h-2zM13,20h2v1h-2zM16,20h5v1h-5zM24,20h1v1h-1zM0,21h1v1h-1zM2,21h3v1h-3zM6,21h1v1h-1zM10,21h1v1h-1zM12,21h1v1h-1zM16,21h4v1h-4zM23,21h2v1h-2zM0,22h1v1h-1zM2,22h3v1h-3zM6,22h1v1h-1zM11,22h4v1h-4zM18,22h2v1h-2zM21,22h3v1h-3zM0,23h1v1h-1zM6,23h1v1h-1zM9,23h3v1h-3zM13,23h1v1h-1zM15,23h1v1h-1zM17,23h2v1h-2zM20,23h1v1h-1zM22,23h2v1h-2zM0,24h7v1h-7zM8,24h3v1h-3zM12,24h2v1h-2zM18,24h3v1h-3zM22,24h3v1h-3z'
 $script:Sponsors      = ''   # https://github.com/sponsors/HB0TR once GitHub has approved the page; no button while empty
 $script:ReleasesUrl   = 'https://api.github.com/repos/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases?per_page=30'
 $script:StopEventName = 'Local\VarAC_QSY-CAT_Proxy_Stop'   # same name as in the proxy
@@ -131,6 +133,21 @@ function Get-InvalidFormOptions([hashtable]$Config) {
         if ($bad -notcontains $min -and $bad -notcontains $max -and [long]$Config[$min] -ge [long]$Config[$max]) { $bad += $max }
     }
     return ,$bad
+}
+
+# ---- Guide ------------------------------------------------------------------
+
+# Guide.de.txt and Guide.en.txt: '# ' heading, '1. ' step, '- ' point, 'name :: text', anything else is a paragraph.
+function Read-Guide([string]$Path) {
+    $step = 0
+    foreach ($line in [IO.File]::ReadAllLines($Path)) {
+        if ($line.Trim() -eq '') { $step = 0; continue }
+        if ($line -match '^# (.+)$') { [pscustomobject]@{ Kind = 'Heading'; Mark = ''; Text = $Matches[1] } }
+        elseif ($line -match '^1\. (.+)$') { $step++; [pscustomobject]@{ Kind = 'Step'; Mark = "$step."; Text = $Matches[1] } }
+        elseif ($line -match '^- (.+)$') { [pscustomobject]@{ Kind = 'Point'; Mark = [string][char]0x2022; Text = $Matches[1] } }
+        elseif ($line -match '^(.+?) :: (.+)$') { [pscustomobject]@{ Kind = 'Term'; Mark = $Matches[1]; Text = $Matches[2] } }
+        else { [pscustomobject]@{ Kind = 'Text'; Mark = ''; Text = $line } }
+    }
 }
 
 # ---- Radio, network, VarAC --------------------------------------------------
@@ -491,7 +508,7 @@ function Expand-Update([string]$Folder, $Update) {
         }
     } finally { $archive.Dispose() }
 
-    foreach ($need in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'gui/Gui.ps1', 'gui/Core.ps1', 'gui/Window.xaml', 'Start_Proxy_GUI.bat', 'Start_Proxy_GUI_from_VarAC.bat') {
+    foreach ($need in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'gui/Gui.ps1', 'gui/Core.ps1', 'gui/Window.xaml', 'gui/Guide.de.txt', 'gui/Guide.en.txt', 'Start_Proxy_GUI.bat', 'Start_Proxy_GUI_from_VarAC.bat') {
         if ($names -notcontains $need) { throw "The download is incomplete: $need" }
     }
     if ((Get-InstalledVersion $stage) -ne $Update.Version) { throw 'The download contains another version.' }

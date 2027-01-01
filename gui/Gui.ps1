@@ -70,7 +70,7 @@ namespace QsyCatGui
 # ---- Texts ------------------------------------------------------------------
 
 $script:Texts = @{
-    TabRun = 'Betrieb', 'Operation'; TabCheck = 'Startprüfung', 'Start check'; TabSettings = 'Einstellungen', 'Settings'; TabLog = 'Log', 'Log'
+    TabRun = 'Betrieb', 'Operation'; TabCheck = 'Startprüfung', 'Start check'; TabSettings = 'Einstellungen', 'Settings'; TabLog = 'Log', 'Log'; TabGuide = 'Anleitung', 'Guide'
     Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'; StartVarAc = 'VarAC starten', 'Start VarAC'; VarAcWait = 'Geht, sobald der Proxy läuft und das Funkgerät bereit ist.', 'Possible as soon as the proxy is running and the radio is ready.'
     Stopped = 'Proxy gestoppt', 'Proxy stopped'; Starting = 'Proxy startet', 'Proxy starting'; Running = 'Proxy läuft', 'Proxy running'; Stopping = 'Proxy stoppt', 'Proxy stopping'
     TitleStopped = 'Der Proxy ist gestoppt', 'The proxy is stopped'; TitleStarting = 'Der Proxy startet', 'The proxy is starting'
@@ -84,6 +84,7 @@ $script:Texts = @{
     Downlink = 'QO-100-Downlink', 'QO-100 downlink'; RxIf = 'RX am IC-9700', 'RX at the IC-9700'
     TxPlan = 'TX am IC-9700', 'TX at the IC-9700'
     TxReading = 'wird gelesen …', 'being read …'
+    TrackHint = 'TX ist beim Drehen nicht mitgelaufen. Stell das SAT-Tracking am Funkgerät auf NOR. Danach stellt ein Frequenzwechsel in VarAC oder ein Neustart des Proxys TX wieder richtig.', 'TX did not move along when you turned the knob. Set SAT tracking on the radio to NOR. After that, a frequency change in VarAC or a restart of the proxy corrects TX.'
     TxUnknown = 'Bitte am Funkgerät ablesen', 'Please read it on the radio'
     Receiving = 'Empfang', 'Receiving'; Sending = 'SENDET', 'TRANSMITTING'; NoRadio = 'Keine Verbindung zum Funkgerät', 'Not connected to the radio'
     FollowOn = 'TX folgt dem VFO-Knopf: ein', 'TX follows the VFO knob: on'; FollowOff = 'TX folgt dem VFO-Knopf: aus', 'TX follows the VFO knob: off'
@@ -159,7 +160,7 @@ $script:Texts = @{
     LpEncoding = 'Der Pfad oder eine Datei von VarAC enthält besondere Zeichen. Trag den Pfad bitte in VarAC selbst ein.', 'The path or a file of VarAC contains special characters. Please enter the path in VarAC yourself.'
     LpFull = 'In VarAC sind schon alle zehn Plätze belegt. Mach dort zuerst einen frei.', 'All ten places in VarAC are taken. Free one there first.'
     LpSwitch = 'Dieses VarAC-Profil kennt den Schalter für den «Applications launcher» nicht. Trag den Pfad bitte in VarAC selbst ein.', 'This VarAC profile has no switch for the "Applications launcher". Please enter the path in VarAC yourself.'
-    Donate = 'Projekt unterstützen', 'Support the project'; DonateNote = 'Freiwillig, mit Bitcoin über Lightning. Kopiere die Adresse in deine Wallet.', 'Voluntary, with Bitcoin over Lightning. Copy the address into your wallet.'
+    Donate = 'Projekt unterstützen', 'Support the project'; DonateNote = 'Freiwillig, mit Bitcoin über Lightning. Scanne den QR-Code mit der Wallet am Handy oder kopiere die Adresse.', 'Voluntary, with Bitcoin over Lightning. Scan the QR code with the wallet on your phone or copy the address.'
     DonateOpen = 'In Wallet öffnen', 'Open in wallet'; DonateNoWallet = 'Auf diesem Computer ist keine Lightning-Wallet eingerichtet. Kopiere die Adresse in deine Wallet.', 'No Lightning wallet is set up on this computer. Copy the address into your wallet.'
     ViewGitHub = 'Auf GitHub ansehen', 'View on GitHub'; Later = 'Später', 'Later'; UpdateProbe = 'Sie startet auf diesem Computer nicht.', 'It does not start on this computer.'
     VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
@@ -223,6 +224,7 @@ $script:CallEvent = $null; $script:CalledByVarAc = [bool]$FromVarAC; $script:Sta
 $script:VarAcRuns = $true; $script:VarAcChecked = [Diagnostics.Stopwatch]::StartNew()   # looked up about once per second
 $script:StopSince = $null
 $script:StartedFollow = $false
+$script:StartedDelta = [long]0; $script:TxOffset = $null; $script:TxLeftBehind = $false
 $script:CloseWhenStopped = $false
 $script:Update = $null; $script:UpdateState = 'Off'   # Off, Wait, Ok, NoNet, New, Loading
 $script:UpdateLater = $null; $script:UpdateLooked = [Diagnostics.Stopwatch]::StartNew()
@@ -231,6 +233,7 @@ $script:Background = $null
 $script:Checks = @()
 $script:LogRows   = New-Object 'System.Collections.ObjectModel.ObservableCollection[object]'
 $script:EventRows = New-Object 'System.Collections.ObjectModel.ObservableCollection[object]'
+$UI.DonateQrCode.Data = [Windows.Media.Geometry]::Parse($script:LightningQr)
 $script:LogFilter = New-Object QsyCatGui.RowFilter
 $script:LogView   = [Windows.Data.CollectionViewSource]::GetDefaultView($script:LogRows)
 $script:LogView.Filter = $script:LogFilter.Match
@@ -257,11 +260,43 @@ function Set-TaggedTexts($Element) {
     }
 }
 function Show-Page([string]$Name) {
-    foreach ($page in 'Run', 'Check', 'Settings', 'Log') {
+    foreach ($page in 'Run', 'Check', 'Settings', 'Log', 'Guide') {
         $UI["Page$page"].Visibility = $(if ($page -eq $Name) { 'Visible' } else { 'Collapsed' })
     }
     $UI["Tab$Name"].IsChecked = $true
     if ($Name -eq 'Log') { Show-LogEnd }
+}
+
+# One row of the guide for every line of its file.
+function Show-Guide {
+    $UI.GuideBody.Children.Clear()
+    $new = { param($text, $color, $margin) New-Object Windows.Controls.TextBlock -Property @{ Text = $text; Foreground = $color; Margin = $margin; TextWrapping = 'Wrap' } }
+    foreach ($row in @(Read-Guide (Join-Path $PSScriptRoot "Guide.$($script:Prefs.Language).txt"))) {
+        if ($row.Kind -eq 'Heading') { $block = & $new $row.Text $Yellow '0,20,0,4'; $block.FontSize = 18; $block.FontWeight = 'SemiBold' }
+        elseif ($row.Kind -eq 'Text') { $block = & $new $row.Text $White '0,4' }
+        elseif ($row.Kind -eq 'Term') {
+            $block = New-Object Windows.Controls.StackPanel -Property @{ Margin = '0,5' }
+            $name = & $new $row.Mark $White '0'; $name.FontWeight = 'SemiBold'
+            [void]$block.Children.Add($name); [void]$block.Children.Add((& $new $row.Text $Dim '0,1,0,0'))
+        } else {
+            $block = New-Object Windows.Controls.DockPanel -Property @{ Margin = '0,4' }
+            $mark = & $new $row.Mark $Yellow '0'; $mark.Width = 26
+            [void]$block.Children.Add($mark); [void]$block.Children.Add((& $new $row.Text $White '0'))
+        }
+        [void]$UI.GuideBody.Children.Add($block)
+    }
+    $UI.PageGuide.ScrollToTop()
+}
+
+# With SAT tracking on NOR the radio moves TX along with RX, the distance between them stays. No CI-V command
+# reads the tracking, so the window compares: the distance has changed and does not match the settings.
+# A distance that was different from the start is the user's choice.
+function Update-Tracking($Status) {
+    if ($Status.TxRead -ne 1 -or $Status.Rx -le 0 -or $Status.Tx -le 0) { return }
+    $offset = $Status.Rx - $Status.Tx
+    if ([Math]::Abs($offset - $script:StartedDelta) -lt 100) { $script:TxLeftBehind = $false }
+    elseif ($null -ne $script:TxOffset -and [Math]::Abs($offset - $script:TxOffset) -ge 100) { $script:TxLeftBehind = $true }
+    $script:TxOffset = $offset
 }
 
 # Closing cuts off VarAC only if it is connected. Otherwise there is nothing to ask.
@@ -299,6 +334,7 @@ function Update-RunPage {
     $UI.TxText.Text = $(if ($known) { & $show $tx } elseif ($status.TxRead -eq 2) { T TxUnknown } else { T TxReading })
     $UI.TxText.FontSize = $(if ($known) { 25 } else { 17 }); $UI.TxText.Foreground = $(if ($known) { $Yellow } else { $Dim })
     $UI.TxLabel.Text = T TxPlan
+    $UI.TrackText.Visibility = $(if ($live -and $script:TxLeftBehind -and -not $script:StartedFollow) { 'Visible' } else { 'Collapsed' })
 
     $sending = $live -and $status.Ptt
     $UI.PttText.Text = T $(if ($sending) { 'Sending' } elseif ($live) { 'Receiving' } else { 'NoRadio' })
@@ -335,7 +371,7 @@ function Add-Event([string]$Key, [string]$Time = (Get-Date).ToString('HH:mm:ss')
 function Add-ProxyLine([string]$Line) {
     $status = ConvertFrom-StatusLine $Line
     if ($status) {
-        $script:Status = $status; return
+        $script:Status = $status; Update-Tracking $status; return
     }
     if ($Line.Trim() -eq '') { return }
     $time = ''; $text = $Line
@@ -438,6 +474,7 @@ function Start-Proxy {
     $UI.Notice.Visibility = 'Collapsed'; Show-VarAcProblems
     $script:FailText = 'EvFailed'
     $script:Status = $null; $script:StartedFollow = $script:Config.TX_FOLLOWS_RX_VFO -eq '1'
+    $script:StartedDelta = [long]$script:Config.RX_TX_DELTA_HZ; $script:TxOffset = $null; $script:TxLeftBehind = $false
     $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -StatusLines' -f $script:ProxyScript
     $script:ProxyHost.Start($exe, $arguments, $Root)
@@ -792,7 +829,7 @@ function Save-Report {
 
 function Set-Language([string]$Language) {
     $script:Prefs.Language = $Language
-    Set-TaggedTexts $script:Window
+    Set-TaggedTexts $script:Window; Show-Guide
     $UI.VersionText.Text = "V$(Format-Version $script:Installed)"
     $UI.LanguageButton.Content = $(if ($Language -eq 'de') { 'EN' } else { 'DE' })
     $events = @($script:EventRows); $script:EventRows.Clear()
@@ -803,6 +840,7 @@ $UI.TabRun.Add_Click({ Invoke-Safely { Show-Page 'Run' } })
 $UI.TabCheck.Add_Click({ Invoke-Safely { Show-Page 'Check' } })
 $UI.TabSettings.Add_Click({ Invoke-Safely { Show-Settings } })
 $UI.TabLog.Add_Click({ Invoke-Safely { Show-Page 'Log' } })
+$UI.TabGuide.Add_Click({ Invoke-Safely { Show-Page 'Guide' } })
 $UI.NoticeClose.Add_Click({ $UI.Notice.Visibility = 'Collapsed' })
 $UI.RunButton.Add_Click({ Invoke-Safely { if ($script:State -eq 'Running') { Stop-Proxy } else { Start-Proxy } } })
 $UI.CheckStart.Add_Click({ Invoke-Safely { Start-Proxy } })

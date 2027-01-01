@@ -4,6 +4,18 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
+## V5.08-beta3 - Unreleased
+
+**Beta.** Der Proxy selbst arbeitet wie in V5.08-beta2. Neu ist nur etwas im Fenster, und das ist bisher nur automatisch geprüft.
+
+### Neu
+- Seite «Anleitung» im Fenster, auf Deutsch und Englisch: Einrichtung, VarAC, Betrieb, alle Seiten des Programms, Updates und Hilfe bei Problemen.
+- Hinweis im Fenster, wenn TX beim Drehen nicht mitgelaufen ist: SAT-Tracking am Funkgerät auf NOR stellen.
+- Die Lightning-Adresse steht in den Einstellungen auch als QR-Code.
+
+### Getestet
+- Das Update aus dem Fenster von V5.08-beta auf V5.08-beta2 hat am 2.1.2027 mit dem echten Release geklappt.
+
 ## V5.08-beta2 - 2027-01-02
 
 **Beta.** Die Funktionen sind dieselben wie in V5.08-beta, neu ist nur die Versionsnummer. Diese Version dient dazu, das Update aus dem Fenster mit einem echten Release zu testen. Was am IC-9700 und was nur automatisch geprüft wurde, steht im Abschnitt zu V5.08-beta.

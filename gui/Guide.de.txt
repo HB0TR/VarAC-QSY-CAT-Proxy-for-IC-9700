@@ -1,0 +1,77 @@
+# Was das Programm macht
+Der Proxy sitzt zwischen VarAC und dem IC-9700. VarAC ändert die Frequenz und schaltet das Senden ein, der Proxy stellt dafür am Funkgerät RX bei 433 MHz und TX bei 144 MHz passend zueinander ein. So funktioniert QO-100 mit Konvertern im Satellitenmodus, und du hörst dich beim Senden selbst.
+
+# Einmal einrichten
+1. Verbinde den IC-9700 per USB mit dem Computer und schalte ihn ein. Der USB-Treiber von Icom muss installiert sein. Ein virtueller COM-Port ist nicht nötig.
+1. Stell am IC-9700 die CI-V-Adresse auf A2 und «USB SEND» auf OFF: SET > Connectors > USB SEND/Keying > USB SEND. Der Proxy schaltet das Senden selbst und braucht diese Einstellung nicht.
+1. Öffne hier die «Startprüfung». Steht bei «Funkgerät am USB» ein Fehler, übernimmt der Knopf daneben den richtigen COM-Port. Selbst findest du ihn im Geräte-Manager: Der Geräteinstanzpfad des richtigen Ports endet auf _A.
+1. Trag unter «Einstellungen» den «LO des RX-Konverters», den «Abstand RX zu TX» und den «Downlink beim Start» ein. Darunter steht sofort, welche Frequenzen das am Funkgerät ergibt. Klick danach auf «Speichern».
+1. Wähle, was VarAC anzeigen soll. Mit «VarAC zeigt 10 GHz (RF/10-Hz-Modus)» siehst du in VarAC die echte QO-100-Frequenz. Ohne diesen Haken arbeitet VarAC mit der Zwischenfrequenz bei 433 MHz.
+1. Stell VarAC ein, wie im nächsten Abschnitt beschrieben.
+
+# VarAC einstellen
+Frequenzsteuerung :: Wähle in VarAC bei «Frequency control» CAT mit TCP, Adresse 127.0.0.1 und Port 9701, dazu die Betriebsart USB-D.
+Rig und Offset mit 10 GHz :: Klick in der «Startprüfung» bei «Rig-Definition in VarAC» auf «Eintragen». Das Programm sichert die Datei von VarAC und ergänzt das Rig. Starte VarAC neu und wähle dort das Rig «IC-9700 QO-100 Proxy RF 10Hz». «Offset Hz» muss 0 sein. Schalte auch «Load last frequency» ein, damit VarAC beim Start eine Frequenz hat.
+Rig ohne 10 GHz :: Wähle das mitgelieferte Rig «Icom IC-9700».
+Senden (PTT) :: Wähle in VarAC Hamlib mit der Adresse localhost und dem Port 4532.
+Andere Ports :: Ist ein Port schon belegt, änderst du ihn hier unter «Verbindung zu VarAC» und in VarAC auf denselben Wert.
+
+# Jeden Tag
+1. Schalte das Funkgerät ein und öffne dieses Programm.
+1. Klick auf «Proxy starten». Der Proxy schaltet den Satellitenmodus ein, stellt beide Seiten auf USB-D, setzt die Startfrequenz und prüft alles.
+1. Sobald «Proxy läuft» oben grün leuchtet, klick auf «VarAC starten». Der Knopf ist grau, bis das Funkgerät bereit ist. Läuft VarAC schon, ist er nicht zu sehen.
+1. Arbeite in VarAC wie gewohnt. Jeder Frequenzwechsel stellt RX und TX zusammen um.
+1. Zum Aufhören schliesst du VarAC. Der Proxy schaltet dann den Sender aus und stoppt von selbst. Dieses Fenster bleibt offen.
+
+# Ohne Klick starten
+Der Proxy startet von selbst :: Setz unter «Einstellungen» den Haken «Proxy nach bestandener Prüfung starten». Ist beim Öffnen des Programms alles in Ordnung, läuft der Proxy ohne Klick los.
+Dieses Programm startet VarAC :: Setz den Haken «VarAC automatisch starten» und wähle darunter VarAC.exe oder eine Verknüpfung aus. VarAC startet, sobald das Funkgerät bereit ist.
+VarAC startet dieses Programm :: Klick unter «Einstellungen» auf «In VarAC eintragen». Das Programm zeigt zuerst, was es in welcher Datei ändert. Geschrieben wird erst nach «Ja, eintragen», nur bei geschlossenem VarAC und mit einer Sicherung. Mit «Im Editor öffnen» machst du es selbst.
+Beides zusammen :: Das geht. Ist das Fenster schon offen, geht kein zweites auf, und auch der Proxy läuft nur einmal.
+
+# Vor dem ersten Senden
+- Stell am IC-9700 eine kleine Leistung ein, die dein Konverter verträgt.
+- Wechsle in VarAC ein paar Mal die Frequenz, ohne zu senden. Vergleiche RX und TX am Funkgerät mit der Anzeige hier.
+- Sende dann kurz und prüfe, ob das Funkgerät danach wieder auf Empfang geht.
+
+# Die Seite «Betrieb»
+QO-100-Downlink :: Die Empfangsfrequenz bei 10 GHz, berechnet aus RX am Funkgerät und dem LO des Konverters.
+RX am IC-9700 :: Wird am Funkgerät ausgelesen, etwa einmal pro Sekunde, solange nicht gesendet wird.
+TX am IC-9700 :: Wird nach dem Drehen einmal ausgelesen, sobald RX zwei Sekunden ruhig steht. Das Display des Funkgeräts springt dabei kurz um.
+Hinweis zum SAT-Tracking :: Er erscheint, wenn TX beim Drehen nicht mitgelaufen ist. Stell das Tracking am Funkgerät auf NOR: Satellitenmodus, MAIN berühren, dann NOR/REV. Das geht nur am Funkgerät, Icom beschreibt dafür keinen Fernsteuerbefehl.
+TX folgt dem VFO-Knopf :: Mit NOR brauchst du diese Option nicht. Arbeitest du mit REV, schalte sie unter «Einstellungen» ein. Dann setzt der Proxy TX nach dem Drehen selbst richtig, sobald VarAC verbunden ist. Warte vor dem Senden auf das Ereignis «TX dem VFO-Knopf nachgeführt».
+Empfang und SENDET :: Zeigt, ob der Proxy das Senden eingeschaltet hat. Sendest du mit der Taste am Mikrofon, erscheint es hier nicht.
+Die drei Kästchen :: Funkgerät, Frequenz und Senden haben je eine eigene Verbindung. «Wartet auf VarAC» ist normal, solange VarAC nicht läuft. VarAC verbindet die Frequenz oft erst beim ersten Frequenzwechsel.
+
+# Die Seite «Startprüfung»
+Sie läuft bei jedem Programmstart und nach dem Speichern, ohne das Funkgerät anzusprechen. Ein Fehler verhindert den Start des Proxys, ein Hinweis nicht. Wo es geht, behebt ein Knopf das Problem. «Erneut prüfen» wiederholt die Prüfung und sucht auch nach einer neuen Version.
+
+# Die Seite «Einstellungen»
+Startfrequenz am Funkgerät setzen :: Ohne diesen Haken behält das Funkgerät beim Start seine Frequenzen.
+Betriebsart-Befehle von VarAC ignorieren :: Lass den Haken gesetzt, damit beide Seiten auf USB-D bleiben.
+Logdatei :: Wird die Datei zu gross, beginnt der Proxy eine neue und behält die alten bis zur gewählten Anzahl.
+Erlaubter Bereich am IC-9700 in MHz :: Ausserhalb stellt der Proxy nichts ein und sendet nicht. Ändere ihn nur, wenn dein Konverter andere Frequenzen braucht.
+Speichern :: Änderungen gelten ab dem nächsten Start des Proxys.
+Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code für die Wallet am Handy. «In Wallet öffnen» geht nur, wenn auf diesem Computer eine Lightning-Wallet eingerichtet ist.
+
+# Proxy stoppen und Fenster schliessen
+- «Proxy stoppen» schaltet zuerst den Sender aus und wartet auf die Bestätigung des Funkgeräts. VarAC wird nie von hier aus beendet.
+- Schliesst du das Fenster, stoppt auch der Proxy. Ist VarAC noch verbunden, fragt das Programm vorher nach.
+- «Minimieren» legt das Fenster in die Taskleiste, der Proxy läuft weiter.
+
+# Neue Version
+- Das Programm sucht beim Start und danach alle zwölf Stunden auf GitHub nach einer neuen Version und zeigt sie auf der Seite «Betrieb» an. Betas kommen nur mit dem Haken «Auch Vorabversionen anbieten».
+- Stoppe den Proxy und klick auf «Jetzt aktualisieren». Das Programm lädt die Version, prüft sie, setzt sie ein und startet neu. Deine Einstellungen bleiben, die bisherige Version liegt danach im Ordner _OLD.
+- Ohne deinen Klick ändert sich nichts. Die Suche schaltest du mit «Beim Start nach Updates suchen» aus.
+
+# Wenn etwas nicht geht
+Das Funkgerät wird nicht gefunden :: Prüfe USB-Kabel, Treiber und COM-Port. Schliesse andere Programme, die den Port benutzen, zum Beispiel WSJT-X, OmniRig oder RS-BA1.
+Der Proxy startet nicht wegen USB SEND :: Das Funkgerät könnte sonst beim Öffnen des Ports senden. Stell «USB SEND» wie oben beschrieben auf OFF.
+Das Funkgerät liess sich nicht einstellen :: Prüfe CI-V-Adresse und Baudrate und starte den Proxy nochmals. Einzelheiten stehen unter «Log».
+VarAC verbindet sich nicht :: Starte zuerst den Proxy, dann VarAC. Die «Startprüfung» meldet falsche Adressen, Ports, Rigs und Offsets.
+Ein Frequenzwechsel bewirkt nichts :: Prüfe in VarAC Rig und «Offset Hz». Liegt die Frequenz ausserhalb des erlaubten Bereichs, steht das unter «Letzte Ereignisse».
+VarAC nimmt Einladungen zum QSY nicht an :: Die erlaubten Frequenzen stehen in VarAC in der Datei VarAC_auto_qsy_allowed_frequencies.conf, vollständig bis auf 1 Hz, zum Beispiel 10.489.540.000.
+Es laufen zwei Proxys :: Nimm den alten Proxy im «Applications launcher» von VarAC heraus oder ersetze ihn mit «In VarAC eintragen».
+Fehler melden :: «Paket für Fehlermeldung» auf der Seite «Log» speichert Log, Einstellungen und Prüfergebnis in einer ZIP-Datei. Verschickt wird nichts. Schau sie durch und häng sie auf GitHub an deine Meldung an.
+
+Mehr Einzelheiten stehen in README.de.md und docs/TROUBLESHOOTING.de.md im Programmordner.

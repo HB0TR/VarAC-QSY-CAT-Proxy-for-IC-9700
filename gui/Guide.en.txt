@@ -1,0 +1,77 @@
+# What the program does
+The proxy sits between VarAC and the IC-9700. VarAC changes the frequency and switches to transmit, and the proxy sets RX near 433 MHz and TX near 144 MHz on the radio to match each other. This makes QO-100 work with converters in satellite mode, and you hear yourself while transmitting.
+
+# Set up once
+1. Connect the IC-9700 to the computer by USB and switch it on. The USB driver from Icom must be installed. A virtual COM port is not needed.
+1. On the IC-9700, set the CI-V address to A2 and "USB SEND" to OFF: SET > Connectors > USB SEND/Keying > USB SEND. The proxy switches to transmit itself and does not need this setting.
+1. Open the "Start check" here. If "Radio on USB" shows a problem, the button next to it takes over the right COM port. To find it yourself, use the Device Manager: the device instance path of the right port ends in _A.
+1. In the "Settings", enter the "LO of the RX converter", the "RX to TX offset" and the "Downlink at the start". The resulting frequencies on the radio appear right below. Then click "Save".
+1. Choose what VarAC should show. With "VarAC shows 10 GHz (RF/10-Hz mode)" you see the real QO-100 frequency in VarAC. Without this tick, VarAC works with the intermediate frequency near 433 MHz.
+1. Set up VarAC as described in the next section.
+
+# Set up VarAC
+Frequency control :: In VarAC, set "Frequency control" to CAT with TCP, address 127.0.0.1 and port 9701, and the mode USB-D.
+Rig and offset with 10 GHz :: In the "Start check", click "Add" at "Rig definition in VarAC". The program backs up the file of VarAC and adds the rig. Restart VarAC and select the rig "IC-9700 QO-100 Proxy RF 10Hz" there. "Offset Hz" must be 0. Also switch on "Load last frequency", so that VarAC has a frequency at its start.
+Rig without 10 GHz :: Select the rig "Icom IC-9700" that comes with VarAC.
+Transmit (PTT) :: In VarAC, choose Hamlib with the address localhost and port 4532.
+Other ports :: If a port is taken, change it here under "Connection to VarAC" and set the same value in VarAC.
+
+# Every day
+1. Switch on the radio and open this program.
+1. Click "Start proxy". The proxy switches on satellite mode, sets both sides to USB-D, sets the start frequency and checks everything.
+1. As soon as "Proxy running" is green at the top, click "Start VarAC". The button is gray until the radio is ready. If VarAC is already running, it is not shown.
+1. Work in VarAC as usual. Every frequency change moves RX and TX together.
+1. To finish, close VarAC. The proxy then switches the transmitter off and stops by itself. This window stays open.
+
+# Start without a click
+The proxy starts by itself :: In the "Settings", tick "Start the proxy after a passed check". If everything is in order when the program opens, the proxy starts without a click.
+This program starts VarAC :: Tick "Start VarAC automatically" and choose VarAC.exe or a shortcut below it. VarAC starts as soon as the radio is ready.
+VarAC starts this program :: In the "Settings", click "Enter in VarAC". The program first shows what it will change in which file. It writes only after "Yes, enter it", only while VarAC is closed, and makes a backup. With "Open in the editor" you do it yourself.
+Both together :: This works. If the window is already open, no second one opens, and the proxy also runs only once.
+
+# Before the first transmission
+- On the IC-9700, set a low power that your converter can take.
+- Change the frequency in VarAC a few times without transmitting. Compare RX and TX on the radio with the display here.
+- Then transmit briefly and check that the radio goes back to receive.
+
+# The page "Operation"
+QO-100 downlink :: The receive frequency at 10 GHz, calculated from RX on the radio and the LO of the converter.
+RX at the IC-9700 :: Read from the radio about once per second while not transmitting.
+TX at the IC-9700 :: Read once after you turn the knob, as soon as RX has been steady for two seconds. The display of the radio switches over briefly.
+Note about SAT tracking :: It appears if TX did not move along when you turned the knob. Set the tracking on the radio to NOR: satellite mode, touch MAIN, then NOR/REV. This is possible only on the radio, Icom describes no remote command for it.
+TX follows the VFO knob :: With NOR you do not need this option. If you work with REV, switch it on in the "Settings". The proxy then corrects TX itself after you turn the knob, as soon as VarAC is connected. Before you transmit, wait for the event "TX followed the VFO knob".
+Receiving and TRANSMITTING :: Shows whether the proxy has switched to transmit. Transmitting with the microphone button does not appear here.
+The three boxes :: Radio, frequency and transmit each have their own connection. "Waiting for VarAC" is normal while VarAC is not running. VarAC often connects the frequency only at the first frequency change.
+
+# The page "Start check"
+It runs at every program start and after saving, without contacting the radio. A problem keeps the proxy from starting, a note does not. Where possible, a button fixes the problem. "Check again" repeats the check and also looks for a new version.
+
+# The page "Settings"
+Set the start frequency on the radio :: Without this tick, the radio keeps its frequencies at the start.
+Ignore mode commands from VarAC :: Leave this ticked so that both sides stay on USB-D.
+Log file :: When the file gets too large, the proxy starts a new one and keeps the old ones up to the chosen number.
+Allowed range at the IC-9700 in MHz :: Outside this range the proxy sets nothing and does not transmit. Change it only if your converter needs other frequencies.
+Save :: Changes apply from the next start of the proxy.
+Support the project :: At the very bottom is the Lightning address for voluntary donations, also as a QR code for the wallet on your phone. "Open in wallet" works only if a Lightning wallet is set up on this computer.
+
+# Stop the proxy and close the window
+- "Stop proxy" switches the transmitter off first and waits for the radio to confirm it. VarAC is never closed from here.
+- Closing the window also stops the proxy. If VarAC is still connected, the program asks first.
+- "Minimize" puts the window in the taskbar, the proxy keeps running.
+
+# New version
+- The program looks for a new version on GitHub at its start and then every twelve hours, and shows it on the page "Operation". Betas appear only with the tick "Also offer pre-releases".
+- Stop the proxy and click "Update now". The program downloads the version, checks it, installs it and restarts. Your settings stay, and the previous version is then in the folder _OLD.
+- Nothing changes without your click. Switch the search off with "Look for updates at the start".
+
+# If something does not work
+The radio is not found :: Check the USB cable, the driver and the COM port. Close other programs that use the port, for example WSJT-X, OmniRig or RS-BA1.
+The proxy does not start because of USB SEND :: Otherwise the radio could transmit when the port opens. Set "USB SEND" to OFF as described above.
+The radio could not be set up :: Check the CI-V address and the baud rate and start the proxy again. Details are under "Log".
+VarAC does not connect :: Start the proxy first, then VarAC. The "Start check" reports wrong addresses, ports, rigs and offsets.
+A frequency change has no effect :: Check the rig and "Offset Hz" in VarAC. If the frequency is outside the allowed range, "Recent events" says so.
+VarAC does not accept QSY invitations :: The allowed frequencies are in the file VarAC_auto_qsy_allowed_frequencies.conf of VarAC, written out to 1 Hz, for example 10.489.540.000.
+Two proxies are running :: Remove the old proxy from the "Applications launcher" of VarAC or replace it with "Enter in VarAC".
+Report a problem :: "Package for a bug report" on the page "Log" saves the log, the settings and the check result in a ZIP file. Nothing is sent. Look through it and attach it to your report on GitHub.
+
+More details are in README.md and docs/TROUBLESHOOTING.md in the program folder.

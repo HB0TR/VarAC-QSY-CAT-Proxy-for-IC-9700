@@ -78,6 +78,7 @@
           <RadioButton x:Name="TabCheck" Tag="TabCheck" GroupName="Tabs" Style="{StaticResource Tab}"/>
           <RadioButton x:Name="TabSettings" Tag="TabSettings" GroupName="Tabs" Style="{StaticResource Tab}"/>
           <RadioButton x:Name="TabLog" Tag="TabLog" GroupName="Tabs" Style="{StaticResource Tab}"/>
+          <RadioButton x:Name="TabGuide" Tag="TabGuide" GroupName="Tabs" Style="{StaticResource Tab}"/>
         </StackPanel>
       </DockPanel>
     </Border>
@@ -105,6 +106,7 @@
             <TextBlock x:Name="TxLabel" Grid.Row="2" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
             <TextBlock x:Name="TxText" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" FontSize="25" FontWeight="Bold" Foreground="#FFD166" Typography.NumeralAlignment="Tabular"/>
           </Grid>
+          <TextBlock x:Name="TrackText" Tag="TrackHint" Foreground="#FFD166" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
           <Border BorderBrush="#36446F" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal">
             <Border x:Name="PttBox" CornerRadius="5" Padding="8,2" Margin="-8,0,20,0"><TextBlock x:Name="PttText" FontWeight="SemiBold"/></Border><TextBlock x:Name="FollowText" VerticalAlignment="Center"/>
           </StackPanel></Border>
@@ -202,9 +204,15 @@
           <TextBlock Tag="Donate" Style="{StaticResource H2}"/>
           <TextBlock Tag="DonateNote" Style="{StaticResource Dim}" Margin="0,0,0,6"/>
           <DockPanel Margin="0,0,0,8"><Button x:Name="DonateOpen" Tag="DonateOpen" DockPanel.Dock="Right" Margin="8,0,0,0"/><Button x:Name="DonateCopy" Tag="Copy" DockPanel.Dock="Right" Margin="12,0,0,0"/><TextBox x:Name="DonateBox" IsReadOnly="True"/></DockPanel>
+          <Border x:Name="DonateQr" Background="#FFFFFF" HorizontalAlignment="Left" Padding="24" Margin="0,4,0,12"><Path x:Name="DonateQrCode" Width="150" Height="150" Stretch="Fill" Fill="#000000" RenderOptions.EdgeMode="Aliased"/></Border>
           <Button x:Name="DonateSponsors" Content="GitHub Sponsors" HorizontalAlignment="Left" Margin="0,0,0,12"/>
         </StackPanel></ScrollViewer>
       </DockPanel>
+
+      <ScrollViewer x:Name="PageGuide" VerticalScrollBarVisibility="Auto" Visibility="Collapsed"><StackPanel MaxWidth="880" HorizontalAlignment="Left" Margin="0,0,16,12">
+        <TextBlock Tag="TabGuide" Style="{StaticResource H1}"/>
+        <StackPanel x:Name="GuideBody"/>
+      </StackPanel></ScrollViewer>
 
       <DockPanel x:Name="PageLog" Visibility="Collapsed">
         <TextBlock DockPanel.Dock="Top" Tag="TabLog" Style="{StaticResource H1}" Margin="0,0,0,12"/>
