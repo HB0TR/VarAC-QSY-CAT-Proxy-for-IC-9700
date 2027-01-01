@@ -2,7 +2,7 @@
 # Reads proxy_config.ini and shows the derived IC-9700 SAT IFs.
 # NO COM port, NO CI-V, NO PTT, NO radio changes.
 
-$IniPath = Join-Path $PSScriptRoot "proxy_config.ini"
+$IniPath = Join-Path $PSScriptRoot "..\proxy_config.ini"
 
 function Read-IniSimple {
     param([string]$Path)

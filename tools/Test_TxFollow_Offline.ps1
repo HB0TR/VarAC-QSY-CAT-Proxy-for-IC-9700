@@ -11,7 +11,7 @@ $end = $text.IndexOf("`n'@", $bodyStart)
 if ($bodyStart -le 0 -or $end -lt 0) { throw 'Embedded C# source markers are incomplete.' }
 $csharp = $text.Substring($bodyStart, $end - $bodyStart)
 $csharp = [regex]::Replace($csharp, '\bSerialPort\b', 'SimulatedRadio')
-$csharp = $csharp.Replace('namespace QO100CatProxyV506', 'namespace TxFollowTest')
+$csharp = $csharp.Replace('namespace QO100CatProxyV507', 'namespace TxFollowTest')
 $csharp += @'
 
 namespace TxFollowTest
@@ -24,6 +24,7 @@ namespace TxFollowTest
         public string Reject = "";   // comma-separated payload prefixes answered with FA
         public string Silent = "";   // payload prefix that gets no answer
         public List<string> Writes = new List<string>(); // state-changing commands only
+        public List<string> All = new List<string>();    // every command
         private readonly Queue<byte> rx = new Queue<byte>();
 
         public SimulatedRadio(string port, int baud, Parity parity, int bits, StopBits stop) { PortName = port; BaudRate = baud; }
@@ -45,6 +46,7 @@ namespace TxFollowTest
         {
             for (int i = 0; i < count; i++) rx.Enqueue(f[offset + i]); // CI-V echo
             string p = BitConverter.ToString(f, 4, count - 5).Replace("-", " ");
+            All.Add(p);
             bool query = p == "03" || p == "1C 00";
             if (!query && p != "07 D0") Writes.Add(p);
             if (Silent != "" && p.StartsWith(Silent)) return;
@@ -91,6 +93,7 @@ $flags = [System.Reflection.BindingFlags]'Instance,NonPublic'
 $type = [TxFollowTest.Proxy]
 $logPath = Join-Path ([IO.Path]::GetTempPath()) 'tx-follow-offline-test.log'
 
+function Set-Field($p, [string]$name, $value) { $type.GetField($name, $flags).SetValue($p, $value) }
 function New-TestProxy([bool]$follow, [bool]$rfMode = $false) {
     $p = New-Object -TypeName TxFollowTest.Proxy -ArgumentList @(
         '127.0.0.1', 9701, '127.0.0.1', 4532, 'SIMULATED', 115200, [byte]0xA2,
@@ -99,6 +102,7 @@ function New-TestProxy([bool]$follow, [bool]$rfMode = $false) {
     $p.TxFollowsRxVfo = $follow
     $type.GetField('lastRxHz', $flags).SetValue($p, [long]433595000)
     $type.GetField('lastTxHz', $flags).SetValue($p, [long]144095000)
+    Set-Field $p 'followStableMs' ([long]0) # the tests poll without waiting
     return $p
 }
 function Get-Radio($p) { return ,$type.GetField('radio', $flags).GetValue($p) }
@@ -183,6 +187,94 @@ $r.Reject = '05'; $r.D0 = 433596000; Invoke-Poll $p 2
 Assert-Radio 'D1 write rejected' $r 144095000 $follow1
 $r.Reject = ''; Invoke-Poll $p
 Assert-Radio 'D1 write retried' $r 144096000 "$follow1 | $follow1"
+
+# Two identical readings must be some time apart.
+$p = New-TestProxy $true; $r = Get-Radio $p
+Set-Field $p 'followStableMs' ([long]300)
+$r.D0 = 433596000; Invoke-Poll $p 3
+Assert-Radio 'readings in quick succession are not stable' $r 144095000 ''
+Start-Sleep -Milliseconds 350; Invoke-Poll $p
+Assert-Radio 'followed once the reading is old enough' $r 144096000 $follow1
+
+# The proxy's own readback: no VarAC frequency query at all (Read frequency OFF).
+# Only a loopback connection stands in for the VarAC CAT client.
+$tcp = New-Object System.Net.Sockets.TcpListener ([System.Net.IPAddress]::Loopback), 0
+$tcp.Start()
+$varac = New-Object System.Net.Sockets.TcpClient
+$varac.Connect([System.Net.IPAddress]::Loopback, $tcp.LocalEndpoint.Port)
+$server = $tcp.AcceptTcpClient()
+function New-PollProxy([bool]$follow = $true) {
+    $p = New-TestProxy $follow
+    Set-Field $p 'app' ($server.GetStream())
+    Set-Field $p 'followPollMs' ([long]0)
+    Set-Field $p 'followCatQuietMs' ([long]0)
+    return $p
+}
+function Invoke-OwnPoll($p, [int]$count = 1) {
+    for ($i = 0; $i -lt $count; $i++) { [void]$type.GetMethod('PollRxVfoForFollow', $flags).Invoke($p, @()) }
+}
+function Assert-Commands([string]$name, $radio, [string]$expected) {
+    $actual = $radio.All -join ' | '
+    if ($actual -ne $expected) { throw "${name}: commands were '$actual', expected '$expected'" }
+    Write-Host "OK: $name"
+}
+try {
+    $p = New-PollProxy; $r = Get-Radio $p
+    Invoke-OwnPoll $p 2
+    Assert-Commands 'own readback only reads' $r '03 | 03'
+    $r.D0 = 433596000; Invoke-OwnPoll $p
+    Assert-Radio 'own readback: first new reading waits' $r 144095000 ''
+    Invoke-OwnPoll $p 3
+    Assert-Radio 'own readback: followed without VarAC polling' $r 144096000 $follow1
+
+    $p = New-PollProxy $false; $r = Get-Radio $p
+    $r.D0 = 433596000; Invoke-OwnPoll $p 3
+    Assert-Commands 'option off: no own readback' $r ''
+
+    $p = New-PollProxy; $r = Get-Radio $p
+    Set-Field $p 'app' $null; $r.D0 = 433596000; Invoke-OwnPoll $p 3
+    Assert-Commands 'no VarAC CAT connection: no own readback' $r ''
+
+    # PTT by Hamlib and by CAT passthrough.
+    $p = New-PollProxy; $r = Get-Radio $p
+    Set-Ptt $p $true; $r.D0 = 433596000; Invoke-OwnPoll $p 3
+    Assert-Commands 'Hamlib PTT: no own readback' $r '1C 00 01'
+    $p = New-PollProxy; $r = Get-Radio $p
+    Invoke-Poll $p 1 ([byte[]]@(0xFE,0xFE,0xA2,0xE0,0x1C,0x00,0x01,0xFD)); $r.D0 = 433596000
+    $type.GetMethod('PumpRadioRaw', $flags).Invoke($p, @()); Invoke-OwnPoll $p 3
+    Assert-Commands 'CAT PTT: no own readback' $r '1C 00 01'
+    Invoke-Poll $p 1 ([byte[]]@(0xFE,0xFE,0xA2,0xE0,0x1C,0x00,0x00,0xFD))
+    $type.GetMethod('PumpRadioRaw', $flags).Invoke($p, @()); Invoke-OwnPoll $p 2
+    Assert-Radio 'own readback: followed after CAT PTT' $r 144096000 "1C 00 01 | 1C 00 00 | $follow1"
+    $p = New-PollProxy; $r = Get-Radio $p
+    $r.Transmitting = $true; $r.D0 = 433596000; Invoke-OwnPoll $p 3
+    Assert-Radio 'own readback: transmit at the radio blocks' $r 144095000 ''
+
+    # A reply to VarAC that is still waiting in the serial buffer must not be consumed.
+    $p = New-PollProxy; $r = Get-Radio $p
+    Invoke-Poll $p 1 ([byte[]]@(0xFE,0xFE,0xA2,0xE0,0x1C,0x00,0xFD)); Invoke-OwnPoll $p
+    Assert-Commands 'pending reply to VarAC is left alone' $r '1C 00'
+    $type.GetMethod('PumpRadioRaw', $flags).Invoke($p, @())
+    Set-Field $p 'followCatQuietMs' ([long]60000); Invoke-OwnPoll $p
+    Assert-Commands 'quiet time after a VarAC command' $r '1C 00'
+
+    # Limits of the own readback.
+    $p = New-PollProxy; $r = Get-Radio $p
+    Set-Field $p 'followPollMs' ([long]60000); Invoke-OwnPoll $p
+    Assert-Commands 'no own readback before the interval has passed' $r ''
+    $p = New-PollProxy; $r = Get-Radio $p
+    $r.Selected = 0xD1; Invoke-OwnPoll $p 3
+    Assert-Commands 'D1/TX selected at the radio stays selected' $r '03 | 03 | 03'
+    if ($r.Selected -ne 0xD1 -or $r.D1 -ne 144095000) { throw 'The selected side or D1/TX was changed.' }
+    $p = New-PollProxy; $r = Get-Radio $p
+    $r.D0 = 434000001; Invoke-OwnPoll $p 3
+    Assert-Radio 'own readback outside a safety window' $r 144095000 ''
+    $p = New-PollProxy; $r = Get-Radio $p
+    $r.Silent = '03'; $r.D0 = 433596000; Invoke-OwnPoll $p
+    Set-Field $p 'followPollMs' ([long]60000); $r.Silent = ''; Invoke-OwnPoll $p
+    Assert-Radio 'silent radio: nothing written' $r 144095000 ''
+}
+finally { $varac.Close(); $server.Close(); $tcp.Stop() }
 
 Remove-Item -LiteralPath $logPath -ErrorAction SilentlyContinue
 Write-Host 'Offline TX follow OK; no radio port opened.'

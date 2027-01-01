@@ -99,7 +99,9 @@ Dass sich D0 und D1 im nativen SAT-Modus unabhängig voneinander setzen lassen, 
 
 Mit SAT-Tracking auf NOR führt der IC-9700 D1/TX beim Drehen am VFO-Knopf bereits selbst nach. Die Nachführung nützt vor allem, wenn das Tracking nicht auf NOR steht.
 
-Nachdem der Proxy eine Frequenzabfrage von VarAC beantwortet hat, vergleicht er `D0/RX - RX_TX_DELTA_HZ` mit dem zuletzt gesetzten Wert von D1/TX. Weichen sie in zwei aufeinanderfolgenden, gleichen Messungen ab und sind beide Sicherheitsfenster eingehalten, folgt:
+Der Proxy wertet jede Messung von D0/RX aus: nach einer Frequenzabfrage von VarAC und aus einer eigenen Abfrage (nur `03`, ohne eine Seite zu wählen), wenn es 1 Sekunde lang keine Messung gab. Er fragt nicht selbst ab, solange das CAT von VarAC getrennt ist, während eines PTT von VarAC, in den ersten 300 ms nach einem CAT-Telegramm von VarAC oder solange Daten vom Funkgerät anstehen. Liegt die Messung im TX-Fenster, ist am Funkgerät D1 gewählt, und der Proxy übergeht sie.
+
+Er vergleicht `D0/RX - RX_TX_DELTA_HZ` mit dem zuletzt gesetzten Wert von D1/TX. Weichen sie in zwei aufeinanderfolgenden, gleichen Messungen im Abstand von mindestens 0,8 Sekunden ab und sind beide Sicherheitsfenster eingehalten, folgt:
 
 1. `1C 00`: Sendezustand lesen. Weiter geht es nur, wenn das Funkgerät Empfang meldet.
 2. `07 D1`: D1/TX wählen.

@@ -99,7 +99,9 @@ D0 and D1 writes were operationally tested as independent in native SAT mode.
 
 With SAT tracking on NOR, the IC-9700 already moves D1/TX with the VFO knob. TX follow is mainly useful when tracking is not on NOR.
 
-After answering a VarAC frequency readback, the proxy compares `D0/RX - RX_TX_DELTA_HZ` with the last D1/TX value it set. If they differ in two consecutive, identical readings and both safety windows pass:
+The proxy evaluates every D0/RX reading: after a VarAC frequency readback, and from its own query (`03` only, without selecting a side) when there has been no reading for 1 second. It sends no query of its own while VarAC CAT is disconnected, while PTT from VarAC is active, within 300 ms after a VarAC CAT frame, or while data from the radio is waiting. A reading in the TX window means that D1 is selected at the radio and is ignored.
+
+It compares `D0/RX - RX_TX_DELTA_HZ` with the last D1/TX value it set. If they differ in two consecutive, identical readings at least 0.8 seconds apart and both safety windows pass:
 
 1. `1C 00` — read the TX state; continue only if the radio reports receive.
 2. `07 D1` — select D1/TX.

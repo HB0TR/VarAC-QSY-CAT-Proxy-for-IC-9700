@@ -4,6 +4,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## V5.07 - 2027-01-01
+
+**Tested only offline.** The new readback has run against a simulated radio, not on an IC-9700. Make the first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).
+
+### Changed
+- `TX_FOLLOWS_RX_VFO=1` no longer depends on VarAC's **Read frequency**. The proxy reads the selected side itself about once per second while VarAC CAT is connected. It does not do so while PTT from VarAC is active or directly after a VarAC CAT command. The existing checks (two identical readings, both safety windows, TX state, return to D0/RX) are unchanged, and the two readings must now be at least 0.8 seconds apart.
+- The log and the proxy window show whether TX follow is ON or OFF. An invalid `TX_FOLLOWS_RX_VFO` value produces a warning and counts as `0`.
+
+### Added
+- Documentation of VarAC's `VarAC_auto_qsy_allowed_frequencies.conf` for unattended auto QSY, including the required frequency format. Reported by Lutz.
+- Offline tests for the proxy's own readback.
+
+### Fixed
+- `tools/Test_QO100_Startup_Frequency_Config_HB0TR.ps1` looked for `proxy_config.ini` in the `tools` folder and stopped with an error.
+
+### Background
+- Lutz reported that TX follow did not work at his station with V5.06. The dependency on VarAC's readback is a possible cause; no log has confirmed it yet. He confirmed the RF/10-Hz display with `VARAC_CAT_RF_10HZ=1` and the matching CAT section, and unattended auto QSY after correcting the frequency format.
+
 ## V5.06 - 2026-12-31
 
 The CAT and radio logic is unchanged from V5.05. This release documents a test of V5.05 on a real IC-9700 and adds German documentation.

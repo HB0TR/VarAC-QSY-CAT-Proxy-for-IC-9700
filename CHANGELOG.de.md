@@ -4,6 +4,24 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
+## V5.07 - 2027-01-01
+
+**Nur offline getestet.** Das neue Auslesen lief mit einem simulierten Funkgerät, nicht an einem IC-9700. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
+
+### Geändert
+- `TX_FOLLOWS_RX_VFO=1` hängt nicht mehr von **Read frequency** in VarAC ab. Der Proxy liest die gewählte Seite selbst etwa einmal pro Sekunde aus, solange das CAT von VarAC verbunden ist. Während eines PTT von VarAC und direkt nach einem CAT-Befehl von VarAC liest er nicht. Die bisherigen Prüfungen (zwei gleiche Messungen, beide Sicherheitsfenster, Sendezustand, Rückkehr auf D0/RX) bleiben, und zwischen den beiden Messungen müssen jetzt mindestens 0,8 Sekunden liegen.
+- Log und Proxy-Fenster zeigen, ob die TX-Nachführung ON oder OFF ist. Ein ungültiger Wert bei `TX_FOLLOWS_RX_VFO` führt zu einer Warnung und gilt als `0`.
+
+### Neu
+- Beschreibung der VarAC-Datei `VarAC_auto_qsy_allowed_frequencies.conf` für unbeaufsichtigtes Auto-QSY, samt dem nötigen Frequenzformat. Hinweis von Lutz.
+- Offline-Tests für das eigene Auslesen des Proxys.
+
+### Behoben
+- `tools/Test_QO100_Startup_Frequency_Config_HB0TR.ps1` suchte die `proxy_config.ini` im Ordner `tools` und brach mit einem Fehler ab.
+
+### Hintergrund
+- Lutz hat gemeldet, dass die TX-Nachführung an seiner Station mit V5.06 nicht funktionierte. Die Abhängigkeit vom Rücklesen durch VarAC ist eine mögliche Ursache, aber noch durch kein Log bestätigt. Bestätigt hat er die RF/10-Hz-Anzeige mit `VARAC_CAT_RF_10HZ=1` und dem passenden CAT-Abschnitt sowie das unbeaufsichtigte Auto-QSY, nachdem er das Frequenzformat korrigiert hatte.
+
 ## V5.06 - 2026-12-31
 
 Die CAT- und Funkgerätesteuerung ist gegenüber V5.05 unverändert. Dieses Release dokumentiert einen Test von V5.05 an einem echten IC-9700 und bringt die deutsche Dokumentation.
