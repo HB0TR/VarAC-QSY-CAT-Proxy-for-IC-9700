@@ -184,7 +184,7 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta von selbst.
 
 `Start_VarAC_QSY-CAT_Proxy.bat` funktioniert weiterhin, ganz ohne Fenster.
 
-> **Am 1.1.2027 an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 getestet (IF/1-Hz-Modus, `VARAC_CAT_RF_10HZ=0`):** Startprüfung, Start von VarAC mit dem Knopf, 21 Frequenzwechsel aus VarAC, 4 Aussendungen, RX- und TX-Anzeige beim Drehen am VFO und das Ende des Proxys beim Schliessen von VarAC. Noch nicht getestet: das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1` sowie ein Update von GitHub. Mach deinen ersten Test, ohne zu senden.
+> **Am 1.1.2027 an einem IC-9700 mit VarAC 17.1.9 und VARA SAT 4.4.5 getestet (IF/1-Hz-Modus, `VARAC_CAT_RF_10HZ=0`):** Startprüfung, Start von VarAC mit dem Knopf und automatisch, 25 Frequenzwechsel aus VarAC, 4 Aussendungen, RX- und TX-Anzeige beim Drehen am VFO und das Ende des Proxys beim Schliessen von VarAC. Noch nicht getestet: das Fenster mit dem 10-GHz-Modus und mit `TX_FOLLOWS_RX_VFO=1` sowie ein Update von GitHub. Mach deinen ersten Test, ohne zu senden.
 
 ## VarAC einrichten
 
