@@ -166,6 +166,8 @@ $script:Texts = @{
     ViewGitHub = 'Auf GitHub ansehen', 'View on GitHub'; Later = 'Später', 'Later'; UpdateProbe = 'Sie startet auf diesem Computer nicht.', 'It does not start on this computer.'
     VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
+    Program = 'Programm', 'Program'; DesktopAdd = 'Symbol auf Desktop anlegen', 'Create desktop shortcut'; DesktopNote = 'Startet dieses Programm mit einem Doppelklick. Einmal anlegen genügt, auch für spätere Updates.', 'Starts this program with a double-click. You only need to create it once, also for later updates.'
+    DesktopDone = 'Auf dem Desktop liegt jetzt das Symbol «{0}».', 'The shortcut "{0}" is now on the desktop.'; DesktopFailed = 'Das Symbol liess sich nicht anlegen. {0}', 'The shortcut could not be created. {0}'
     LogFileTitle = 'Logdatei', 'Log file'; LogFileName = 'Dateiname', 'File name'; LogSize = 'Neue Datei ab MB (0 = nie)', 'New file from MB (0 = never)'; LogCount = 'Alte Dateien behalten (1 bis 99)', 'Old files to keep (1 to 99)'
     NetTitle = 'Verbindung zu VarAC', 'Connection to VarAC'; CatHost = 'Frequenz: Adresse', 'Frequency: address'; CatPort = 'Frequenz: Port', 'Frequency: port'; PttHost = 'Senden: Adresse', 'Transmit: address'; PttPort = 'Senden: Port', 'Transmit: port'
     NetNote = 'In VarAC müssen dieselben Adressen und Ports stehen. 127.0.0.1 heisst: nur auf diesem PC erreichbar.', 'VarAC must use the same addresses and ports. 127.0.0.1 means: reachable on this PC only.'
@@ -213,6 +215,8 @@ foreach ($node in ([xml][IO.File]::ReadAllText((Join-Path $PSScriptRoot 'Window.
     $name = $node.GetAttribute('Name', 'http://schemas.microsoft.com/winfx/2006/xaml')
     if ($name -and $name -ne 'B') { $script:UI[$name] = $script:Window.FindName($name) }
 }
+$icon = Join-Path $PSScriptRoot 'App.ico'
+if (Test-Path -LiteralPath $icon) { $script:Window.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$icon, 'None', 'OnLoad') }   # OnLoad: the file stays free for an update
 $script:Window.Height = [Math]::Min(800, [Windows.SystemParameters]::WorkArea.Height - 20)
 
 $script:Config    = $null
@@ -863,6 +867,10 @@ $UI.SupportLink.Add_Click({ Invoke-Safely {
     if (-not $UI.PageSettings.IsVisible) { Show-Settings }   # on the page already: keep what is typed in
     $UI.SettingsScroll.UpdateLayout(); $UI.SettingsScroll.ScrollToEnd()
 } })
+$UI.DesktopButton.Add_Click({
+    try { Show-Notice (T DesktopDone ([IO.Path]::GetFileNameWithoutExtension((Save-DesktopShortcut $Root $script:DesktopFolder)))) -Good }
+    catch { Show-Notice (T DesktopFailed $_.Exception.Message) }
+})
 $UI.DonateCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($script:Lightning) } })
 $UI.DonateOpen.Add_Click({ try { Start-Process "lightning:$($script:Lightning)" } catch { Show-Notice (T DonateNoWallet) } })
 $UI.DonateSponsors.Add_Click({ Invoke-Safely { Start-Process $script:Sponsors } })

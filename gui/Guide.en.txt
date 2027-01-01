@@ -7,6 +7,7 @@ The proxy sits between VarAC and the IC-9700. VarAC changes the frequency and sw
 1. Open the "Start check" here. If "Radio on USB" shows a problem, the button next to it takes over the right COM port. To find it yourself, use the Device Manager: the device instance path of the right port ends in _A.
 1. In the "Settings", enter the "LO of the RX converter", the "RX to TX offset" and the "Downlink at the start". The resulting frequencies on the radio appear right below. Then click "Save".
 1. Choose what VarAC should show. With "VarAC shows 10 GHz (RF/10-Hz mode)" you see the real QO-100 frequency in VarAC. Without this tick, VarAC works with the intermediate frequency near 433 MHz.
+1. In the "Settings", click "Create desktop shortcut". After that you start this program with a double-click on the desktop.
 1. Set up VarAC as described in the next section.
 
 # Set up VarAC

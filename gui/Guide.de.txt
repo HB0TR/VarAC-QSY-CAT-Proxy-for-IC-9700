@@ -7,6 +7,7 @@ Der Proxy sitzt zwischen VarAC und dem IC-9700. VarAC ändert die Frequenz und s
 1. Öffne hier die «Startprüfung». Steht bei «Funkgerät am USB» ein Fehler, übernimmt der Knopf daneben den richtigen COM-Port. Selbst findest du ihn im Geräte-Manager: Der Geräteinstanzpfad des richtigen Ports endet auf _A.
 1. Trag unter «Einstellungen» den «LO des RX-Konverters», den «Abstand RX zu TX» und den «Downlink beim Start» ein. Darunter steht sofort, welche Frequenzen das am Funkgerät ergibt. Klick danach auf «Speichern».
 1. Wähle, was VarAC anzeigen soll. Mit «VarAC zeigt 10 GHz (RF/10-Hz-Modus)» siehst du in VarAC die echte QO-100-Frequenz. Ohne diesen Haken arbeitet VarAC mit der Zwischenfrequenz bei 433 MHz.
+1. Klick unter «Einstellungen» auf «Symbol auf Desktop anlegen». Danach startest du dieses Programm mit einem Doppelklick auf dem Desktop.
 1. Stell VarAC ein, wie im nächsten Abschnitt beschrieben.
 
 # VarAC einstellen

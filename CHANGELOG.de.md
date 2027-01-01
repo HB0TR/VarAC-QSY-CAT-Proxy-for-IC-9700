@@ -11,6 +11,7 @@ Hier stehen alle wichtigen Änderungen an diesem Projekt.
 ### Neu
 - Seite «Anleitung» im Fenster, auf Deutsch und Englisch: Einrichtung, VarAC, Betrieb, alle Seiten des Programms, Updates und Hilfe bei Problemen.
 - Hinweis im Fenster, wenn TX beim Drehen nicht mitgelaufen ist: SAT-Tracking am Funkgerät auf NOR stellen.
+- Knopf «Symbol auf Desktop anlegen» in den Einstellungen. Das Programm hat jetzt ein eigenes Symbol.
 - Die Lightning-Adresse steht in den Einstellungen auch als QR-Code. Ein kleiner Link unten rechts im Fenster führt dorthin.
 
 ### Getestet

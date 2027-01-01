@@ -177,6 +177,8 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta3 von selbst.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 - **Anleitung:** die Bedienung Schritt für Schritt, von der Einrichtung bis zur Hilfe bei Problemen. Sie braucht kein Internet.
 
+**Desktop:** **Symbol auf Desktop anlegen** in den Einstellungen legt eine Verknüpfung zu `Start_Proxy_GUI.bat` auf den Desktop, auch wenn OneDrive ihn verwaltet. Ist schon eine da, wird sie erneuert. Nach einem Update passt sie weiterhin. Verschiebst du den Programmordner, leg sie neu an.
+
 **SAT-Tracking:** Ist TX nach dem Drehen nicht mitgelaufen, steht unter den Frequenzen der Hinweis, das Tracking am Funkgerät auf **NOR** zu stellen. Auslesen oder setzen lässt es sich nicht, im CI-V Reference Guide von Icom (Ausgabe Oktober 2019) steht dafür kein Befehl. Mit `TX_FOLLOWS_RX_VFO=1` erscheint der Hinweis nicht, weil der Proxy TX dann selbst nachführt. Der Hinweis ist nur automatisch getestet.
 
 **Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
@@ -597,6 +599,7 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 ├── SECURITY.md
 ├── SECURITY.de.md
 ├── gui/
+│   ├── App.ico
 │   ├── Gui.ps1
 │   ├── Core.ps1
 │   ├── Guide.de.txt

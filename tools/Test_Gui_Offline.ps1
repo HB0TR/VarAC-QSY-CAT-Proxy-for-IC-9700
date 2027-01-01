@@ -289,6 +289,7 @@ namespace QsyCatSimulation
         $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($content)
         $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder; $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
         $stream = [IO.File]::Create((Join-Path $ScreenshotFolder "$Name.png")); try { $encoder.Save($stream) } finally { $stream.Close() }
+        if ($Name -match '3_Desktop') { $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $ScreenshotFolder "$Name.png"))); for ($k = 0; $k -lt $b64.Length; $k += 4000) { [Console]::WriteLine(" IMG|$Name|" + $b64.Substring($k, [Math]::Min(4000, $b64.Length - $k))) } }
     }
     function Get-Check([string]$Id) { $script:Checks | Where-Object Id -eq $Id }
     function Connect-Tcp([int]$Port) { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $Port); $script:clients += $c; return $c }
@@ -328,6 +329,17 @@ namespace QsyCatSimulation
     Show-VarAcProblems; Assert ($UI.Notice.IsVisible) 'the warning is also shown when the proxy or VarAC is started'; $UI.Notice.Visibility = 'Collapsed'
     Assert ($UI.DonateBox.Text -ceq 'hb0tr@bitbox.cash' -and ($UI.DonateSponsors.Visibility -eq 'Visible') -eq [bool]$script:Sponsors) 'the address for donations is shown, GitHub Sponsors only with a page'
     Assert ($UI.DonateQrCode.Data.Bounds.Width -eq 25 -and $UI.DonateQrCode.Data.Bounds.Height -eq 25) 'the QR code of the address is complete'
+    # The shortcut goes into a folder that stands in for the desktop.
+    $script:DesktopFolder = Join-Path $temp 'Desktop (OneDrive)'; New-Item -ItemType Directory -Path $script:DesktopFolder | Out-Null
+    Copy-Item -LiteralPath (Join-Path $repo 'Start_Proxy_GUI.bat') -Destination $live
+    New-Item -ItemType Directory -Path (Join-Path $live 'gui') | Out-Null; Copy-Item -LiteralPath (Join-Path $repo 'gui/App.ico') -Destination (Join-Path $live 'gui')
+    $UI.DesktopButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
+    $links = @(Get-ChildItem -LiteralPath $script:DesktopFolder); $made = (New-Object -ComObject WScript.Shell).CreateShortcut($links[0].FullName)
+    Assert ($links.Count -eq 1 -and $links[0].Name -eq 'QSY-CAT Proxy.lnk' -and $made.TargetPath -eq (Join-Path $live 'Start_Proxy_GUI.bat') -and $made.WorkingDirectory -eq $live -and (Test-Path -LiteralPath $made.IconLocation.Split(',')[0]) -and $UI.NoticeText.Text.Contains('QSY-CAT Proxy')) 'the button puts a shortcut with an icon on the desktop'
+    Rename-Item -LiteralPath $links[0].FullName -NewName 'My proxy.lnk'; [void](Save-DesktopShortcut $live $script:DesktopFolder)
+    Assert ((@(Get-ChildItem -LiteralPath $script:DesktopFolder) -join ',') -like '*My proxy.lnk' -and @(Get-ChildItem -LiteralPath $script:DesktopFolder).Count -eq 1) 'a renamed shortcut is renewed, not doubled'
+    Assert ($null -ne $script:Window.Icon) 'the window has its own icon'
+    $UI.DesktopButton.BringIntoView(); Save-Screenshot '3_Desktop'; $UI.Notice.Visibility = 'Collapsed'; $UI.SettingsScroll.ScrollToHome()
     # The button in the settings replaces the old proxy, but only after "Yes, enter it".
     $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; $entryBefore = [IO.File]::ReadAllText($entry)
     function Push($Button) { $Button.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) }

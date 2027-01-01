@@ -135,6 +135,28 @@ function Get-InvalidFormOptions([hashtable]$Config) {
     return ,$bad
 }
 
+# ---- Desktop ----------------------------------------------------------------
+
+# Windows names the folder: with OneDrive the desktop is often not below the user's own folder.
+$script:DesktopFolder = [Environment]::GetFolderPath('DesktopDirectory')
+# Puts a shortcut to this program on the desktop. One that is there already is renewed, there is never a second one.
+# It starts the .bat file, which keeps its name and place in an update.
+function Save-DesktopShortcut([string]$Root, [string]$Desktop) {
+    $target = Join-Path $Root 'Start_Proxy_GUI.bat'
+    $shell = New-Object -ComObject WScript.Shell
+    $file = Join-Path $Desktop 'QSY-CAT Proxy.lnk'
+    foreach ($link in @(Get-ChildItem -LiteralPath $Desktop -Filter '*.lnk')) {
+        if ($shell.CreateShortcut($link.FullName).TargetPath -eq $target) { $file = $link.FullName; break }
+    }
+    $shortcut = $shell.CreateShortcut($file)
+    $shortcut.TargetPath = $target; $shortcut.WorkingDirectory = $Root
+    $shortcut.IconLocation = (Join-Path $Root 'gui\App.ico') + ',0'
+    $shortcut.Description = 'VarAC QSY-CAT Proxy for IC-9700'; $shortcut.WindowStyle = 7   # the black window of the .bat file stays small
+    $shortcut.Save()
+    if ($shell.CreateShortcut($file).TargetPath -ne $target) { throw $target }
+    return $file
+}
+
 # ---- Guide ------------------------------------------------------------------
 
 # Guide.de.txt and Guide.en.txt: '# ' heading, '1. ' step, '- ' point, 'name :: text', anything else is a paragraph.

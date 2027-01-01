@@ -177,6 +177,8 @@ When VarAC later closes its CAT connection, V5.08-beta3 shuts itself down automa
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 - **Guide:** how to use the program step by step, from the setup to help with problems. It needs no internet.
 
+**Desktop:** **Create desktop shortcut** in the settings puts a shortcut to `Start_Proxy_GUI.bat` on the desktop, also if OneDrive manages it. If there is one already, it is renewed. It still fits after an update. If you move the program folder, create it again.
+
 **SAT tracking:** if TX did not move along when you turned the knob, a note below the frequencies asks you to set the tracking on the radio to **NOR**. It cannot be read or set remotely, Icom's CI-V Reference Guide (October 2019 edition) has no command for it. With `TX_FOLLOWS_RX_VFO=1` the note does not appear, because the proxy then corrects TX itself. The note has been tested only automatically.
 
 **Minimizing:** the **Minimize** button puts the window into the taskbar. The proxy keeps running.
@@ -577,6 +579,7 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 ├── SECURITY.md
 ├── SECURITY.de.md
 ├── gui/
+│   ├── App.ico
 │   ├── Gui.ps1
 │   ├── Core.ps1
 │   ├── Guide.de.txt

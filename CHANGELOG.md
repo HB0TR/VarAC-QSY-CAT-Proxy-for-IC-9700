@@ -11,6 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Page "Guide" in the window, in English and German: setup, VarAC, operation, all pages of the program, updates and help with problems.
 - Note in the window if TX did not move along when the knob was turned: set SAT tracking on the radio to NOR.
+- Button "Create desktop shortcut" in the settings. The program now has its own icon.
 - The Lightning address in the settings is also shown as a QR code. A small link at the bottom right of the window leads there.
 
 ### Tested
