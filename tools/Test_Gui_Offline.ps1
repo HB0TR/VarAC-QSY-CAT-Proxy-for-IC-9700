@@ -265,12 +265,12 @@ namespace QsyCatSimulation
     Assert ($cfg.QO100_DL_RF_HZ -eq '10489700000' -and $cfg.TX_FOLLOWS_RX_VFO -eq '1') 'settings are saved'
     $UI.OptVarAc.IsChecked = $true; $UI.VarAcBox.Text = Join-Path $temp 'missing.exe'; Save-Settings
     Assert ($UI.NoticeText.Text -eq (T VarAcBad) -and -not $script:Prefs.StartVarAc) 'starting VarAC needs an existing program'
-    # A small program stands in for VarAC. It counts its starts and keeps running.
+    # A small program stands in for VarAC. It counts its starts, opens the file of its applications launcher, and keeps running.
     $fakeFolder = Join-Path $temp 'Fake VarAC'; $fake = Join-Path $fakeFolder 'QsyCat Fake VarAC.exe'; $starts = Join-Path $fakeFolder 'starts.txt'
     New-Item -ItemType Directory -Path $fakeFolder | Out-Null
     [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC.ini'), $profileText.Replace('9701', '19701').Replace('4532', '14532').Replace('Icom IC-9700', $script:CatSection).Replace('-10056000000', '0'))
     [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC_applications_launcher.conf'), "${launcherLine}1`r`n")
-    Add-Type -OutputAssembly $fake -OutputType WindowsApplication -TypeDefinition 'public static class FakeVarAc { public static void Main() { System.IO.File.AppendAllText("starts.txt", "x"); System.Threading.Thread.Sleep(120000); } }'
+    Add-Type -OutputAssembly $fake -OutputType WindowsApplication -TypeDefinition 'public static class FakeVarAc { public static void Main() { System.IO.File.AppendAllText("starts.txt", "x"); if (System.IO.File.Exists("launch.txt")) System.Diagnostics.Process.Start(System.IO.File.ReadAllText("launch.txt")); System.Threading.Thread.Sleep(120000); } }'
     $link = Join-Path $temp 'VarAC link.lnk'; $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link); $shortcut.TargetPath = $fake; $shortcut.WorkingDirectory = $fakeFolder; $shortcut.Save()
     $UI.VarAcBox.Text = "`"$link`""; Save-Settings
     Assert ($script:Prefs.StartVarAc -and $script:Prefs.VarAcFile -eq $link -and -not (Test-VarAcRunning $link)) 'program for starting VarAC is saved'
@@ -372,9 +372,13 @@ namespace QsyCatSimulation
     Get-Process -Name 'QsyCat Fake VarAC' | Stop-Process -Force; $script:Prefs.VarAcFile = $fake
     Wait-Ui { $UI.VarAcButton.IsVisible -and $UI.VarAcButton.IsEnabled } 'the button to start VarAC is ready when VarAC is not running'
     Save-Screenshot '4_Betrieb_VarAC_starten'
+    # Full circle: the window starts VarAC, and VarAC starts the program again, here even from another folder.
+    $script:CalledByVarAc = $false; [IO.File]::WriteAllText((Join-Path $fakeFolder 'launch.txt'), $own)
     $UI.VarAcButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
     Wait-Ui { [IO.File]::ReadAllText($starts) -eq 'xx' -and -not $UI.VarAcButton.IsVisible } 'the button starts VarAC.exe in its own folder and disappears'
-    Step-Ui 1500; Assert (-not $UI.VarAcButton.IsVisible) 'the button stays away while VarAC is running'
+    Wait-Ui { $script:CalledByVarAc } 'VarAC calls the program through its applications launcher'
+    Wait-Ui { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*-FromVarAC*' }).Count -eq 0 } 'the second start ends by itself'
+    Step-Ui 1500; Assert (-not $UI.VarAcButton.IsVisible -and $script:State -eq 'Running' -and -not $script:StartWanted -and [IO.File]::ReadAllText($starts) -eq 'xx') 'full circle: one window, one proxy, one VarAC'
     $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
     $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
 
