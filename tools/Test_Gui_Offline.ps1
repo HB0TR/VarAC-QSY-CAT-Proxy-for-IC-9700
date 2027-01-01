@@ -23,6 +23,7 @@ try {
 
     $ini = Join-Path $temp 'proxy_config.ini'
     Copy-Item -LiteralPath (Join-Path $repo 'proxy_config.ini') -Destination $ini
+    [IO.File]::WriteAllText($ini, ([IO.File]::ReadAllText($ini) -replace '(?m)^RADIO_PORT=\w+', 'RADIO_PORT=COM5'))   # the user's file may already say COM4
     $before = [IO.File]::ReadAllLines($ini)
     Save-ProxyConfig $ini @{ RADIO_PORT = 'COM4'; NEW_OPTION = '7' }
     $after = [IO.File]::ReadAllLines($ini)
@@ -111,6 +112,24 @@ try {
     Assert ((Get-InstalledVersion $root) -eq (ConvertTo-ProxyVersion '9.10') -and (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'update is installed'
     Assert ([IO.File]::ReadAllText((Join-Path $root 'proxy_config.ini')) -eq 'MINE=1' -and (Test-Path -LiteralPath (Join-Path $root 'proxy_config.default.ini'))) 'own settings are kept'
     Assert ((Get-InstalledVersion $saved) -eq $installed) 'previous version is in _OLD'
+
+    # ---- Settings of VarAC, as VarAC writes them
+    $varAc = Join-Path $temp 'varac'; New-Item -ItemType Directory -Path $varAc | Out-Null
+    $profileText = "[RIG_CONTROL]`r`nRigFreqControlType=CAT`r`nRigPTTControlType=HAMLIB-RIGCTLD`r`nFrequencyOffsetHZ=-10056000000`r`n[RIG_COM_CONFIGS]`r`nRigFreqControl=Icom IC-9700`r`nTCPHost=127.0.0.1`r`nTCPPort=9701`r`n[RIG_HAMLIB_CONFIG]`r`nHamlibRigctldHost=localhost`r`nHamlibRigctldPort=4532`r`n[OTHER]`r`nApplicationsLauncherEnabled=ON`r`n"
+    $launcherLine = 'C:\HAM\VarAC\VarAC_QSY-CAT_Proxy\Start_VarAC_QSY-CAT_Proxy.bat||5|0|1|1|'
+    Assert ($null -eq (Read-VarAcSettings $varAc)) 'a folder without VarAC settings is not judged'
+    [IO.File]::WriteAllText((Join-Path $varAc 'VarAC.ini'), $profileText.Replace('9701', '1111'))
+    [IO.File]::WriteAllText((Join-Path $varAc 'Sat.ini'), $profileText); [IO.File]::WriteAllText((Join-Path $varAc 'VarAC.ini.default'), "Sat.ini`r`n")
+    [IO.File]::WriteAllText((Join-Path $varAc 'VarAC_applications_launcher.conf'), "C:\Log\Logger.exe||5|0|1|1|1`r`n${launcherLine}1`r`n")
+    $ifMode = @{ LISTEN_HOST = '127.0.0.1'; LISTEN_PORT = '9701'; HAMLIB_HOST = '127.0.0.1'; HAMLIB_PORT = '4532'; VARAC_CAT_RF_10HZ = '0' }
+    function Get-ProblemKeys($Config) { (@(Get-VarAcProblems (Read-VarAcSettings $varAc) $Config | ForEach-Object { $_.Key }) -join ' ') }
+    Assert ((Get-ProblemKeys $ifMode) -eq 'VaLauncher') 'an old proxy in the launcher of VarAC is found, the active profile fits'
+    [IO.File]::WriteAllText((Join-Path $varAc 'VarAC_applications_launcher.conf'), "C:\Log\Logger.exe||5|0|1|1|1`r`n${launcherLine}0`r`n")
+    Assert ((Get-ProblemKeys $ifMode) -eq '') 'a disabled launcher entry is fine'
+    $rfMode = $ifMode.Clone(); $rfMode.VARAC_CAT_RF_10HZ = '1'; $rfMode.LISTEN_PORT = '9702'; $rfMode.HAMLIB_HOST = '192.168.1.5'
+    Assert ((Get-ProblemKeys $rfMode) -eq 'VaCatAddress VaPttAddress VaRigRf VaOffset') 'wrong addresses, rig and offset are found'
+    [IO.File]::WriteAllText((Join-Path $varAc 'Sat.ini'), $profileText.Replace('Type=CAT', 'Type=OMNIRIG').Replace('HAMLIB-RIGCTLD', 'RTS').Replace('Icom IC-9700', $script:CatSection))
+    Assert ((Get-ProblemKeys $ifMode) -eq 'VaNoCat VaNoPtt VaRigIf') 'wrong kinds of control are found'
 
     if (-not $onWindows) { Write-Host 'Window tests skipped, they need Windows.'; return }
 
@@ -231,7 +250,7 @@ namespace QsyCatSimulation
 
     foreach ($key in $script:Texts.Keys) { if (@($script:Texts[$key]).Count -ne 2) { throw "Text '$key' needs German and English." } }
     $script:Window.Show(); $script:Window.Height = 800
-    Wait-Ui { $script:Checks.Count -eq 8 } 'window opens and the start check runs'
+    Wait-Ui { $script:Checks.Count -eq 9 } 'window opens and the start check runs'
     Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and $UI.CheckSummary.Text.Contains((T CkUsb))) 'wrong COM port and missing rig definition are reported'
     Assert ($UI.PageCheck.IsVisible -and -not $UI.CheckStart.IsEnabled) 'an open problem blocks the start'
     Save-Screenshot '1_Startpruefung_offen'
@@ -249,10 +268,17 @@ namespace QsyCatSimulation
     # A small program stands in for VarAC. It counts its starts and keeps running.
     $fakeFolder = Join-Path $temp 'Fake VarAC'; $fake = Join-Path $fakeFolder 'QsyCat Fake VarAC.exe'; $starts = Join-Path $fakeFolder 'starts.txt'
     New-Item -ItemType Directory -Path $fakeFolder | Out-Null
+    [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC.ini'), $profileText.Replace('9701', '19701').Replace('4532', '14532').Replace('Icom IC-9700', $script:CatSection).Replace('-10056000000', '0'))
+    [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC_applications_launcher.conf'), "${launcherLine}1`r`n")
     Add-Type -OutputAssembly $fake -OutputType WindowsApplication -TypeDefinition 'public static class FakeVarAc { public static void Main() { System.IO.File.AppendAllText("starts.txt", "x"); System.Threading.Thread.Sleep(120000); } }'
     $link = Join-Path $temp 'VarAC link.lnk'; $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link); $shortcut.TargetPath = $fake; $shortcut.WorkingDirectory = $fakeFolder; $shortcut.Save()
     $UI.VarAcBox.Text = "`"$link`""; Save-Settings
     Assert ($script:Prefs.StartVarAc -and $script:Prefs.VarAcFile -eq $link -and -not (Test-VarAcRunning $link)) 'program for starting VarAC is saved'
+    Assert ((Get-Check 'VarAc').Result -eq 'Hint' -and (Get-Check 'VarAc').Text.Contains('Start_VarAC_QSY-CAT_Proxy.bat') -and -not (Get-Check 'VarAc').Blocks) 'the start check warns that VarAC starts an old proxy'
+    Show-Page 'Check'; Save-Screenshot '2_Startpruefung_VarAC'; Show-Page 'Settings'
+    Show-VarAcProblems; Assert ($UI.Notice.IsVisible) 'the warning is also shown when the proxy or VarAC is started'; $UI.Notice.Visibility = 'Collapsed'
+    [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC_applications_launcher.conf'), "${launcherLine}0`r`n"); Invoke-Checks
+    Assert ((Get-Check 'VarAc').Result -eq 'Ok') 'the warning goes away once the entry is disabled'
     Save-Screenshot '3_Einstellungen'
     $before = [IO.File]::ReadAllText($liveIni); Show-Settings; Save-Settings
     Assert ([IO.File]::ReadAllText($liveIni) -ceq $before) 'saving without a change leaves the file as it is'
@@ -279,6 +305,7 @@ namespace QsyCatSimulation
     Wait-Ui { $script:State -eq 'Running' } 'without an answer about USB SEND the proxy works with DTR and RTS LOW'
     Wait-Ui { (Test-Path -LiteralPath $starts) -and (Test-VarAcRunning $link) } 'VarAC is started through the shortcut when the radio is ready'
     Assert (-not $UI.VarAcButton.IsVisible) 'no button while VarAC is running'
+    Assert ($UI.RunText.Text -eq (T SubFirstQsy)) 'the window explains that VarAC may connect later'
     [IO.File]::WriteAllText($env:QSYCAT_TEST_KNOB, '')
     Wait-Ui { $UI.RxText.Text -eq '433,597000 MHz' -and $UI.TxText.Text -eq (T TxUnknown) } 'RX follows the knob, an old TX value is not shown if TX cannot be read'
     Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops'

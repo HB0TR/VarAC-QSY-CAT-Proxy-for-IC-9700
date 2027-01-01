@@ -176,32 +176,95 @@ function Send-ProxyStop {
     finally { if ($handle) { $handle.Close() } }
 }
 
-function Get-VarAcFolders([string]$Saved) {
+# The program behind a shortcut, otherwise the path itself.
+function Resolve-VarAcProgram([string]$Path) {
+    if ($Path -like '*.lnk' -and (Test-Path -LiteralPath $Path)) { return (New-Object -ComObject WScript.Shell).CreateShortcut($Path).TargetPath }
+    return $Path
+}
+
+# Folders that may hold VarAC: the files known already, a running VarAC, shortcuts, usual places.
+function Get-VarAcFolders([string[]]$Saved) {
     $folders = @()
-    if ($Saved) { $folders += Split-Path -Parent $Saved }
+    foreach ($file in $Saved) { $file = Resolve-VarAcProgram $file; if ($file) { $folders += Split-Path -Parent $file } }
     foreach ($p in @(Get-Process -Name 'VarAC' -ErrorAction SilentlyContinue)) { if ($p.Path) { $folders += Split-Path -Parent $p.Path } }
+    foreach ($place in 'Desktop', 'CommonDesktopDirectory', 'Programs', 'CommonPrograms') {
+        $path = [Environment]::GetFolderPath($place)
+        if (-not $path) { continue }
+        foreach ($link in @(Get-ChildItem -LiteralPath $path -Filter '*VarAC*.lnk' -Recurse:($place -like '*Programs') -ErrorAction SilentlyContinue)) {
+            $target = Resolve-VarAcProgram $link.FullName
+            if ($target -like '*\VarAC.exe') { $folders += Split-Path -Parent $target }
+        }
+    }
     $folders += 'C:\VarAC'
     foreach ($base in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) { if ($base) { $folders += Join-Path $base 'VarAC' } }
     return $folders
 }
-function Find-VarAcFile([string]$Saved, [string]$Name) {
+function Find-VarAcFile([string[]]$Saved, [string]$Name) {
     foreach ($folder in @(Get-VarAcFolders $Saved)) {
         $file = Join-Path $folder $Name
         if (Test-Path -LiteralPath $file) { return $file }
     }
     return ''
 }
-function Find-VarAcCatFile([string]$Saved) { return Find-VarAcFile $Saved 'VarAC_cat_commands.ini' }
 
 # A shortcut is allowed too, because it can carry the options of a second VarAC.
 function Test-VarAcProgram([string]$Path) {
     return $Path -match '\.(exe|lnk)$' -and (Test-Path -LiteralPath $Path -PathType Leaf)
 }
 function Test-VarAcRunning([string]$Path) {
-    $names = @('VarAC'); $target = $Path
-    if ($Path -like '*.lnk') { $target = (New-Object -ComObject WScript.Shell).CreateShortcut($Path).TargetPath }
+    $names = @('VarAC'); $target = Resolve-VarAcProgram $Path
     if ($target) { $names += [IO.Path]::GetFileNameWithoutExtension($target) }
     return @(Get-Process -Name $names -ErrorAction SilentlyContinue).Count -gt 0
+}
+
+# Reads the settings of VarAC that matter for the proxy. Nothing is written there.
+# VarAC.ini.default names the profile VarAC uses; without it, that is VarAC.ini.
+function Read-VarAcSettings([string]$Folder) {
+    $name = 'VarAC.ini'; $default = Join-Path $Folder 'VarAC.ini.default'
+    if (Test-Path -LiteralPath $default) {
+        $line = @([IO.File]::ReadAllLines($default) | Where-Object { $_.Trim() })[0]
+        if ($line -and (Test-Path -LiteralPath (Join-Path $Folder (Split-Path -Leaf $line.Trim())) -PathType Leaf)) { $name = Split-Path -Leaf $line.Trim() }
+    }
+    $file = Join-Path $Folder $name
+    if (-not (Test-Path -LiteralPath $file)) { return $null }
+    $settings = @{ File = $file; ProxyEntry = '' }; $section = ''
+    foreach ($line in [IO.File]::ReadAllLines($file)) {
+        if ($line -match '^\s*\[(.+)\]\s*$') { $section = $Matches[1] }
+        elseif ($line -match '^\s*([^=;#]+?)\s*=\s*(.*?)\s*$') { $settings["$section/$($Matches[1])"] = $Matches[2] }
+    }
+    # Applications launcher: path|arguments|wait|restart if active|skip if active|close on exit|enable
+    $launcher = Join-Path $Folder 'VarAC_applications_launcher.conf'
+    if ($settings['OTHER/ApplicationsLauncherEnabled'] -eq 'ON' -and (Test-Path -LiteralPath $launcher)) {
+        foreach ($line in [IO.File]::ReadAllLines($launcher)) {
+            $field = $line.Split('|')
+            if ($field.Count -ge 7 -and $field[6].Trim() -ne '0' -and "$($field[0]) $($field[1])" -match 'QSY-?CAT|Start_Proxy_GUI') { $settings.ProxyEntry = $field[0].Trim(); break }
+        }
+    }
+    return $settings
+}
+
+function Test-SameAddress([string]$Client, [string]$Server) {
+    $local = 'localhost', '127.0.0.1', '::1'
+    return $Server -eq '0.0.0.0' -or $Client -eq $Server -or ($Client -in $local -and $Server -in $local)
+}
+
+# What does not fit the proxy: text key and values for it. Settings that are missing are not judged.
+function Get-VarAcProblems([hashtable]$VarAc, [hashtable]$Config) {
+    if ($VarAc.ProxyEntry) { [pscustomobject]@{ Key = 'VaLauncher'; Values = @($VarAc.ProxyEntry) } }
+    $type = $VarAc['RIG_CONTROL/RigFreqControlType']
+    if ($type -and $type -ne 'CAT') { [pscustomobject]@{ Key = 'VaNoCat'; Values = @($type) } }
+    elseif ($VarAc['RIG_COM_CONFIGS/TCPPort'] -and ($VarAc['RIG_COM_CONFIGS/TCPPort'] -ne $Config.LISTEN_PORT -or -not (Test-SameAddress $VarAc['RIG_COM_CONFIGS/TCPHost'] $Config.LISTEN_HOST))) {
+        [pscustomobject]@{ Key = 'VaCatAddress'; Values = @("$($VarAc['RIG_COM_CONFIGS/TCPHost']):$($VarAc['RIG_COM_CONFIGS/TCPPort'])", "$($Config.LISTEN_HOST):$($Config.LISTEN_PORT)") }
+    }
+    $type = $VarAc['RIG_CONTROL/RigPTTControlType']
+    if ($type -and $type -notlike 'HAMLIB*') { [pscustomobject]@{ Key = 'VaNoPtt'; Values = @($type) } }
+    elseif ($VarAc['RIG_HAMLIB_CONFIG/HamlibRigctldPort'] -and ($VarAc['RIG_HAMLIB_CONFIG/HamlibRigctldPort'] -ne $Config.HAMLIB_PORT -or -not (Test-SameAddress $VarAc['RIG_HAMLIB_CONFIG/HamlibRigctldHost'] $Config.HAMLIB_HOST))) {
+        [pscustomobject]@{ Key = 'VaPttAddress'; Values = @("$($VarAc['RIG_HAMLIB_CONFIG/HamlibRigctldHost']):$($VarAc['RIG_HAMLIB_CONFIG/HamlibRigctldPort'])", "$($Config.HAMLIB_HOST):$($Config.HAMLIB_PORT)") }
+    }
+    $rig = $VarAc['RIG_COM_CONFIGS/RigFreqControl']; $rf = $Config.VARAC_CAT_RF_10HZ -eq '1'
+    if ($rig -and $rf -ne ($rig -eq $script:CatSection)) { [pscustomobject]@{ Key = $(if ($rf) { 'VaRigRf' } else { 'VaRigIf' }); Values = @($rig, $script:CatSection) } }
+    $offset = $VarAc['RIG_CONTROL/FrequencyOffsetHZ']
+    if ($rf -and $offset -and $offset -ne '0') { [pscustomobject]@{ Key = 'VaOffset'; Values = @($offset) } }
 }
 
 function Test-CatSection([string]$Path) {

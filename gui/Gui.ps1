@@ -72,6 +72,7 @@ $script:Texts = @{
     SubStopped = 'Starte zuerst den Proxy, danach VarAC.', 'Start the proxy first, then VarAC.'
     SubStarting = 'Das Funkgerät wird eingestellt und geprüft.', 'The radio is being set up and checked.'
     SubWaiting = 'Das Funkgerät ist bereit. Jetzt kannst du VarAC starten.', 'The radio is ready. You can start VarAC now.'
+    SubFirstQsy = 'VarAC läuft. Die Frequenz verbindet es oft erst beim ersten Frequenzwechsel.', 'VarAC is running. It often connects the frequency only at the first frequency change.'
     SubRunning = 'Funkgerät und VarAC sind verbunden.', 'Radio and VarAC are connected.'
     SubStopping = 'Zuerst wird der Sender ausgeschaltet.', 'The transmitter is switched off first.'
     Downlink = 'QO-100-Downlink', 'QO-100 downlink'; RxIf = 'RX am IC-9700', 'RX at the IC-9700'
@@ -99,7 +100,7 @@ $script:Texts = @{
     Ok = 'In Ordnung', 'OK'; Hint = 'Hinweis', 'Note'; Bad = 'Fehler', 'Problem'; Wait = 'Prüft ...', 'Checking ...'
     CkVersion = 'Programmversion', 'Program version'; CkSystem = 'Windows PowerShell', 'Windows PowerShell'; CkConfig = 'Einstellungen', 'Settings'
     CkUsb = 'Funkgerät am USB', 'Radio on USB'; CkNet = 'Netzwerkports', 'Network ports'; CkFreq = 'Frequenzen', 'Frequencies'
-    CkCat = 'Rig-Definition in VarAC', 'Rig definition in VarAC'; CkOrder = 'Reihenfolge', 'Order'
+    CkCat = 'Rig-Definition in VarAC', 'Rig definition in VarAC'; CkOrder = 'Reihenfolge', 'Order'; CkVarAc = 'Einstellungen in VarAC', 'Settings in VarAC'
     VerOk = 'V{0} ist die neueste Version', 'V{0} is the latest version'; VerOff = 'V{0}. Die Suche nach Updates ist ausgeschaltet', 'V{0}. Looking for updates is switched off'
     VerNoNet = 'V{0}. GitHub ist nicht erreichbar, der Proxy läuft auch ohne', 'V{0}. GitHub cannot be reached, the proxy works without it'
     VerNew = 'V{0} ist auf GitHub verfügbar. Deine Einstellungen bleiben erhalten.', 'V{0} is available on GitHub. Your settings are kept.'
@@ -122,6 +123,12 @@ $script:Texts = @{
     CatMissing = 'Der Abschnitt für den 10-GHz-Modus fehlt in VarAC_cat_commands.ini.', 'The section for the 10 GHz mode is missing in VarAC_cat_commands.ini.'; CatAdd = 'Eintragen', 'Add'
     CatNoFile = 'VarAC_cat_commands.ini wurde nicht gefunden. Die Datei liegt im Ordner von VarAC.', 'VarAC_cat_commands.ini was not found. The file is in the VarAC folder.'; CatPick = 'Datei wählen', 'Choose file'
     CatAdded = 'Der Abschnitt ist eingetragen, die alte Datei ist gesichert als {0}. Starte VarAC neu und wähle dort das Rig «{1}».', 'The section was added, the old file is saved as {0}. Restart VarAC and select the rig "{1}" there.'
+    VaOk = '{0} passt zum Proxy', '{0} fits the proxy'; VaNone = 'VarAC wurde nicht gefunden. Wähle es aus, dann werden seine Einstellungen geprüft.', 'VarAC was not found. Choose it to have its settings checked.'
+    VaLauncher = 'VarAC startet selbst einen Proxy: {0}. Nimm in VarAC unter «Applications launcher» bei diesem Eintrag den Haken «Enable» weg, sonst laufen zwei Proxys gegeneinander.', 'VarAC starts a proxy itself: {0}. In VarAC, clear "Enable" for this entry in the "Applications launcher", otherwise two proxies get in each other''s way.'
+    VaNoCat = 'Die Frequenzsteuerung in VarAC steht auf «{0}», nötig ist CAT.', 'Frequency control in VarAC is set to "{0}", CAT is required.'; VaNoPtt = 'Die PTT in VarAC steht auf «{0}», nötig ist Hamlib.', 'PTT in VarAC is set to "{0}", Hamlib is required.'
+    VaCatAddress = 'VarAC sucht die Frequenzsteuerung bei {0}, der Proxy ist bei {1}.', 'VarAC looks for frequency control at {0}, the proxy is at {1}.'; VaPttAddress = 'VarAC sucht die PTT bei {0}, der Proxy ist bei {1}.', 'VarAC looks for PTT at {0}, the proxy is at {1}.'
+    VaRigRf = 'In VarAC ist das Rig «{0}» gewählt, für den 10-GHz-Modus muss es «{1}» sein.', 'The rig "{0}" is selected in VarAC, the 10 GHz mode needs "{1}".'; VaRigIf = 'In VarAC ist das Rig «{0}» gewählt, das nur zum 10-GHz-Modus passt. Dieser ist im Proxy ausgeschaltet.', 'The rig "{0}" is selected in VarAC. It fits only the 10 GHz mode, which is switched off in the proxy.'
+    VaOffset = 'In VarAC steht der Offset auf {0} Hz, für den 10-GHz-Modus muss er 0 sein.', 'The offset in VarAC is {0} Hz, the 10 GHz mode needs 0.'
     OrderOk = 'VarAC ist noch nicht gestartet, der Proxy kommt zuerst', 'VarAC is not running yet, the proxy comes first'; OrderLate = 'VarAC läuft schon. Verbinde es nach dem Start des Proxys neu oder starte es neu.', 'VarAC is already running. Reconnect or restart it after the proxy has started.'
     OrderRun = 'Der Proxy läuft', 'The proxy is running'
     ComPort = 'COM-Port', 'COM port'; Baud = 'Baudrate', 'Baud rate'; Civ = 'CI-V-Adresse (hex)', 'CI-V address (hex)'; FreqTitle = 'Frequenzen in MHz', 'Frequencies in MHz'
@@ -240,7 +247,7 @@ function Update-RunPage {
     $UI.LampText.Text = T $state
     $UI.Lamp.Fill = @{ Stopped = $Dim; Starting = $Yellow; Running = $Green; Stopping = $Yellow }[$state]
     $UI.RunTitle.Text = T "Title$state"
-    $UI.RunText.Text = T $(if ($state -eq 'Running' -and -not ($live -and $status.Cat)) { 'SubWaiting' } else { "Sub$state" })
+    $UI.RunText.Text = T $(if ($state -eq 'Running' -and -not ($live -and $status.Cat)) { if ($live -and ($script:VarAcRuns -or $status.Ham)) { 'SubFirstQsy' } else { 'SubWaiting' } } else { "Sub$state" })
     $stop = $state -ne 'Stopped'
     $UI.RunButton.Content = T $(if ($stop) { 'StopProxy' } else { 'StartProxy' })
     $UI.RunButton.IsEnabled = $state -in 'Stopped', 'Running'
@@ -324,14 +331,29 @@ function Start-VarAc {
     try {
         if (-not (Test-VarAcProgram $file)) { throw $file }
         if (Test-VarAcRunning $file) { return }
+        Show-VarAcProblems
         Start-Process -FilePath $file -WorkingDirectory (Split-Path -Parent $file)
         Add-Event 'EvVarAcStart'
         $script:VarAcRuns = $true; $script:VarAcChecked.Restart(); Update-RunPage
     } catch { Show-Notice (T VarAcFailed $_.Exception.Message) }
 }
+# The folder of the chosen VarAC comes first, then the one of a chosen VarAC_cat_commands.ini.
+function Get-KnownVarAcFiles { return @($script:Prefs.VarAcFile, $script:Prefs.CatFile | Where-Object { $_ }) }
+
+function Get-VarAcHints {
+    $program = Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe'
+    $folder = $(if ($script:Prefs.VarAcFile) { Split-Path -Parent (Resolve-VarAcProgram $script:Prefs.VarAcFile) } elseif ($program) { Split-Path -Parent $program })
+    $settings = $(if ($folder) { Read-VarAcSettings $folder })
+    if (-not $settings) { return $null }
+    return [pscustomobject]@{ File = Split-Path -Leaf $settings.File; Texts = @(Get-VarAcProblems $settings $script:Config | ForEach-Object { $values = $_.Values; T $_.Key @values }) }
+}
+function Show-VarAcProblems {
+    $hints = Get-VarAcHints
+    if ($hints -and $hints.Texts.Count -gt 0) { Show-Notice ($hints.Texts -join ' ') }
+}
 function Select-VarAcProgram {
     $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC|*.exe;*.lnk'; DereferenceLinks = $false }
-    $folder = @(Get-VarAcFolders $script:Prefs.CatFile | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    $folder = @(Get-VarAcFolders (Get-KnownVarAcFiles) | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
     if ($folder.Count -gt 0) { $dialog.InitialDirectory = $folder[0] }
     if ($dialog.ShowDialog($script:Window)) { return $dialog.FileName }
     return ''
@@ -340,7 +362,7 @@ function Select-VarAcProgram {
 function Invoke-VarAcButton {
     if ($script:State -ne 'Running') { return }
     if (-not (Test-VarAcProgram $script:Prefs.VarAcFile)) {
-        $file = Find-VarAcFile $script:Prefs.CatFile 'VarAC.exe'
+        $file = Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe'
         if (-not $file) { $file = Select-VarAcProgram }
         if (-not $file) { return }
         $script:Prefs.VarAcFile = $file; Save-Prefs
@@ -352,7 +374,7 @@ function Start-Proxy {
     if ($script:State -ne 'Stopped' -or $script:UpdateState -eq 'Loading') { return }
     Invoke-Checks
     if (@($script:Checks | Where-Object Blocks).Count -gt 0) { Show-Page 'Check'; return }
-    $UI.Notice.Visibility = 'Collapsed'
+    $UI.Notice.Visibility = 'Collapsed'; Show-VarAcProblems
     $script:FailText = 'EvFailed'
     $script:Status = $null; $script:StartedFollow = $script:Config.TX_FOLLOWS_RX_VFO -eq '1'
     $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -515,9 +537,16 @@ function Get-FreqCheck {
 
 function Get-CatCheck {
     if ($script:Config.VARAC_CAT_RF_10HZ -ne '1') { return New-Check 'Cat' 'Ok' (T CatNotNeeded) }
-    $script:CatFile = Find-VarAcCatFile $script:Prefs.CatFile
+    $script:CatFile = Find-VarAcFile @($script:Prefs.CatFile, $script:Prefs.VarAcFile | Where-Object { $_ }) 'VarAC_cat_commands.ini'
     if (-not $script:CatFile) { return New-Check 'Cat' 'Hint' (T CatNoFile) (T CatPick) }
     if (Test-CatSection $script:CatFile) { New-Check 'Cat' 'Ok' (T CatOk $script:CatSection) } else { New-Check 'Cat' 'Hint' (T CatMissing) (T CatAdd) }
+}
+
+function Get-VarAcCheck {
+    $hints = Get-VarAcHints
+    if (-not $hints) { New-Check 'VarAc' 'Hint' (T VaNone) (T VarAcPick) }
+    elseif ($hints.Texts.Count -gt 0) { New-Check 'VarAc' 'Hint' ($hints.Texts -join "`n") }
+    else { New-Check 'VarAc' 'Ok' (T VaOk $hints.File) }
 }
 
 function Get-OrderCheck {
@@ -538,7 +567,7 @@ function Invoke-Checks {
     } catch { $list += New-Check 'Config' 'Bad' (T CfgMissing $_.Exception.Message) '' $true }
     if ($readable) {
         # A single failing check, for example a blocked device list, must not stop the others.
-        foreach ($pair in @('Usb', ${function:Get-UsbCheck}), @('Net', ${function:Get-NetCheck}), @('Freq', ${function:Get-FreqCheck}), @('Cat', ${function:Get-CatCheck}), @('Order', ${function:Get-OrderCheck})) {
+        foreach ($pair in @('Usb', ${function:Get-UsbCheck}), @('Net', ${function:Get-NetCheck}), @('Freq', ${function:Get-FreqCheck}), @('Cat', ${function:Get-CatCheck}), @('VarAc', ${function:Get-VarAcCheck}), @('Order', ${function:Get-OrderCheck})) {
             try { $list += & $pair[1] } catch { $list += New-Check $pair[0] 'Hint' $_.Exception.Message }
         }
     }
@@ -569,6 +598,11 @@ function Invoke-CheckAction([string]$Id) {
         'Net'     {
             if (-not (Send-ProxyStop)) { Show-Notice (T StopNoAccess); return }
             for ($i = 0; $i -lt 30 -and (Test-ProxyRunning); $i++) { Start-Sleep -Milliseconds 100 }
+        }
+        'VarAc'   {
+            $file = Select-VarAcProgram
+            if (-not $file) { return }
+            $script:Prefs.VarAcFile = $file; Save-Prefs
         }
         'Cat'     {
             if ($script:CatFile) { Show-Notice (T CatAdded (Add-CatSection $script:CatFile (Join-Path $Root 'docs\VarAC-QO100-RF10Hz-CAT.ini')) $script:CatSection) -Good }
@@ -615,7 +649,7 @@ function Show-Settings {
     # Same reading as in the proxy: these two need exactly 1, the others are on unless 0.
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
-    $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile $script:Prefs.CatFile 'VarAC.exe' })
+    $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe' })
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
 }
