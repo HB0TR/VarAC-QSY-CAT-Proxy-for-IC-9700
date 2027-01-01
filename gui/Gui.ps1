@@ -148,7 +148,7 @@ $script:Texts = @{
     VarAcNote = 'VarAC startet, sobald der Proxy läuft und das Funkgerät bereit ist. Läuft VarAC schon, wird es nicht noch einmal gestartet.', 'VarAC starts as soon as the proxy is running and the radio is ready. If VarAC is already running, it is not started again.'
     VarAcCall = 'Umgekehrt geht es auch: Füge diesen Pfad in VarAC in den Einstellungen unter «Applications launcher» bei «Application full path» ein. Stell «Wait time» auf 5 Sekunden und setz die Haken «Enable» und oben «Enable applications launcher». «Restart if active» bleibt leer. VarAC öffnet dann dieses Fenster, und der Proxy startet ohne Klick. Mit «In VarAC eintragen» übernimmt das Programm den Eintrag.', 'It also works the other way round: paste this path into "Application full path" in the "Applications launcher" in the settings of VarAC. Set "Wait time" to 5 seconds and tick "Enable" and, at the top, "Enable applications launcher". Leave "Restart if active" clear. VarAC then opens this window, and the proxy starts without a click. With "Enter in VarAC" the program makes the entry for you.'; Copy = 'Kopieren', 'Copy'
     CallEnter = 'In VarAC eintragen', 'Enter in VarAC'; CallYes = 'Ja, eintragen', 'Yes, enter it'; CallEditor = 'Im Editor öffnen', 'Open in the editor'; CallNo = 'Abbrechen', 'Cancel'
-    LpLine = 'Diese Zeile kommt in {0}:', 'This line goes into {0}:'
+    LpLine = 'Die Zeile unten kommt in {0}.', 'The line below goes into {0}.'
     LpReplaced = 'Sie ersetzt den bisherigen Proxy: {0}.', 'It replaces the previous proxy: {0}.'
     LpSwitchOn = 'In {0} wird ApplicationsLauncherEnabled auf ON gestellt.', 'In {0}, ApplicationsLauncherEnabled is set to ON.'
     LpKeep = 'Alles andere bleibt, und von jeder geänderten Datei entsteht daneben eine Sicherung. VarAC muss dafür geschlossen sein.', 'Everything else stays, and a backup of each changed file is made beside it. VarAC must be closed for this.'
@@ -726,7 +726,7 @@ function Show-Settings {
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
     $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe' })
-    $UI.DonateBox.Text = $script:Lightning
+    $UI.DonateBox.Text = $script:Lightning; $UI.DonateSponsors.Visibility = $(if ($script:Sponsors) { 'Visible' } else { 'Collapsed' })
     $UI.CallBox.Text = $script:CallFile; $UI.CallPanel.Visibility = 'Collapsed'
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
@@ -822,6 +822,7 @@ $UI.CallEditor.Add_Click({ Invoke-Safely { Start-Process notepad.exe -ArgumentLi
 $UI.CallNo.Add_Click({ $UI.CallPanel.Visibility = 'Collapsed' })
 $UI.DonateCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($script:Lightning) } })
 $UI.DonateOpen.Add_Click({ try { Start-Process "lightning:$($script:Lightning)" } catch { Show-Notice (T DonateNoWallet) } })
+$UI.DonateSponsors.Add_Click({ Invoke-Safely { Start-Process $script:Sponsors } })
 $UI.UpdateView.Add_Click({ Invoke-Safely { Start-Process "$($script:ProjectUrl)/releases" } })
 $UI.UpdateLater.Add_Click({ Invoke-Safely { $script:UpdateLater = $script:Update.Version; Update-RunPage } })
 $UI.VarAcButton.Add_Click({ Invoke-Safely { Invoke-VarAcButton } })
