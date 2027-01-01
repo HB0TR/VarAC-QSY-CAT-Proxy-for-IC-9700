@@ -232,6 +232,7 @@ function Get-EventKey([string]$Message) {
         '^TX FOLLOW: SAT'                    { return 'EvFollow' }
         '^PTT = TX|^PTT -> TX'               { return 'EvTx' }
         '^PTT = RX|^PTT -> RX'               { return 'EvRx' }
+        '^SAFETY STOP: USB SEND'             { return 'EvUsbSend' }
         '^SAFETY STOP: radio'                { return 'EvInitFailed' }
         '^(SAFETY STOP|PTT SAFETY STOP|TX FOLLOW SAFETY STOP)' { return 'EvWindow' }
         '^PTT OFF ERROR|^EXIT SAFETY WARNING' { return 'EvPttOff' }

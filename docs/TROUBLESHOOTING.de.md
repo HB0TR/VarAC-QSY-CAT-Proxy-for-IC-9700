@@ -157,7 +157,7 @@ VarAC prüft die Zielfrequenz anhand von `VarAC_auto_qsy_allowed_frequencies.con
 
 ## Das Funkgerät sendet schon beim Start des Proxys
 
-Beende den Proxy und prüfe **USB SEND** am IC-9700. Es darf nicht auf DTR oder RTS des COM-Ports aus `RADIO_PORT` stehen, normalerweise USB (A), denn der Proxy öffnet diesen Port mit DTR und RTS HIGH. Am sichersten ist OFF; der Proxy schaltet PTT über CI-V.
+Beende den Proxy und stell **USB SEND** am IC-9700 auf OFF: **SET > Connectors > USB SEND/Keying > USB SEND**. Seit V5.08-beta liest der Proxy diese Einstellung selbst aus und startet nicht, wenn sie auf USB (A) steht, also auf dem Port des Proxys. PTT schaltet der Proxy über CI-V, er braucht USB SEND nicht. Andere Programme, die den Port öffnen, können das Funkgerät weiterhin tasten.
 
 ## PTT funktioniert nicht
 

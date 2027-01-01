@@ -14,6 +14,7 @@ A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 tran
 
 - **Graphical interface:** `Start_Proxy_GUI.bat` opens a window in English and German to start and stop the proxy, with a start check, all settings, the log and updates from GitHub after a click. See [Graphical interface](#graphical-interface).
 - **Clean stop from outside:** the proxy switches the transmitter off first and then ends.
+- **USB SEND is checked:** the proxy reads the setting from the radio at every start and refuses to start if it could key the transmitter.
 
 > **Beta:** the window has run on an IC-9700 in receive only. VarAC itself and transmitting have not been tested with it yet.
 
@@ -151,7 +152,7 @@ No virtual COM-port pair is required.
 ## Quick start
 
 1. Download or clone the repository.
-2. Set `RADIO_PORT` in `proxy_config.ini` if the IC-9700 is not on `COM5` ([find the port](#finding-the-right-com-port)), and check that **USB SEND** is not set to DTR or RTS of that port.
+2. Set `RADIO_PORT` in `proxy_config.ini` if the IC-9700 is not on `COM5` ([find the port](#finding-the-right-com-port)).
 3. Review the converter values and `QO100_DL_RF_HZ` in `proxy_config.ini`.
 4. Start `Start_VarAC_QSY-CAT_Proxy.bat`.
 5. The proxy opens the radio, enables SATELLITE mode if needed, probes the D0/D1 band assignment, exchanges MAIN/SUB with `07 B0` if the 2 m / 70 cm sides are reversed, initializes both SAT sides to USB-D, optionally applies the configured startup frequencies, and verifies the resulting state.
@@ -171,7 +172,7 @@ When VarAC later closes its CAT connection, V5.08-beta shuts itself down automat
 *Automatic test with a simulated radio, therefore with other network ports.*
 
 - **Operation:** starts and stops the proxy and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. TX is the frequency the proxy set last. If you turn RX on the radio, the radio may move TX itself (SAT tracking). The window then asks you to read TX on the radio, until the proxy sets it again. The proxy's range check before transmitting also uses the TX frequency it set last.
-- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. **USB SEND** cannot be checked by the program, so you confirm it once per COM port with **Checked**.
+- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. The proxy reads **USB SEND** from the radio itself when it starts.
 - **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. Wrong entries are refused. Comments in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 
@@ -279,11 +280,10 @@ The proxy initializes SATELLITE mode and USB-D automatically. It opens the seria
 ```text
 Data:      8N1
 Handshake: none
-DTR:       HIGH
-RTS:       HIGH
+DTR, RTS:  LOW, and HIGH after USB SEND has been checked
 ```
 
-> **Check USB SEND before the first start.** Because the proxy opens its port with DTR and RTS HIGH, the IC-9700 setting **USB SEND** must not be set to DTR or RTS of that same port, normally USB (A). Otherwise the radio may transmit as soon as the proxy starts. OFF is the safest choice; the proxy keys the radio by CI-V and does not need USB SEND. This follows from the Icom reference and the proxy code and has not been tried on the radio.
+> **USB SEND:** the IC-9700 can use DTR or RTS of a USB port to key the transmitter. The proxy therefore opens its port with both lines LOW and reads **USB SEND** by CI-V (`1A 05 01 20`). If it is set to USB (A), the port of the proxy, the proxy stops and tells you to change it. If the radio does not report the setting, both lines stay LOW. OFF is the safest choice; the proxy keys the radio by CI-V and does not need USB SEND. Whether the Windows driver moves the lines briefly while opening a port has not been measured, so set USB SEND to OFF if you do not need it. This check has run only against a simulated radio so far.
 
 ### Finding the right COM port
 
@@ -520,7 +520,7 @@ The proxy controls real radio hardware and can key the transmitter.
 
 Before the first transmit test:
 
-- check that USB SEND is not set to DTR or RTS of the proxy's COM port;
+- check that USB SEND is not set to DTR or RTS of USB (A), best set it to OFF;
 - reduce IC-9700 drive power to a safe level for the upconverter;
 - verify the 144 MHz TX IF and converter input-power requirements;
 - verify the 433 MHz downlink remains correctly mapped;

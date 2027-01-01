@@ -159,9 +159,9 @@ namespace QO100CatProxyV508
             rxConverterLoHz = converterLoHz; logFile = logPath;
             radio = new SerialPort(radioPort, baud, Parity.None, 8, StopBits.One);
             radio.Handshake = Handshake.None;
-            // Matches DTR=H / RTS=H from the working direct CAT test.
-            radio.DtrEnable = true;
-            radio.RtsEnable = true;
+            // LOW until CheckUsbSend has read that these lines cannot key the radio.
+            radio.DtrEnable = false;
+            radio.RtsEnable = false;
             radio.ReadTimeout = 30;
             radio.WriteTimeout = 1000;
             radio.ReadBufferSize = 16384;
@@ -192,6 +192,7 @@ namespace QO100CatProxyV508
 
             radio.Open();
             Log("COM port to the IC-9700 is open.");
+            CheckUsbSend();
 
             // Fail closed: VarAC CAT and Hamlib/PTT listeners are started only
             // after the radio initialization has been acknowledged and verified.
@@ -323,6 +324,31 @@ namespace QO100CatProxyV508
             if (status == lastStatus) return;
             lastStatus = status;
             WriteConsole(status);
+        }
+
+        // USB SEND (1A 05 01 20) can make DTR or RTS key the transmitter. Only the USB (A)
+        // values concern this port, because the IC-9700 answers CI-V there and not on USB (B).
+        private void CheckUsbSend()
+        {
+            byte[] query = BuildCommand(new byte[]{0x1A,0x05,0x01,0x20});
+            byte[] r = SendQuery(query,0x1A,700);
+            if (r == null) r = SendQuery(query,0x1A,700);
+            bool valid = r != null && r.Length == 10 && r[5] == 0x05 && r[6] == 0x01 && r[7] == 0x20 && r[8] <= 0x04;
+            if (!valid)
+            {
+                Log("USB SEND: the radio did not report the setting. DTR and RTS stay LOW, so they cannot key the radio.");
+                return;
+            }
+            string value = new string[]{"OFF","USB (A) DTR","USB (A) RTS","USB (B) DTR","USB (B) RTS"}[r[8]];
+            if (r[8] == 0x01 || r[8] == 0x02)
+            {
+                Log("SAFETY STOP: USB SEND is set to " + value + ", the port of this proxy. Set it to OFF: SET > Connectors > USB SEND/Keying > USB SEND.");
+                throw new InvalidOperationException("USB SEND of the IC-9700 is set to the port of this proxy.");
+            }
+            // Matches DTR=H / RTS=H from the working direct CAT test.
+            radio.DtrEnable = true;
+            radio.RtsEnable = true;
+            Log("USB SEND: " + value + " | does not concern the port of this proxy.");
         }
 
         private bool InitializeRadio()

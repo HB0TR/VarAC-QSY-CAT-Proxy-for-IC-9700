@@ -14,6 +14,7 @@ Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in eine
 
 - **Grafische Oberfläche:** `Start_Proxy_GUI.bat` öffnet ein Fenster auf Deutsch und Englisch, um den Proxy zu starten und zu stoppen, mit Startprüfung, allen Einstellungen, Log und Updates von GitHub nach einem Klick. Siehe [Grafische Oberfläche](#grafische-oberfläche).
 - **Sauberer Stopp von aussen:** Der Proxy schaltet zuerst den Sender aus und beendet sich dann.
+- **USB SEND wird geprüft:** Der Proxy liest die Einstellung bei jedem Start am Funkgerät aus und startet nicht, wenn sie den Sender tasten könnte.
 
 > **Beta:** Das Fenster lief an einem IC-9700 nur im Empfang. VarAC selbst und das Senden sind damit noch nicht getestet.
 
@@ -151,7 +152,7 @@ Ein virtuelles COM-Port-Paar ist nicht nötig.
 ## Schnellstart
 
 1. Lade das Repository herunter oder klone es.
-2. Passe `RADIO_PORT` in `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt ([Port finden](#den-richtigen-com-port-finden)), und prüfe, dass **USB SEND** nicht auf DTR oder RTS dieses Ports steht.
+2. Passe `RADIO_PORT` in `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt ([Port finden](#den-richtigen-com-port-finden)).
 3. Prüfe in `proxy_config.ini` die Konverterwerte und `QO100_DL_RF_HZ`.
 4. Starte `Start_VarAC_QSY-CAT_Proxy.bat`.
 5. Der Proxy öffnet das Funkgerät, schaltet bei Bedarf den SATELLITE-Modus ein und prüft die Bandzuordnung D0/D1. Sind 2 m und 70 cm vertauscht, tauscht er MAIN/SUB mit `07 B0`. Dann setzt er beide SAT-Seiten auf USB-D, stellt auf Wunsch die Startfrequenzen ein und prüft das Ergebnis.
@@ -171,7 +172,7 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta von selbst.
 *Automatischer Test mit simuliertem Funkgerät, darum mit anderen Netzwerkports.*
 
 - **Betrieb:** startet und stoppt den Proxy und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. Bei TX steht die Frequenz, die der Proxy zuletzt gesetzt hat. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Das Fenster bittet dich dann, TX am Funkgerät abzulesen, bis der Proxy es wieder setzt. Auch die Bereichsprüfung des Proxys vor dem Senden verwendet die zuletzt gesetzte TX-Frequenz.
-- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** kann das Programm nicht prüfen, das bestätigst du einmal pro COM-Port mit **Ist geprüft**.
+- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
 - **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Falsche Eingaben werden abgelehnt. Kommentare in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
@@ -281,11 +282,10 @@ Der Proxy stellt SATELLITE-Modus und USB-D selbst ein. Die serielle Schnittstell
 ```text
 Data:      8N1
 Handshake: none
-DTR:       HIGH
-RTS:       HIGH
+DTR, RTS:  LOW, nach der Prüfung von USB SEND dann HIGH
 ```
 
-> **Prüfe USB SEND vor dem ersten Start.** Der Proxy öffnet seinen Port mit DTR und RTS HIGH. Die Einstellung **USB SEND** am IC-9700 darf deshalb nicht auf DTR oder RTS genau dieses Ports stehen, normalerweise USB (A). Sonst sendet das Funkgerät möglicherweise schon beim Start des Proxys. Am sichersten ist OFF; der Proxy schaltet den Sender über CI-V und braucht USB SEND nicht. Das ergibt sich aus der Icom-Referenz und dem Code des Proxys und wurde nicht am Gerät ausprobiert.
+> **USB SEND:** Der IC-9700 kann DTR oder RTS eines USB-Ports zum Tasten des Senders verwenden. Der Proxy öffnet seinen Port deshalb mit beiden Leitungen auf LOW und liest **USB SEND** über CI-V aus (`1A 05 01 20`). Steht es auf USB (A), also auf dem Port des Proxys, stoppt er und sagt dir, was du umstellen musst. Meldet das Funkgerät die Einstellung nicht, bleiben beide Leitungen LOW. Am sichersten ist OFF; der Proxy schaltet den Sender über CI-V und braucht USB SEND nicht. Ob der Windows-Treiber die Leitungen beim Öffnen kurz bewegt, ist nicht gemessen. Stell USB SEND darum auf OFF, wenn du es nicht brauchst. Diese Prüfung lief bisher nur mit simuliertem Funkgerät.
 
 ### Den richtigen COM-Port finden
 
@@ -540,7 +540,7 @@ Der Proxy steuert ein echtes Funkgerät und kann den Sender einschalten.
 
 Vor dem ersten Sendetest:
 
-- Prüfe, dass USB SEND nicht auf DTR oder RTS des COM-Ports steht, den der Proxy verwendet.
+- Prüfe, dass USB SEND nicht auf DTR oder RTS von USB (A) steht, am besten stellst du es auf OFF.
 - Reduziere die Steuerleistung des IC-9700 auf einen Wert, der für den Aufwärtskonverter sicher ist.
 - Prüfe die TX-ZF bei 144 MHz und die zulässige Eingangsleistung des Konverters.
 - Prüfe, ob der Downlink bei 433 MHz weiterhin richtig zugeordnet ist.

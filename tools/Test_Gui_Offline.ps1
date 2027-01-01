@@ -52,7 +52,7 @@ try {
     Assert ((Get-LogCategory 'PTT TX ON (1C 00 01) | TX FE FE') -eq 'PTT' -and (Get-LogCategory 'PTT OFF ERROR: radio did not acknowledge TX OFF.') -eq 'Error') 'log categories'
     # The window depends on these log lines; a renamed line must fail here.
     $proxyText = [IO.File]::ReadAllText((Join-Path $repo 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'))
-    foreach ($line in 'RADIO READY', 'VarAC CAT connected.', 'VarAC Hamlib/PTT connected.', 'FREQ: SAT', 'TX FOLLOW: SAT', 'PTT = TX', 'PTT = RX', 'PTT -> TX', 'SAFETY STOP: radio', 'PTT OFF ERROR', 'EXIT SAFETY WARNING', 'VarAC CAT connection closed.') {
+    foreach ($line in 'RADIO READY', 'VarAC CAT connected.', 'VarAC Hamlib/PTT connected.', 'FREQ: SAT', 'TX FOLLOW: SAT', 'PTT = TX', 'PTT = RX', 'PTT -> TX', 'SAFETY STOP: USB SEND', 'SAFETY STOP: radio', 'PTT OFF ERROR', 'EXIT SAFETY WARNING', 'VarAC CAT connection closed.') {
         Assert ($proxyText.Contains('"' + $line) -and (Get-EventKey $line) -ne '') "proxy log line '$line' is known"
     }
     Assert ($proxyText.Contains('@"' + $script:StopEventName + '"')) 'same stop signal name in proxy and window'
@@ -134,14 +134,25 @@ namespace QsyCatSimulation
         public SimulatedRadio(string port, int baud, Parity parity, int bits, StopBits stop) { PortName = port; BaudRate = baud; }
         public string PortName; public int BaudRate; public Handshake Handshake; public bool DtrEnable, RtsEnable, IsOpen;
         public int ReadTimeout, WriteTimeout, ReadBufferSize, WriteBufferSize;
-        public void Open() { IsOpen = true; } public void Close() { IsOpen = false; } public void Dispose() { }
+        public void Open() { if (DtrEnable || RtsEnable) throw new Exception("DTR and RTS must be LOW when the port opens."); IsOpen = true; } public void Close() { IsOpen = false; } public void Dispose() { }
         public int BytesToRead { get { return rx.Count; } }
         public int Read(byte[] b, int offset, int count) { int n = 0; while (n < count && rx.Count > 0) b[offset + n++] = rx.Dequeue(); return n; }
         public void Write(byte[] f, int offset, int count)
         {
             for (int i = 0; i < count; i++) rx.Enqueue(f[offset + i]);
             string p = BitConverter.ToString(f, 4, count - 5).Replace("-", " ");
-            if (p == "16 5A") Reply(0x16, 0x5A, sat);
+            if (p == "1A 05 01 20")
+            {
+                if (DtrEnable || RtsEnable) throw new Exception("DTR and RTS must be LOW until USB SEND is known.");
+                string send = Environment.GetEnvironmentVariable("QSYCAT_TEST_USB_SEND");
+                if (send == "FA") Reply(0xFA); else Reply(0x1A, 0x05, 0x01, 0x20, Byte.Parse(send));
+            }
+            else if (DtrEnable != (Environment.GetEnvironmentVariable("QSYCAT_TEST_USB_SEND") != "FA") || RtsEnable != DtrEnable)
+            {
+                // PTT OFF is always allowed: the proxy sends it at the end, also after a refused start.
+                if (p != "1C 00 00") throw new Exception("Wrong state of DTR and RTS."); Reply(0xFB);
+            }
+            else if (p == "16 5A") Reply(0x16, 0x5A, sat);
             else if (p == "16 5A 01") { sat = 1; Reply(0xFB); }
             else if (p == "07 B0") { long t = d0; d0 = d1; d1 = t; Reply(0xFB); }
             else if (p.StartsWith("07 ")) { selected = f[5]; Reply(0xFB); }
@@ -210,12 +221,12 @@ namespace QsyCatSimulation
 
     foreach ($key in $script:Texts.Keys) { if (@($script:Texts[$key]).Count -ne 2) { throw "Text '$key' needs German and English." } }
     $script:Window.Show(); $script:Window.Height = 800
-    Wait-Ui { $script:Checks.Count -eq 9 } 'window opens and the start check runs'
-    Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and (Get-Check 'Send').Blocks -and $UI.CheckSummary.Text.Contains((T CkSend))) 'wrong COM port, missing rig definition and USB SEND are reported'
+    Wait-Ui { $script:Checks.Count -eq 8 } 'window opens and the start check runs'
+    Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and $UI.CheckSummary.Text.Contains((T CkUsb))) 'wrong COM port and missing rig definition are reported'
     Assert ($UI.PageCheck.IsVisible -and -not $UI.CheckStart.IsEnabled) 'an open problem blocks the start'
     Save-Screenshot '1_Startpruefung_offen'
     Start-Proxy; Assert ($script:State -eq 'Stopped') 'start is refused while a problem is open'
-    foreach ($id in 'Usb', 'Cat', 'Send') { Invoke-CheckAction $id }
+    foreach ($id in 'Usb', 'Cat') { Invoke-CheckAction $id }
     Assert ((Read-ProxyConfig $liveIni).RADIO_PORT -eq 'COM4' -and (Test-CatSection $cat)) 'the buttons repair COM port and rig definition'
     Assert (@($script:Checks | Where-Object Blocks).Count -eq 0 -and $UI.CheckStart.IsEnabled) 'start is allowed afterwards'
     Save-Screenshot '2_Startpruefung_bereit'
@@ -238,7 +249,14 @@ namespace QsyCatSimulation
     Assert ((Get-Check 'Freq').Blocks) 'a frequency outside the window blocks the start'
     Show-Settings; $UI.DlBox.Text = '10489.595'; Save-Settings
 
-    Start-Proxy
+    $env:QSYCAT_TEST_USB_SEND = '2'; Start-Proxy
+    Wait-Ui { $script:State -eq 'Stopped' } 'proxy ends when USB SEND is set to its port'
+    Assert ($script:ProxyHost.ExitCode -ne 0 -and $UI.NoticeText.Text -eq (T EvUsbSend)) 'the window says what to change'
+    Save-Screenshot '4_Betrieb_USB_SEND'
+    $env:QSYCAT_TEST_USB_SEND = 'FA'; Start-Proxy
+    Wait-Ui { $script:State -eq 'Running' } 'without an answer about USB SEND the proxy works with DTR and RTS LOW'
+    Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops'
+    $env:QSYCAT_TEST_USB_SEND = '4'; $script:EventRows.Clear(); Start-Proxy
     Wait-Ui { $script:State -eq 'Running' } 'proxy starts and reports the radio ready'
     Wait-Ui { $script:Status -and $script:Status.Rx -eq 433595000 -and $script:Status.Tx -eq 144095000 } 'frequencies arrive in the window'
     Assert ((Get-Check 'Net').Result -eq 'Ok' -and (Test-ProxyRunning)) 'running proxy is recognized'
@@ -306,6 +324,7 @@ namespace QsyCatSimulation
     Write-Host 'Offline window test OK; no radio port opened.'
 }
 finally {
+    $env:QSYCAT_TEST_USB_SEND = $null
     foreach ($c in $script:clients) { $c.Close() }
     foreach ($p in $children) { if (-not $p.HasExited) { $p.Kill() } }
     if ($script:ProxyHost -and $script:ProxyHost.Running) { $script:ProxyHost.Kill() }

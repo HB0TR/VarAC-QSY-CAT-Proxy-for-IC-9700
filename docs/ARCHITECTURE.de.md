@@ -29,7 +29,7 @@ Der Proxy erkennt die Icom-CI-V-Formen zum Setzen der Frequenz, die VarAC verwen
 - Serieller Port aus `proxy_config.ini`
 - Standard: `COM5`, 115200 Baud, 8N1
 - CI-V-Adresse: `A2h`
-- DTR HIGH, RTS HIGH
+- DTR und RTS LOW, bis USB SEND (`1A 05 01 20`) ausgelesen ist, danach HIGH; kein Start, wenn USB SEND auf USB (A) steht
 
 ## Ablauf beim Start
 

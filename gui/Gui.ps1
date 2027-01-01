@@ -87,16 +87,17 @@ $script:Texts = @{
     EvQsy = 'QSY von VarAC ausgeführt, RX und TX bestätigt', 'QSY from VarAC done, RX and TX confirmed'; EvFollow = 'TX dem VFO-Knopf nachgeführt', 'TX followed the VFO knob'
     EvTx = 'Senden', 'Transmit'; EvRx = 'Empfang', 'Receive'
     EvInitFailed = 'Das Funkgerät liess sich nicht einstellen. Einzelheiten stehen im Log.', 'The radio could not be set up. See the log for details.'
+    EvUsbSend = 'USB SEND am IC-9700 steht auf dem Port des Proxys, darum startet er nicht. Stell es auf OFF: SET > Connectors > USB SEND/Keying > USB SEND.', 'USB SEND on the IC-9700 is set to the port of the proxy, so it does not start. Set it to OFF: SET > Connectors > USB SEND/Keying > USB SEND.'
     EvWindow = 'Frequenz ausserhalb des erlaubten Bereichs, nichts gesendet oder verstellt', 'Frequency outside the allowed range, nothing sent or changed'
     EvPttOff = 'Das Funkgerät hat PTT OFF nicht bestätigt. Prüfe, ob es noch sendet.', 'The radio did not confirm PTT OFF. Check whether it is still transmitting.'
     EvVarAcGone = 'VarAC hat die Verbindung beendet, der Proxy stoppt mit', 'VarAC closed the connection, the proxy stops too'
     EvStopped = 'Proxy gestoppt', 'Proxy stopped'; EvFailed = 'Der Proxy hat mit einem Fehler geendet. Einzelheiten stehen im Log.', 'The proxy ended with an error. See the log for details.'
     CheckIntro = 'Läuft bei jedem Programmstart. Das Funkgerät wird dabei weder verstellt noch angesprochen.', 'Runs at every program start. It neither changes nor contacts the radio.'
     CheckAgain = 'Erneut prüfen', 'Check again'; AllGood = 'Alles bereit.', 'Everything is ready.'; ToDo = 'Vor dem Start noch offen: {0}', 'Still open before the start: {0}'
-    Ok = 'In Ordnung', 'OK'; Hint = 'Hinweis', 'Note'; Confirm = 'Bestätigen', 'Confirm'; Bad = 'Fehler', 'Problem'; Wait = 'Prüft ...', 'Checking ...'
+    Ok = 'In Ordnung', 'OK'; Hint = 'Hinweis', 'Note'; Bad = 'Fehler', 'Problem'; Wait = 'Prüft ...', 'Checking ...'
     CkVersion = 'Programmversion', 'Program version'; CkSystem = 'Windows PowerShell', 'Windows PowerShell'; CkConfig = 'Einstellungen', 'Settings'
     CkUsb = 'Funkgerät am USB', 'Radio on USB'; CkNet = 'Netzwerkports', 'Network ports'; CkFreq = 'Frequenzen', 'Frequencies'
-    CkCat = 'Rig-Definition in VarAC', 'Rig definition in VarAC'; CkOrder = 'Reihenfolge', 'Order'; CkSend = 'USB SEND am IC-9700', 'USB SEND on the IC-9700'
+    CkCat = 'Rig-Definition in VarAC', 'Rig definition in VarAC'; CkOrder = 'Reihenfolge', 'Order'
     VerOk = 'V{0} ist die neueste Version', 'V{0} is the latest version'; VerOff = 'V{0}. Die Suche nach Updates ist ausgeschaltet', 'V{0}. Looking for updates is switched off'
     VerNoNet = 'V{0}. GitHub ist nicht erreichbar, der Proxy läuft auch ohne', 'V{0}. GitHub cannot be reached, the proxy works without it'
     VerNew = 'V{0} ist auf GitHub verfügbar. Deine Einstellungen bleiben erhalten.', 'V{0} is available on GitHub. Your settings are kept.'
@@ -121,8 +122,6 @@ $script:Texts = @{
     CatAdded = 'Der Abschnitt ist eingetragen, die alte Datei ist gesichert als {0}. Starte VarAC neu und wähle dort das Rig «{1}».', 'The section was added, the old file is saved as {0}. Restart VarAC and select the rig "{1}" there.'
     OrderOk = 'VarAC ist noch nicht gestartet, der Proxy kommt zuerst', 'VarAC is not running yet, the proxy comes first'; OrderLate = 'VarAC läuft schon. Verbinde es nach dem Start des Proxys neu oder starte es neu.', 'VarAC is already running. Reconnect or restart it after the proxy has started.'
     OrderRun = 'Der Proxy läuft', 'The proxy is running'
-    SendAsk = 'Bitte am Funkgerät nachsehen: USB SEND darf nicht auf DTR oder RTS von {0} stehen, sonst könnte es beim Start senden. Klick danach auf «Ist geprüft».', 'Please check on the radio: USB SEND must not be set to DTR or RTS of {0}, otherwise it could transmit at the start. Then click «Checked».'
-    SendOk = 'Von dir für {0} bestätigt', 'Confirmed by you for {0}'; SendDone = 'Ist geprüft', 'Checked'
     ComPort = 'COM-Port', 'COM port'; Baud = 'Baudrate', 'Baud rate'; Civ = 'CI-V-Adresse (hex)', 'CI-V address (hex)'; FreqTitle = 'Frequenzen in MHz', 'Frequencies in MHz'
     StartDownlink = 'Downlink beim Start', 'Downlink at the start'; Lo = 'LO des RX-Konverters', 'LO of the RX converter'; Delta = 'Abstand RX zu TX', 'RX to TX offset'; Behavior = 'Verhalten', 'Behavior'
     PlanOk = 'Ergibt RX {0} MHz und TX {1} MHz, beides im erlaubten Bereich.', 'Gives RX {0} MHz and TX {1} MHz, both within the allowed range.'; PlanBad = 'Ergibt RX {0} MHz und TX {1} MHz, ausserhalb des erlaubten Bereichs.', 'Gives RX {0} MHz and TX {1} MHz, outside the allowed range.'
@@ -158,7 +157,7 @@ $script:PrefsPath  = Join-Path $Root 'gui_settings.json'
 $script:ProxyScript = Join-Path $Root 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'
 $script:Prefs = @{
     Language = $(if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'de') { 'de' } else { 'en' })
-    CheckUpdates = $true; Prerelease = $true; AutoStart = $false; UsbSendPort = ''; CatFile = ''
+    CheckUpdates = $true; Prerelease = $true; AutoStart = $false; CatFile = ''
 }
 if (Test-Path -LiteralPath $script:PrefsPath) {
     try {
@@ -286,7 +285,8 @@ function Update-RunPage {
 }
 
 function Add-Event([string]$Key, [string]$Time = (Get-Date).ToString('HH:mm:ss')) {
-    $color = if ($Key -in 'EvInitFailed', 'EvWindow', 'EvPttOff', 'EvFailed') { $Red } else { $White }
+    if ($Key -eq 'EvUsbSend') { $script:FailText = $Key }
+    $color = if ($Key -in 'EvUsbSend', 'EvInitFailed', 'EvWindow', 'EvPttOff', 'EvFailed') { $Red } else { $White }
     $row = New-Object QsyCatGui.Row -Property @{ Id = $Key; Time = $Time; Text = (T $Key); Color = $color }
     $script:EventRows.Insert(0, $row)
     while ($script:EventRows.Count -gt 6) { $script:EventRows.RemoveAt(6) }
@@ -317,6 +317,7 @@ function Start-Proxy {
     Invoke-Checks
     if (@($script:Checks | Where-Object Blocks).Count -gt 0) { Show-Page 'Check'; return }
     $UI.Notice.Visibility = 'Collapsed'
+    $script:FailText = 'EvFailed'
     $script:Status = $null; $script:StartedFollow = $script:Config.TX_FOLLOWS_RX_VFO -eq '1'
     $exe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $arguments = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" -StatusLines' -f $script:ProxyScript
@@ -345,7 +346,7 @@ function Step-Window {
         while ($null -ne ($line = $script:ProxyHost.Next())) { Add-ProxyLine $line }
         $script:State = 'Stopped'; $changed = $true
         Add-Event $(if ($script:ProxyHost.ExitCode -eq 0) { 'EvStopped' } else { 'EvFailed' })
-        if ($script:ProxyHost.ExitCode -ne 0) { Show-Notice (T EvFailed) }
+        if ($script:ProxyHost.ExitCode -ne 0) { Show-Notice (T $script:FailText) }
         $script:StopSince = $null
         if ($script:CloseWhenStopped) { $script:Window.Close(); return }
     }
@@ -483,10 +484,6 @@ function Get-OrderCheck {
     if (Get-Process -Name 'VarAC' -ErrorAction SilentlyContinue) { New-Check 'Order' 'Hint' (T OrderLate) } else { New-Check 'Order' 'Ok' (T OrderOk) }
 }
 
-function Get-SendCheck {
-    $port = $script:Config.RADIO_PORT
-    if ($script:Prefs.UsbSendPort -eq $port) { New-Check 'Send' 'Ok' (T SendOk $port) } else { New-Check 'Send' 'Confirm' (T SendAsk $port) (T SendDone) $true }
-}
 
 function Invoke-Checks {
     $script:Ports = @(); $script:CatFile = ''; $script:CivPort = ''
@@ -500,7 +497,7 @@ function Invoke-Checks {
     } catch { $list += New-Check 'Config' 'Bad' (T CfgMissing $_.Exception.Message) '' $true }
     if ($readable) {
         # A single failing check, for example a blocked device list, must not stop the others.
-        foreach ($pair in @('Usb', ${function:Get-UsbCheck}), @('Net', ${function:Get-NetCheck}), @('Freq', ${function:Get-FreqCheck}), @('Cat', ${function:Get-CatCheck}), @('Order', ${function:Get-OrderCheck}), @('Send', ${function:Get-SendCheck})) {
+        foreach ($pair in @('Usb', ${function:Get-UsbCheck}), @('Net', ${function:Get-NetCheck}), @('Freq', ${function:Get-FreqCheck}), @('Cat', ${function:Get-CatCheck}), @('Order', ${function:Get-OrderCheck})) {
             try { $list += & $pair[1] } catch { $list += New-Check $pair[0] 'Hint' $_.Exception.Message }
         }
     }
@@ -511,7 +508,7 @@ function Invoke-Checks {
 function Show-Checks {
     if ($script:Checks.Count -eq 0) { return }
     $script:Checks = @(Get-VersionCheck) + @($script:Checks | Where-Object Id -ne 'Version')
-    $color = @{ Ok = $Green; Hint = $Yellow; Confirm = $Yellow; Bad = $Red; Wait = $Dim }
+    $color = @{ Ok = $Green; Hint = $Yellow; Bad = $Red; Wait = $Dim }
     $UI.CheckList.ItemsSource = @($script:Checks | ForEach-Object {
         New-Object QsyCatGui.Row -Property @{ Id = $_.Id; Label = (T $_.Result); Color = $color[$_.Result]; Name = (T "Ck$($_.Id)"); Text = $_.Text; Action = $_.Action }
     })
@@ -540,7 +537,6 @@ function Invoke-CheckAction([string]$Id) {
                 $script:Prefs.CatFile = $dialog.FileName; Save-Prefs
             }
         }
-        'Send'    { $script:Prefs.UsbSendPort = $script:Config.RADIO_PORT; Save-Prefs }
     }
     Invoke-Checks
 }
