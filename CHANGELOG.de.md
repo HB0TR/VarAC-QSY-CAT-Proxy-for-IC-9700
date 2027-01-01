@@ -7,7 +7,7 @@ Hier stehen alle wichtigen Änderungen an diesem Projekt.
 ## V5.08-beta - Unreleased
 
 ### Neu
-- Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. An einem IC-9700 nur im Empfang und ohne VarAC getestet, noch nicht beim Senden.
+- Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. An einem IC-9700 mit VarAC 17.1.9 im IF/1-Hz-Modus getestet, auch beim Senden.
 - Das Fenster kann VarAC starten, sobald der Proxy läuft und das Funkgerät bereit ist: mit einem Knopf oder automatisch. Der automatische Start ist ab Werk ausgeschaltet.
 - Die Startprüfung liest die Einstellungen von VarAC, ohne sie zu ändern. Sie meldet, wenn VarAC selbst noch einen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Derselbe Hinweis kommt, wenn der Proxy oder VarAC aus dem Fenster gestartet wird.
 - Der Proxy lässt sich von aussen stoppen. Er sendet dann PTT OFF, bis zu dreimal, bis das Funkgerät es bestätigt, und endet.

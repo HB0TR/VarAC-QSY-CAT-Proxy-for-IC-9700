@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 ## V5.08-beta - Unreleased
 
 ### Added
-- Graphical interface in Windows PowerShell, started with `Start_Proxy_GUI.bat`, in English and German: start and stop, frequencies, connections, start check, settings, log and updates from GitHub after a click. Nothing has to be installed. Tested on an IC-9700 in receive only, without VarAC; not tested yet while transmitting.
+- Graphical interface in Windows PowerShell, started with `Start_Proxy_GUI.bat`, in English and German: start and stop, frequencies, connections, start check, settings, log and updates from GitHub after a click. Nothing has to be installed. Tested on an IC-9700 with VarAC 17.1.9 in IF/1-Hz mode, also while transmitting.
 - The window can start VarAC as soon as the proxy is running and the radio is ready: with a button or automatically. The automatic start is off by default.
 - The start check reads the settings of VarAC without changing them. It reports if VarAC still starts a proxy itself, or if address, port, rig or offset do not fit. The same note appears when the proxy or VarAC is started from the window.
 - The proxy can be asked to stop from outside. It then sends PTT OFF, up to three times until the radio confirms it, and ends.

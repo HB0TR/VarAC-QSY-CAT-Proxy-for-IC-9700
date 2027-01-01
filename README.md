@@ -16,7 +16,7 @@ A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 tran
 - **Clean stop from outside:** the proxy switches the transmitter off first and then ends.
 - **USB SEND is checked:** the proxy reads the setting from the radio at every start and refuses to start if it could key the transmitter.
 
-> **Beta:** the window has run on an IC-9700 in receive only. VarAC itself and transmitting have not been tested with it yet.
+> **Beta:** the window has run on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5, also while transmitting. The classic IF/1-Hz mode was used, not the 10 GHz mode.
 
 ### V5.07 features retained
 
@@ -171,7 +171,7 @@ When VarAC later closes its CAT connection, V5.08-beta shuts itself down automat
 
 *Automatic test with a simulated radio, therefore with other network ports.*
 
-- **Operation:** starts and stops the proxy, starts VarAC while it is not running, and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. The proxy reads RX about once per second while not transmitting. If you turn RX on the radio, the radio may move TX itself (SAT tracking). Once RX has stayed the same for two seconds, the proxy reads TX once. For that it briefly selects the TX side, which is visible on the radio's display. If TX cannot be read, the window asks you to read it on the radio. The proxy's range check before transmitting uses the value it has read. This was tested on an IC-9700, in receive only and without VarAC.
+- **Operation:** starts and stops the proxy, starts VarAC while it is not running, and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. The proxy reads RX about once per second while not transmitting. If you turn RX on the radio, the radio may move TX itself (SAT tracking). Once RX has stayed the same for two seconds, the proxy reads TX once. For that it briefly selects the TX side, which is visible on the radio's display. If TX cannot be read, the window asks you to read it on the radio. The proxy's range check before transmitting uses the value it has read. This was tested on an IC-9700, also with VarAC connected.
 - **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC, the settings in VarAC and the start order. VarAC's files are only read for the check of the settings. You get a note if VarAC still starts a proxy itself, or if address, port, rig or offset do not fit. Where possible, a button fixes the problem. It does not open the COM port. The proxy reads **USB SEND** from the radio itself when it starts.
 - **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. Wrong entries are refused. If you like, the program also starts VarAC automatically as soon as the radio is ready. For that you choose VarAC.exe or a shortcut. Comments in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
@@ -184,7 +184,7 @@ When VarAC later closes its CAT connection, V5.08-beta shuts itself down automat
 
 You can still use `Start_VarAC_QSY-CAT_Proxy.bat` without the window.
 
-> **Tested on an IC-9700 on 2027-01-01, in receive only and without VarAC:** start check, start, stop, RX display while turning the VFO, and closing the window while the proxy runs. The changes made after that test (TX display, closing without a question) have run only against a simulated radio. Not tested yet: VarAC itself, transmitting, the TX display with `TX_FOLLOWS_RX_VFO=1`, and an update from GitHub. Make your first test without transmitting.
+> **Tested on 2027-01-01 on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5 (IF/1-Hz mode, `VARAC_CAT_RF_10HZ=0`):** start check, starting VarAC with the button, 21 frequency changes from VarAC, 4 transmissions, RX and TX display while turning the VFO, and the end of the proxy when VarAC closes. Not tested yet: the window with the 10 GHz mode and with `TX_FOLLOWS_RX_VFO=1`, and an update from GitHub. Make your first test without transmitting.
 
 ## VarAC configuration
 
