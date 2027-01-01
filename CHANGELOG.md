@@ -4,6 +4,10 @@
 
 All notable changes to this project will be documented in this file.
 
+## V5.08-beta2 - 2027-01-02
+
+**Beta.** The functions are the same as in V5.08-beta, only the version number is new. This version serves to test the update from the window with a real release. The section on V5.08-beta says what was tested on the IC-9700 and what only automatically.
+
 ## V5.08-beta - 2027-01-02
 
 **Beta.** Tested on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5 (IF/1-Hz mode): window, start check, starting VarAC by button and automatically, 25 frequency changes, 4 transmissions, RX and TX display, end together with VarAC.

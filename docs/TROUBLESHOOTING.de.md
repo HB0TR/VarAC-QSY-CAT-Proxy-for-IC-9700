@@ -12,7 +12,7 @@ Die Meldungen des Proxys und die Feldnamen in VarAC sind englisch und stehen hie
 
 ## Der Start bricht ab, bevor Port 9701 / 4532 geöffnet ist
 
-V5.08-beta öffnet die Ports absichtlich nur, wenn alles stimmt. Schau in `QSY-CAT_Proxy.log` nach.
+V5.08-beta2 öffnet die Ports absichtlich nur, wenn alles stimmt. Schau in `QSY-CAT_Proxy.log` nach.
 
 Typische Ursachen:
 
@@ -26,7 +26,7 @@ Typische Ursachen:
 
 ## Beim Start sind die Bänder von D0/D1 vertauscht
 
-V5.08-beta prüft die SAT-Bandzuordnung, bevor es Betriebsarten oder Frequenzen schreibt.
+V5.08-beta2 prüft die SAT-Bandzuordnung, bevor es Betriebsarten oder Frequenzen schreibt.
 
 Erscheint gelegentlich `INIT ERROR: SATELLITE readback missing`, hat der IC-9700 eine erste Abfrage `16 5A` nicht beantwortet. Das hat nichts mit der CAT-Frequenzcodierung von VarAC zu tun. Prüfe die COM-Verbindung sowie CI-V-Baudrate und -Adresse. Ein weiterer Start kann SAT ON und beide Bänder bestätigen, ohne dass am QSY etwas geändert wurde.
 
@@ -79,7 +79,7 @@ Die vorhandenen SAT-Frequenzen bleiben erhalten. Sicherheitsfenster und USB-D-In
 
 ## Frequenzänderungen in VarAC bewirken nichts
 
-V5.08-beta protokolliert jedes CAT-Telegramm von VarAC. Suche nach einem Slotwechsel oder einer manuellen Frequenzeingabe diese Zeilen:
+V5.08-beta2 protokolliert jedes CAT-Telegramm von VarAC. Suche nach einem Slotwechsel oder einer manuellen Frequenzeingabe diese Zeilen:
 
 ```text
 VARAC CAT RX: ...
@@ -87,7 +87,7 @@ VARAC CAT SET FREQ via ...
 SAT SET START: ...
 ```
 
-Erscheint `VARAC CAT RX`, aber nicht `VARAC CAT SET FREQ`, prüfe im Log die BCD-Decodierung oder die Ablehnung durch das HF-Fenster. V5.08-beta erkennt die Icom-Formen `25 00`, `25 01`, `05` und `00` zum Setzen der Frequenz.
+Erscheint `VARAC CAT RX`, aber nicht `VARAC CAT SET FREQ`, prüfe im Log die BCD-Decodierung oder die Ablehnung durch das HF-Fenster. V5.08-beta2 erkennt die Icom-Formen `25 00`, `25 01`, `05` und `00` zum Setzen der Frequenz.
 
 Für Anzeige und QSY bei 10 GHz verwende den eigenen [RF/10-Hz-CAT-Abschnitt für VarAC](VarAC-QO100-RF10Hz-CAT.ini). Hänge ihn an die installierte `VarAC_cat_commands.ini` an, wähle in VarAC den neuen Rig-Namen und stelle ein:
 
@@ -176,11 +176,11 @@ HAMLIB RX: T 1
 PTT TX ON (1C 00 01) ... OK (FB)
 ```
 
-PTT wechselt in V5.08-beta nicht zwischen D0/D1 und verwendet kein XCHG. `07 B0` kommt nur beim Start vor, wenn die SAT-Bänder vertauscht sind.
+PTT wechselt in V5.08-beta2 nicht zwischen D0/D1 und verwendet kein XCHG. `07 B0` kommt nur beim Start vor, wenn die SAT-Bänder vertauscht sind.
 
 ## Beim Senden ist der Downlink nicht zu hören
 
-V5.08-beta baut auf dem nativen SAT-Vollduplex des IC-9700 auf. Prüfe:
+V5.08-beta2 baut auf dem nativen SAT-Vollduplex des IC-9700 auf. Prüfe:
 
 - Der SATELLITE-Modus ist eingeschaltet.
 - D0 ist die Seite Downlink/RX bei 433 MHz.
@@ -196,7 +196,7 @@ Lass diese Einstellung stehen:
 IGNORE_VARAC_MODE_COMMANDS=1
 ```
 
-V5.08-beta stellt USB-D selbst ein. Den VarAC-Befehl `0x26` bestätigt es standardmässig selbst, statt ihn ans Funkgerät weiterzugeben.
+V5.08-beta2 stellt USB-D selbst ein. Den VarAC-Befehl `0x26` bestätigt es standardmässig selbst, statt ihn ans Funkgerät weiterzugeben.
 
 ## VarAC zeigt keine Frequenz an
 
@@ -213,12 +213,12 @@ Der Proxy beantwortet die Abfragen `03`, `25 00` und `25 01` im RF-Modus mit der
 
 ## Der Proxy schliesst sich nicht mit VarAC
 
-V5.08-beta beendet sich immer, wenn VarAC den CAT-Socket trennt. Am Ende des Logs sollten ähnliche Meldungen stehen:
+V5.08-beta2 beendet sich immer, wenn VarAC den CAT-Socket trennt. Am Ende des Logs sollten ähnliche Meldungen stehen:
 
 ```text
-VarAC CAT connection closed. V5.08-beta hard-wired behavior: stopping proxy with VarAC.
+VarAC CAT connection closed. V5.08-beta2 hard-wired behavior: stopping proxy with VarAC.
 EXIT SAFETY PTT OFF (1C 00 00) ... OK (FB)
-V5.08-beta shutdown complete: VarAC CAT disconnected; proxy is exiting.
+V5.08-beta2 shutdown complete: VarAC CAT disconnected; proxy is exiting.
 ```
 
 Nach einem normalen Ende schliesst sich das Startfenster von selbst. Es bleibt nur offen, wenn PowerShell einen Fehlercode meldet.
