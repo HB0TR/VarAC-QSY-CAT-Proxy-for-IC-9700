@@ -229,8 +229,12 @@ namespace QsyCatSimulation
     Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 } 'QSY is shown'
     Save-Screenshot '4_Betrieb_Empfang'
     Set-Language 'en'; Update-RunPage; Save-Screenshot '4_Operation_receive'; Set-Language 'de'; Update-RunPage
+    $UI.MinimizeButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
+    Assert ($script:Window.WindowState -eq 'Minimized') 'button minimizes the window'
     Send-Ham $ham "T 1`n"
-    Wait-Ui { $script:Status.Ptt } 'transmit is shown'
+    Wait-Ui { $script:Status.Ptt } 'transmit is shown, also while minimized'
+    $script:Window.WindowState = 'Normal'; Step-Ui 300
+    Assert ($script:State -eq 'Running') 'the proxy keeps running while minimized'
     Save-Screenshot '5_Betrieb_Senden'
     Stop-Proxy
     Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops on request'

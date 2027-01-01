@@ -168,6 +168,8 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.07 von selbst.
 - **Einstellungen:** die üblichen Optionen aus `proxy_config.ini`. Kommentare und alle anderen Optionen in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
+**Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
+
 **Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
 
 **Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert.

@@ -65,7 +65,7 @@ namespace QsyCatGui
 
 $script:Texts = @{
     TabRun = 'Betrieb', 'Operation'; TabCheck = 'Startprüfung', 'Start check'; TabSettings = 'Einstellungen', 'Settings'; TabLog = 'Log', 'Log'
-    Close = 'Schliessen', 'Close'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'
+    Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'
     Stopped = 'Proxy gestoppt', 'Proxy stopped'; Starting = 'Proxy startet', 'Proxy starting'; Running = 'Proxy läuft', 'Proxy running'; Stopping = 'Proxy stoppt', 'Proxy stopping'
     TitleStopped = 'Der Proxy ist gestoppt', 'The proxy is stopped'; TitleStarting = 'Der Proxy startet', 'The proxy is starting'
     TitleRunning = 'Der Proxy läuft', 'The proxy is running'; TitleStopping = 'Der Proxy wird gestoppt', 'The proxy is being stopped'
@@ -635,6 +635,7 @@ foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
     $UI["Log$name"].Add_Click({ param($s, $e) $script:LogFilter.Category = $s.Name.Substring(3); $script:LogView.Refresh() })
 }
 $UI.FolderButton.Add_Click({ Invoke-Safely { Start-Process explorer.exe -ArgumentList "`"$Root`"" } })
+$UI.MinimizeButton.Add_Click({ $script:Window.WindowState = 'Minimized' })
 $UI.ReportButton.Add_Click({ Invoke-Safely { Save-Report } })
 $UI.LanguageButton.Add_Click({ Invoke-Safely {
     Set-Language $(if ($script:Prefs.Language -eq 'de') { 'en' } else { 'de' }); Save-Prefs

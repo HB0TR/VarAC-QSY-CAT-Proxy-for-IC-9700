@@ -168,6 +168,8 @@ When VarAC later closes its CAT connection, V5.07 shuts itself down automaticall
 - **Settings:** the common options of `proxy_config.ini`. Comments and all other options in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 
+**Minimizing:** the **Minimize** button puts the window into the taskbar. The proxy keeps running.
+
 **Stopping:** before the proxy ends, it switches the transmitter off (`1C 00 00`) and waits for the confirmation. This also happens when you close the window. If VarAC closes its CAT connection, the proxy still ends by itself; the window stays open.
 
 **Updates:** at the start, the window asks GitHub for a newer version, which you can switch off. It installs one only after a click and only while the proxy is stopped. The download is compared with the published checksum, the previous files are saved in `_OLD`, and `proxy_config.ini` stays unchanged.
