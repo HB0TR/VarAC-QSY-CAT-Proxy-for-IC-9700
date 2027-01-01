@@ -339,7 +339,7 @@ namespace QsyCatSimulation
     Rename-Item -LiteralPath $links[0].FullName -NewName 'My proxy.lnk'; [void](Save-DesktopShortcut $live $script:DesktopFolder)
     Assert ((@(Get-ChildItem -LiteralPath $script:DesktopFolder) -join ',') -like '*My proxy.lnk' -and @(Get-ChildItem -LiteralPath $script:DesktopFolder).Count -eq 1) 'a renamed shortcut is renewed, not doubled'
     Assert ($null -ne $script:Window.Icon) 'the window has its own icon'
-    $UI.DesktopButton.BringIntoView(); Save-Screenshot '3_Desktop'; $UI.Notice.Visibility = 'Collapsed'; $UI.SettingsScroll.ScrollToHome()
+    Step-Ui 200; $UI.SettingsScroll.ScrollToVerticalOffset(420); Save-Screenshot '3_Desktop'; $UI.Notice.Visibility = 'Collapsed'; $UI.SettingsScroll.ScrollToHome()
     # The button in the settings replaces the old proxy, but only after "Yes, enter it".
     $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; $entryBefore = [IO.File]::ReadAllText($entry)
     function Push($Button) { $Button.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) }
