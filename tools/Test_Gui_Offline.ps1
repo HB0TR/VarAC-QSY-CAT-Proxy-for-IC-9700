@@ -308,7 +308,7 @@ namespace QsyCatSimulation
     Assert ((Get-Check 'VarAc').Result -eq 'Hint' -and (Get-Check 'VarAc').Text.Contains('Start_VarAC_QSY-CAT_Proxy.bat') -and -not (Get-Check 'VarAc').Blocks) 'the start check warns that VarAC starts an old proxy'
     Show-Page 'Check'; Save-Screenshot '2_Startpruefung_VarAC'; Show-Page 'Settings'
     Show-VarAcProblems; Assert ($UI.Notice.IsVisible) 'the warning is also shown when the proxy or VarAC is started'; $UI.Notice.Visibility = 'Collapsed'
-    Assert ($UI.DonateBox.Text -ceq 'hb0tr@bitbox.cash' -and $script:Sponsors -ceq 'https://github.com/sponsors/HB0TR' -and $UI.DonateSponsors.Visibility -eq 'Visible') 'both ways to donate are shown'
+    Assert ($UI.DonateBox.Text -ceq 'hb0tr@bitbox.cash' -and ($UI.DonateSponsors.Visibility -eq 'Visible') -eq [bool]$script:Sponsors) 'the address for donations is shown, GitHub Sponsors only with a page'
     # The button in the settings replaces the old proxy, but only after "Yes, enter it".
     $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; $entryBefore = [IO.File]::ReadAllText($entry)
     function Push($Button) { $Button.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) }
