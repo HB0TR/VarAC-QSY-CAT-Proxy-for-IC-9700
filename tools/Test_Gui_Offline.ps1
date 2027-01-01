@@ -225,7 +225,7 @@ namespace QsyCatSimulation
     Assert ($cfg.LOG_MAX_SIZE_MB -eq '20' -and $cfg.LOG_BACKUP_COUNT -eq '7' -and $cfg.LOG_FILE -eq 'Test.log' -and $cfg.LISTEN_HOST -eq '127.0.0.2' -and $cfg.TX_IF_MAX_HZ -eq '145500000' -and $cfg.RX_IF_MIN_HZ -eq '433100000') 'log, network and allowed range are saved'
     $UI.PageSettings.Children[1].ScrollToEnd(); Save-Screenshot '3_Einstellungen_unten'; $UI.PageSettings.Children[1].ScrollToHome()
     $UI.CatPortBox.Text = '99999'; $UI.LogCountBox.Text = '0'; Save-Settings
-    Assert ($UI.Notice.IsVisible -and [IO.File]::ReadAllText($liveIni) -notmatch '99999') 'wrong entries are refused'
+    Assert ($UI.Notice.IsVisible -and $UI.SaveText.Text -eq (T NotSaved) -and [IO.File]::ReadAllText($liveIni) -notmatch '99999') 'wrong entries are refused'
     Save-Screenshot '3_Einstellungen_Fehler'
     [IO.File]::WriteAllText($liveIni, $before, (New-Object Text.UTF8Encoding $true)); Show-Settings
     $UI.DlBox.Text = '12'; Save-Settings

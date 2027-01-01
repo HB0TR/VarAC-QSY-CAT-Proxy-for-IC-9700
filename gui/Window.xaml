@@ -142,7 +142,7 @@
           <Button x:Name="SaveButton" Tag="Save" DockPanel.Dock="Right" Style="{StaticResource Main}"/>
           <TextBlock x:Name="SaveText" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
         </DockPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,16,0">
           <TextBlock Tag="TabSettings" Style="{StaticResource H1}"/>
           <TextBlock Tag="Radio" Style="{StaticResource H2}"/>
           <UniformGrid Columns="3" Margin="-6,0">

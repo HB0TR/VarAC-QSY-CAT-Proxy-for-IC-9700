@@ -134,7 +134,7 @@ $script:Texts = @{
     NetNote = 'In VarAC müssen dieselben Adressen und Ports stehen. 127.0.0.1 heisst: nur auf diesem PC erreichbar.', 'VarAC must use the same addresses and ports. 127.0.0.1 means: reachable on this PC only.'
     LimitTitle = 'Erlaubter Bereich am IC-9700 in MHz', 'Allowed range at the IC-9700 in MHz'; RxMin = 'RX von', 'RX from'; RxMax = 'RX bis', 'RX to'; TxMin = 'TX von', 'TX from'; TxMax = 'TX bis', 'TX to'
     LimitNote = 'Schutz vor falschen Frequenzen: Ausserhalb stellt der Proxy nichts ein und sendet nicht. Nur ändern, wenn deine Konverter einen anderen Bereich brauchen.', 'Protection against wrong frequencies: outside this range the proxy sets nothing and does not transmit. Change it only if your converters need another range.'
-    Save = 'Speichern', 'Save'; SaveNote = 'Gespeichert wird in proxy_config.ini. Änderungen gelten ab dem nächsten Start des Proxys.', 'Stored in proxy_config.ini. Changes apply from the next start of the proxy.'; Saved = 'Gespeichert. Gilt ab dem nächsten Start des Proxys.', 'Saved. Applies from the next start of the proxy.'
+    NotSaved = 'Nicht gespeichert.', 'Not saved.'; Save = 'Speichern', 'Save'; SaveNote = 'Gespeichert wird in proxy_config.ini. Änderungen gelten ab dem nächsten Start des Proxys.', 'Stored in proxy_config.ini. Changes apply from the next start of the proxy.'; Saved = 'Gespeichert. Gilt ab dem nächsten Start des Proxys.', 'Saved. Applies from the next start of the proxy.'
     LogAll = 'Alles', 'All'; LogStart = 'Start', 'Start'; LogLink = 'Verbindung', 'Connection'; LogQSY = 'QSY', 'QSY'; LogPTT = 'PTT', 'PTT'; LogError = 'Fehler', 'Errors'
     OpenFolder = 'Ordner öffnen', 'Open folder'; Report = 'Paket für Fehlermeldung', 'Package for a bug report'
     LogNote = 'Das Paket enthält Log, Einstellungen und Ergebnis der Startprüfung. Es wird nur gespeichert, nicht verschickt.', 'The package contains the log, the settings and the result of the start check. It is only saved, not sent.'
@@ -583,6 +583,7 @@ function Update-Plan {
 }
 
 function Save-Settings {
+    $UI.SaveText.Text = T NotSaved   # stays if one of the checks below refuses the values
     $form = Get-FormConfig
     foreach ($key in @($script:MHzKeys.Values)) { if ($null -eq $form[$key]) { Show-Notice (T PlanUnclear); return } else { $form[$key] = [string]$form[$key] } }
     $form.RADIO_PORT = $UI.PortBox.SelectedItem.Tag.Port; foreach ($box in $script:TextKeys.Keys) { $form[$script:TextKeys[$box]] = $UI[$box].Text.Trim() }; $form.CIV_ADDRESS = $form.CIV_ADDRESS.ToUpperInvariant()
