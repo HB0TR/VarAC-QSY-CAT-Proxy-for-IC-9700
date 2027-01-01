@@ -11,7 +11,7 @@ Hier stehen alle wichtigen Änderungen an diesem Projekt.
 ### Neu
 - Seite «Anleitung» im Fenster, auf Deutsch und Englisch: Einrichtung, VarAC, Betrieb, alle Seiten des Programms, Updates und Hilfe bei Problemen.
 - Hinweis im Fenster, wenn TX beim Drehen nicht mitgelaufen ist: SAT-Tracking am Funkgerät auf NOR stellen.
-- Die Lightning-Adresse steht in den Einstellungen auch als QR-Code.
+- Die Lightning-Adresse steht in den Einstellungen auch als QR-Code. Ein kleiner Link unten rechts im Fenster führt dorthin.
 
 ### Getestet
 - Das Update aus dem Fenster von V5.08-beta auf V5.08-beta2 hat am 2.1.2027 mit dem echten Release geklappt.

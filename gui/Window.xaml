@@ -49,6 +49,17 @@
           </ControlTemplate.Triggers>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
+    <Style x:Key="Link" TargetType="Button">
+      <Setter Property="Foreground" Value="#A9B4D0"/><Setter Property="FontSize" Value="12"/><Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template"><Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="B" Background="Transparent" BorderBrush="Transparent" BorderThickness="0,0,0,1" Padding="2,1"><ContentPresenter/></Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#A9B4D0"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#FFFFFF"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="#141C36"/><Setter Property="BorderBrush" Value="#36446F"/><Setter Property="BorderThickness" Value="1"/><Setter Property="CornerRadius" Value="10"/>
     </Style>
@@ -85,7 +96,8 @@
     <Border x:Name="Notice" DockPanel.Dock="Top" Visibility="Collapsed" Background="#3A1620" BorderBrush="#8F2530" BorderThickness="0,0,0,1" Padding="22,10">
       <DockPanel><Button x:Name="NoticeClose" Tag="Close" DockPanel.Dock="Right" Margin="16,0,0,0"/><TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
     </Border>
-    <Grid Margin="22,18">
+    <Button x:Name="SupportLink" Tag="Support" DockPanel.Dock="Bottom" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,0,22,8"/>
+    <Grid Margin="22,18,22,8">
       <ScrollViewer x:Name="PageRun" VerticalScrollBarVisibility="Auto"><StackPanel>
         <Border x:Name="UpdateBar" Style="{StaticResource Card}" Padding="16,9" Margin="0,0,0,16" Visibility="Collapsed">
           <DockPanel><StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center"><Button x:Name="UpdateButton" Tag="UpdateNow" Margin="16,0,0,0"/><Button x:Name="UpdateView" Tag="ViewGitHub" Margin="8,0,0,0"/><Button x:Name="UpdateLater" Tag="Later" Margin="8,0,0,0"/></StackPanel><TextBlock x:Name="UpdateText" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
@@ -145,7 +157,7 @@
           <Button x:Name="SaveButton" Tag="Save" DockPanel.Dock="Right" Style="{StaticResource Main}"/>
           <TextBlock x:Name="SaveText" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
         </DockPanel>
-        <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,16,0">
+        <ScrollViewer x:Name="SettingsScroll" VerticalScrollBarVisibility="Auto"><StackPanel Margin="0,0,16,0">
           <TextBlock Tag="TabSettings" Style="{StaticResource H1}"/>
           <TextBlock Tag="Radio" Style="{StaticResource H2}"/>
           <UniformGrid Columns="3" Margin="-6,0">

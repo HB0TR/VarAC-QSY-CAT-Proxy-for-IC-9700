@@ -11,7 +11,7 @@ All notable changes to this project will be documented in this file.
 ### Added
 - Page "Guide" in the window, in English and German: setup, VarAC, operation, all pages of the program, updates and help with problems.
 - Note in the window if TX did not move along when the knob was turned: set SAT tracking on the radio to NOR.
-- The Lightning address in the settings is also shown as a QR code.
+- The Lightning address in the settings is also shown as a QR code. A small link at the bottom right of the window leads there.
 
 ### Tested
 - The update from the window from V5.08-beta to V5.08-beta2 worked with the real release on 2027-01-02.

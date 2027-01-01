@@ -52,7 +52,7 @@ Ignore mode commands from VarAC :: Leave this ticked so that both sides stay on 
 Log file :: When the file gets too large, the proxy starts a new one and keeps the old ones up to the chosen number.
 Allowed range at the IC-9700 in MHz :: Outside this range the proxy sets nothing and does not transmit. Change it only if your converter needs other frequencies.
 Save :: Changes apply from the next start of the proxy.
-Support the project :: At the very bottom is the Lightning address for voluntary donations, also as a QR code for the wallet on your phone. "Open in wallet" works only if a Lightning wallet is set up on this computer.
+Support the project :: At the very bottom is the Lightning address for voluntary donations, also as a QR code for the wallet on your phone. The small link at the bottom right of the window leads there. "Open in wallet" works only if a Lightning wallet is set up on this computer.
 
 # Stop the proxy and close the window
 - "Stop proxy" switches the transmitter off first and waits for the radio to confirm it. VarAC is never closed from here.

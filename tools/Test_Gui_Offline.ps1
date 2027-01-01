@@ -423,6 +423,10 @@ namespace QsyCatSimulation
     Show-Page 'Log'; Save-Screenshot '6_Log'
     $UI.TabGuide.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))); Step-Ui
     Assert ($UI.PageGuide.IsVisible -and -not $UI.PageLog.IsVisible -and $UI.GuideBody.Children.Count -eq $guide.de.Count) 'the guide opens with every row'
+    Push $UI.SupportLink; Step-Ui 200
+    Assert ($UI.PageSettings.IsVisible -and $UI.SettingsScroll.VerticalOffset -eq $UI.SettingsScroll.ScrollableHeight -and $UI.SettingsScroll.ScrollableHeight -gt 0) 'the link at the bottom right leads to the donations'
+    $typed = $UI.BaudBox.Text; $UI.BaudBox.Text = '1'; $UI.SettingsScroll.ScrollToHome(); Push $UI.SupportLink; Assert ($UI.BaudBox.Text -eq '1') 'the link keeps what is typed in'; $UI.BaudBox.Text = $typed
+    Save-Screenshot '6_Spenden_unten'; Show-Page 'Guide'
     Save-Screenshot '6_Anleitung'; $UI.PageGuide.ScrollToVerticalOffset(900); Save-Screenshot '6_Anleitung_weiter'
     Set-Language 'en'; Assert ($UI.GuideBody.Children[0].Text -ceq $guide.en[0].Text) 'the guide changes with the language'; Save-Screenshot '6_Guide'; Set-Language 'de'; Show-Page 'Log'
     Save-Report; Assert (@(Get-ChildItem -LiteralPath $live -Filter 'QSY-CAT_Report_*.zip').Count -eq 1) 'package for a bug report is saved'

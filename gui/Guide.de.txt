@@ -52,7 +52,7 @@ Betriebsart-Befehle von VarAC ignorieren :: Lass den Haken gesetzt, damit beide 
 Logdatei :: Wird die Datei zu gross, beginnt der Proxy eine neue und behält die alten bis zur gewählten Anzahl.
 Erlaubter Bereich am IC-9700 in MHz :: Ausserhalb stellt der Proxy nichts ein und sendet nicht. Ändere ihn nur, wenn dein Konverter andere Frequenzen braucht.
 Speichern :: Änderungen gelten ab dem nächsten Start des Proxys.
-Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code für die Wallet am Handy. «In Wallet öffnen» geht nur, wenn auf diesem Computer eine Lightning-Wallet eingerichtet ist.
+Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code für die Wallet am Handy. Der kleine Link unten rechts im Fenster führt dorthin. «In Wallet öffnen» geht nur, wenn auf diesem Computer eine Lightning-Wallet eingerichtet ist.
 
 # Proxy stoppen und Fenster schliessen
 - «Proxy stoppen» schaltet zuerst den Sender aus und wartet auf die Bestätigung des Funkgeräts. VarAC wird nie von hier aus beendet.
