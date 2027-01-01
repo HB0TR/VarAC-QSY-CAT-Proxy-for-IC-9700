@@ -498,6 +498,19 @@ namespace QsyCatSimulation
     $script:Update = [pscustomobject]@{ Version = (ConvertTo-ProxyVersion '9.10'); Prerelease = $false }; $script:UpdateState = 'New'
     Update-RunPage; Show-Page 'Run'; Save-Screenshot '8_English_update'
     Assert ($UI.UpdateBar.IsVisible -and $UI.UpdateButton.IsVisible) 'an update is offered while the proxy is stopped'
+    # Update while the proxy is running: it asks only with VarAC connected, stops the proxy and then starts the update.
+    $script:updates = 0; $script:asked = 0; $script:answer = $false
+    $realUpdate = ${function:Start-Update}; function Start-Update { $script:updates++ }; function Confirm-Update { $script:asked++; return $script:answer }
+    Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy runs while an update is offered'
+    Assert ($UI.UpdateButton.IsVisible -and $UI.UpdateButton.IsEnabled -and $UI.UpdateText.Text.Contains('stops first')) 'the update button stays while the proxy is running'
+    $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC is connected during the offer'
+    Push $UI.UpdateButton; Step-Ui 300; Assert ($script:asked -eq 1 -and $script:State -eq 'Running' -and $script:updates -eq 0) 'No keeps the proxy running'
+    $script:answer = $true; Push $UI.UpdateButton; Assert ($script:State -eq 'Stopping' -and $script:updates -eq 0) 'Yes stops the proxy first'
+    Wait-Ui { $script:updates -eq 1 } 'the update starts after the proxy has stopped'
+    Assert ($script:State -eq 'Stopped' -and $script:ProxyHost.ExitCode -eq 0 -and -not $script:UpdateWanted) 'PTT OFF was sent, the proxy has ended'
+    Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy runs without VarAC'
+    Push $UI.UpdateButton; Wait-Ui { $script:updates -eq 2 } 'without VarAC the update starts without a question'; Assert ($script:asked -eq 2) 'no further question'
+    ${function:Start-Update} = $realUpdate
     # Closing without VarAC: no question, the proxy ends first and then the window.
     $script:Update = $null; $script:UpdateState = 'Off'; $script:closed = $false; $script:Window.Add_Closed({ $script:closed = $true })
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts for the last test'

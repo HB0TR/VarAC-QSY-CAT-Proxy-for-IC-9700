@@ -62,7 +62,7 @@ Support the project :: At the very bottom is the Lightning address for voluntary
 
 # New version
 - The program looks for a new version on GitHub at its start and then every twelve hours, and shows it on the page "Operation". Betas appear only with the tick "Also offer pre-releases".
-- Stop the proxy and click "Update now". The program downloads the version, checks it, installs it and restarts. Your settings stay, and the previous version is then in the folder _OLD.
+- Click "Update now". If the proxy is running, it stops first. If VarAC is still connected, the program asks before that. It then downloads the version, checks it, installs it and restarts. Your settings stay, and the previous version is then in the folder _OLD.
 - Nothing changes without your click. Switch the search off with "Look for updates at the start".
 
 # If something does not work

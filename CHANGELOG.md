@@ -4,6 +4,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## V5.08-beta4 - Unreleased
+
+**Beta.** The proxy itself works as in V5.08-beta3. The change in the window has so far been tested only automatically.
+
+### Changed
+- "Update now" is also shown while the proxy is running. After the click the proxy stops first, then the update runs. If VarAC is still connected, the program asks before that.
+
 ## V5.08-beta3 - 2027-01-02
 
 **Beta.** The proxy itself works as in V5.08-beta2. Only the window has something new, so far tested only automatically.
