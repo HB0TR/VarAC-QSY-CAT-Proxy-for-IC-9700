@@ -163,20 +163,20 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.07 von selbst.
 
 *Automatischer Test mit simuliertem Funkgerät, darum mit anderen Netzwerkports.*
 
-- **Betrieb:** startet und stoppt den Proxy und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. Bei TX steht die Frequenz, die der Proxy zuletzt gesetzt hat. Verstellt das Funkgerät TX selbst (SAT-Tracking NOR), zeigt das Fenster das nicht an.
-- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** kann das Programm nicht prüfen, das bestätigst du einmal pro COM-Port.
+- **Betrieb:** startet und stoppt den Proxy und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. Bei TX steht die Frequenz, die der Proxy zuletzt gesetzt hat. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Das Fenster bittet dich dann, TX am Funkgerät abzulesen, bis der Proxy es wieder setzt. Auch die Bereichsprüfung des Proxys vor dem Senden verwendet die zuletzt gesetzte TX-Frequenz.
+- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** kann das Programm nicht prüfen, das bestätigst du einmal pro COM-Port mit **Ist geprüft**.
 - **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Falsche Eingaben werden abgelehnt. Kommentare in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
 **Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
 
-**Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
+**Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Nachgefragt wird dabei nur, wenn VarAC verbunden ist. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
 
 **Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert.
 
 `Start_VarAC_QSY-CAT_Proxy.bat` funktioniert weiterhin, ganz ohne Fenster.
 
-> **Bisher nur mit simuliertem Funkgerät getestet.** Mach deinen ersten Test, ohne zu senden.
+> **Am 1.1.2027 an einem IC-9700 getestet, nur Empfang und ohne VarAC:** Startprüfung, Start, Stopp, RX-Anzeige beim Drehen am VFO und Schliessen des Fensters bei laufendem Proxy. Die Änderungen nach diesem Test (TX-Anzeige, Schliessen ohne Rückfrage) liefen nur mit simuliertem Funkgerät. Noch nicht getestet: VarAC selbst, das Senden, die TX-Anzeige mit `TX_FOLLOWS_RX_VFO=1` und ein Update von GitHub. Mach deinen ersten Test, ohne zu senden.
 
 ## VarAC einrichten
 

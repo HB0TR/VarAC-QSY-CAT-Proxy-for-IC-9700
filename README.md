@@ -163,20 +163,20 @@ When VarAC later closes its CAT connection, V5.07 shuts itself down automaticall
 
 *Automatic test with a simulated radio, therefore with other network ports.*
 
-- **Operation:** starts and stops the proxy and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. TX is the frequency the proxy set last; if the radio moves TX itself (SAT tracking NOR), the window does not show that.
-- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. **USB SEND** cannot be checked by the program, so you confirm it once per COM port.
+- **Operation:** starts and stops the proxy and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. TX is the frequency the proxy set last. If you turn RX on the radio, the radio may move TX itself (SAT tracking). The window then asks you to read TX on the radio, until the proxy sets it again. The proxy's range check before transmitting also uses the TX frequency it set last.
+- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. **USB SEND** cannot be checked by the program, so you confirm it once per COM port with **Checked**.
 - **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. Wrong entries are refused. Comments in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 
 **Minimizing:** the **Minimize** button puts the window into the taskbar. The proxy keeps running.
 
-**Stopping:** before the proxy ends, it switches the transmitter off (`1C 00 00`) and waits for the confirmation. This also happens when you close the window. If VarAC closes its CAT connection, the proxy still ends by itself; the window stays open.
+**Stopping:** before the proxy ends, it switches the transmitter off (`1C 00 00`) and waits for the confirmation. This also happens when you close the window. It asks first only if VarAC is connected. If VarAC closes its CAT connection, the proxy still ends by itself; the window stays open.
 
 **Updates:** at the start, the window asks GitHub for a newer version, which you can switch off. It installs one only after a click and only while the proxy is stopped. The download is compared with the published checksum, the previous files are saved in `_OLD`, and `proxy_config.ini` stays unchanged.
 
 You can still use `Start_VarAC_QSY-CAT_Proxy.bat` without the window.
 
-> **Tested only with a simulated radio so far.** Make your first test without transmitting.
+> **Tested on an IC-9700 on 2027-01-01, in receive only and without VarAC:** start check, start, stop, RX display while turning the VFO, and closing the window while the proxy runs. The changes made after that test (TX display, closing without a question) have run only against a simulated radio. Not tested yet: VarAC itself, transmitting, the TX display with `TX_FOLLOWS_RX_VFO=1`, and an update from GitHub. Make your first test without transmitting.
 
 ## VarAC configuration
 

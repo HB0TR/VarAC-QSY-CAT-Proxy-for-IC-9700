@@ -76,6 +76,7 @@ $script:Texts = @{
     SubStopping = 'Zuerst wird der Sender ausgeschaltet.', 'The transmitter is switched off first.'
     Downlink = 'QO-100-Downlink', 'QO-100 downlink'; RxIf = 'RX am IC-9700', 'RX at the IC-9700'
     TxSet = 'TX, zuletzt gesetzt', 'TX, last set'; TxPlan = 'TX am IC-9700', 'TX at the IC-9700'
+    TxUnknown = 'Bitte am Funkgerät ablesen', 'Please read it on the radio'
     Receiving = 'Empfang', 'Receiving'; Sending = 'SENDET', 'TRANSMITTING'; NoRadio = 'Keine Verbindung zum Funkgerät', 'Not connected to the radio'
     FollowOn = 'TX folgt dem VFO-Knopf: ein', 'TX follows the VFO knob: on'; FollowOff = 'TX folgt dem VFO-Knopf: aus', 'TX follows the VFO knob: off'
     Radio = 'Funkgerät', 'Radio'; VarAcCat = 'VarAC, Frequenz (CAT)', 'VarAC, frequency (CAT)'; VarAcPtt = 'VarAC, Senden (PTT)', 'VarAC, transmit (PTT)'
@@ -91,8 +92,8 @@ $script:Texts = @{
     EvVarAcGone = 'VarAC hat die Verbindung beendet, der Proxy stoppt mit', 'VarAC closed the connection, the proxy stops too'
     EvStopped = 'Proxy gestoppt', 'Proxy stopped'; EvFailed = 'Der Proxy hat mit einem Fehler geendet. Einzelheiten stehen im Log.', 'The proxy ended with an error. See the log for details.'
     CheckIntro = 'Läuft bei jedem Programmstart. Das Funkgerät wird dabei weder verstellt noch angesprochen.', 'Runs at every program start. It neither changes nor contacts the radio.'
-    CheckAgain = 'Erneut prüfen', 'Check again'; AllGood = 'Alles bereit.', 'Everything is ready.'; ToDo = 'Vor dem Start noch zu erledigen: {0}', 'Still to do before the start: {0}'
-    Ok = 'In Ordnung', 'OK'; Hint = 'Hinweis', 'Note'; Bad = 'Fehler', 'Problem'; Wait = 'Prüft ...', 'Checking ...'
+    CheckAgain = 'Erneut prüfen', 'Check again'; AllGood = 'Alles bereit.', 'Everything is ready.'; ToDo = 'Vor dem Start noch offen: {0}', 'Still open before the start: {0}'
+    Ok = 'In Ordnung', 'OK'; Hint = 'Hinweis', 'Note'; Confirm = 'Bestätigen', 'Confirm'; Bad = 'Fehler', 'Problem'; Wait = 'Prüft ...', 'Checking ...'
     CkVersion = 'Programmversion', 'Program version'; CkSystem = 'Windows PowerShell', 'Windows PowerShell'; CkConfig = 'Einstellungen', 'Settings'
     CkUsb = 'Funkgerät am USB', 'Radio on USB'; CkNet = 'Netzwerkports', 'Network ports'; CkFreq = 'Frequenzen', 'Frequencies'
     CkCat = 'Rig-Definition in VarAC', 'Rig definition in VarAC'; CkOrder = 'Reihenfolge', 'Order'; CkSend = 'USB SEND am IC-9700', 'USB SEND on the IC-9700'
@@ -120,7 +121,7 @@ $script:Texts = @{
     CatAdded = 'Der Abschnitt ist eingetragen, die alte Datei ist gesichert als {0}. Starte VarAC neu und wähle dort das Rig «{1}».', 'The section was added, the old file is saved as {0}. Restart VarAC and select the rig "{1}" there.'
     OrderOk = 'VarAC ist noch nicht gestartet, der Proxy kommt zuerst', 'VarAC is not running yet, the proxy comes first'; OrderLate = 'VarAC läuft schon. Verbinde es nach dem Start des Proxys neu oder starte es neu.', 'VarAC is already running. Reconnect or restart it after the proxy has started.'
     OrderRun = 'Der Proxy läuft', 'The proxy is running'
-    SendAsk = 'Bitte am Funkgerät nachsehen: USB SEND darf nicht auf DTR oder RTS von {0} stehen, sonst könnte es beim Start senden.', 'Please check on the radio: USB SEND must not be set to DTR or RTS of {0}, otherwise it could transmit at the start.'
+    SendAsk = 'Bitte am Funkgerät nachsehen: USB SEND darf nicht auf DTR oder RTS von {0} stehen, sonst könnte es beim Start senden. Klick danach auf «Ist geprüft».', 'Please check on the radio: USB SEND must not be set to DTR or RTS of {0}, otherwise it could transmit at the start. Then click «Checked».'
     SendOk = 'Von dir für {0} bestätigt', 'Confirmed by you for {0}'; SendDone = 'Ist geprüft', 'Checked'
     ComPort = 'COM-Port', 'COM port'; Baud = 'Baudrate', 'Baud rate'; Civ = 'CI-V-Adresse (hex)', 'CI-V address (hex)'; FreqTitle = 'Frequenzen in MHz', 'Frequencies in MHz'
     StartDownlink = 'Downlink beim Start', 'Downlink at the start'; Lo = 'LO des RX-Konverters', 'LO of the RX converter'; Delta = 'Abstand RX zu TX', 'RX to TX offset'; Behavior = 'Verhalten', 'Behavior'
@@ -138,7 +139,7 @@ $script:Texts = @{
     LogAll = 'Alles', 'All'; LogStart = 'Start', 'Start'; LogLink = 'Verbindung', 'Connection'; LogQSY = 'QSY', 'QSY'; LogPTT = 'PTT', 'PTT'; LogError = 'Fehler', 'Errors'
     OpenFolder = 'Ordner öffnen', 'Open folder'; Report = 'Paket für Fehlermeldung', 'Package for a bug report'
     LogNote = 'Das Paket enthält Log, Einstellungen und Ergebnis der Startprüfung. Es wird nur gespeichert, nicht verschickt.', 'The package contains the log, the settings and the result of the start check. It is only saved, not sent.'
-    ReportSaved = 'Gespeichert: {0}', 'Saved: {0}'; AskQuit = 'Der Proxy läuft noch. Beim Schliessen wird er gestoppt, und VarAC verliert die Verbindung. Schliessen?', 'The proxy is still running. Closing stops it, and VarAC loses the connection. Close?'
+    ReportSaved = 'Gespeichert: {0}', 'Saved: {0}'; AskQuit = 'VarAC ist noch verbunden. Wenn du schliesst, schaltet der Proxy den Sender aus und stoppt. Ein laufendes QSO bricht ab. Trotzdem schliessen?', 'VarAC is still connected. If you close, the proxy switches the transmitter off and stops. A QSO in progress is cut off. Close anyway?'
     AskKill = "Der Proxy reagiert nicht. Prüfe am Funkgerät, ob es noch sendet.`n`nProxy zwangsweise beenden?", "The proxy does not respond. Check on the radio whether it is still transmitting.`n`nForce the proxy to end?"
     AlreadyOpen = 'Das Programm ist schon offen.', 'The program is already open.'; StopNoAccess = 'Der laufende Proxy liess sich nicht erreichen. Schliesse sein Fenster oder beende VarAC.', 'The running proxy could not be reached. Close its window or quit VarAC.'
 }
@@ -185,6 +186,7 @@ $script:State     = 'Stopped'      # Stopped, Starting, Running, Stopping
 $script:Status    = $null          # last @STATUS of the proxy
 $script:StopSince = $null
 $script:StartedFollow = $false
+$script:RxAtTx = [long]-1   # RX at the moment the proxy last reported a new TX
 $script:CloseWhenStopped = $false
 $script:Update = $null; $script:UpdateState = 'Off'   # Off, Wait, Ok, NoNet, New, Loading
 $script:Background = $null
@@ -224,6 +226,15 @@ function Show-Page([string]$Name) {
     if ($Name -eq 'Log') { Show-LogEnd }
 }
 
+# The radio may move TX itself when RX is turned (SAT tracking), and the proxy does not read
+# TX back, because that briefly switches the display of the radio. So TX is only certain
+# while RX is where it was when TX was set, or where a QSY puts it.
+function Test-TxKnown($Status) {
+    return $Status.Rx -eq $script:RxAtTx -or ($script:Config -and "$($Status.Rx - $Status.Tx)" -eq $script:Config.RX_TX_DELTA_HZ)
+}
+# Closing cuts off VarAC only if it is connected. Otherwise there is nothing to ask.
+function Test-AskBeforeClosing { return $script:State -eq 'Running' -and $script:Status -and ($script:Status.Cat -or $script:Status.Ham) }
+
 # ---- Main page --------------------------------------------------------------
 
 function Update-RunPage {
@@ -246,8 +257,10 @@ function Update-RunPage {
     $show = { param($hz) if ($hz -gt 0) { (ConvertTo-MHzText $hz $script:Prefs.Language) + ' MHz' } else { [string][char]0x2013 } }
     $UI.RfText.Text = & $show $(if ($rx -gt 0 -and $script:Config) { $rx + [long]$script:Config.RX_CONVERTER_LO_HZ } else { -1 })
     $UI.RxText.Text = & $show $rx
-    $UI.TxText.Text = & $show $tx
-    $UI.TxLabel.Text = T $(if ($status) { 'TxSet' } else { 'TxPlan' })
+    $known = -not $status -or $tx -le 0 -or (Test-TxKnown $status)
+    $UI.TxText.Text = $(if ($known) { & $show $tx } else { T TxUnknown })
+    $UI.TxText.FontSize = $(if ($known) { 25 } else { 17 }); $UI.TxText.Foreground = $(if ($known) { $Yellow } else { $Dim })
+    $UI.TxLabel.Text = T $(if ($status -and $known) { 'TxSet' } else { 'TxPlan' })
 
     $sending = $live -and $status.Ptt
     $UI.PttText.Text = T $(if ($sending) { 'Sending' } elseif ($live) { 'Receiving' } else { 'NoRadio' })
@@ -281,7 +294,10 @@ function Add-Event([string]$Key, [string]$Time = (Get-Date).ToString('HH:mm:ss')
 
 function Add-ProxyLine([string]$Line) {
     $status = ConvertFrom-StatusLine $Line
-    if ($status) { $script:Status = $status; return }
+    if ($status) {
+        if (-not $script:Status -or $status.Tx -ne $script:Status.Tx) { $script:RxAtTx = $status.Rx }
+        $script:Status = $status; return
+    }
     if ($Line.Trim() -eq '') { return }
     $time = ''; $text = $Line
     if ($Line -match '^(\d\d:\d\d:\d\d\.\d{3})  (.*)$') { $time = $Matches[1]; $text = $Matches[2] }
@@ -469,7 +485,7 @@ function Get-OrderCheck {
 
 function Get-SendCheck {
     $port = $script:Config.RADIO_PORT
-    if ($script:Prefs.UsbSendPort -eq $port) { New-Check 'Send' 'Ok' (T SendOk $port) } else { New-Check 'Send' 'Hint' (T SendAsk $port) (T SendDone) $true }
+    if ($script:Prefs.UsbSendPort -eq $port) { New-Check 'Send' 'Ok' (T SendOk $port) } else { New-Check 'Send' 'Confirm' (T SendAsk $port) (T SendDone) $true }
 }
 
 function Invoke-Checks {
@@ -495,12 +511,12 @@ function Invoke-Checks {
 function Show-Checks {
     if ($script:Checks.Count -eq 0) { return }
     $script:Checks = @(Get-VersionCheck) + @($script:Checks | Where-Object Id -ne 'Version')
-    $color = @{ Ok = $Green; Hint = $Yellow; Bad = $Red; Wait = $Dim }
+    $color = @{ Ok = $Green; Hint = $Yellow; Confirm = $Yellow; Bad = $Red; Wait = $Dim }
     $UI.CheckList.ItemsSource = @($script:Checks | ForEach-Object {
         New-Object QsyCatGui.Row -Property @{ Id = $_.Id; Label = (T $_.Result); Color = $color[$_.Result]; Name = (T "Ck$($_.Id)"); Text = $_.Text; Action = $_.Action }
     })
-    $open = @($script:Checks | Where-Object Blocks).Count
-    $UI.CheckSummary.Text = $(if ($open) { T ToDo $open } else { T AllGood })
+    $open = @($script:Checks | Where-Object Blocks | ForEach-Object { T "Ck$($_.Id)" })
+    $UI.CheckSummary.Text = $(if ($open.Count -gt 0) { T ToDo ($open -join ', ') } else { T AllGood })
 }
 
 function Invoke-CheckAction([string]$Id) {
@@ -667,7 +683,8 @@ $script:Window.Add_Closing({
     if ($script:UpdateState -eq 'Loading') { $e.Cancel = $true; return }   # never leave a half-finished update
     if ($script:State -eq 'Stopped') { return }
     $e.Cancel = $true
-    if ($script:CloseWhenStopped -or [Windows.MessageBox]::Show($script:Window, (T AskQuit), $script:Window.Title, 'YesNo', 'Question') -ne 'Yes') { return }
+    if ($script:CloseWhenStopped) { return }
+    if ((Test-AskBeforeClosing) -and [Windows.MessageBox]::Show($script:Window, (T AskQuit), $script:Window.Title, 'YesNo', 'Question') -ne 'Yes') { return }
     $script:CloseWhenStopped = $true
     if ($script:State -eq 'Starting') { $script:StopSince = (Get-Date).AddSeconds(45) }   # the radio setup may take a while
     Invoke-Safely { Stop-Proxy }

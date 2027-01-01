@@ -205,7 +205,7 @@ namespace QsyCatSimulation
     foreach ($key in $script:Texts.Keys) { if (@($script:Texts[$key]).Count -ne 2) { throw "Text '$key' needs German and English." } }
     $script:Window.Show(); $script:Window.Height = 800
     Wait-Ui { $script:Checks.Count -eq 9 } 'window opens and the start check runs'
-    Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and (Get-Check 'Send').Blocks) 'wrong COM port, missing rig definition and USB SEND are reported'
+    Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and (Get-Check 'Send').Blocks -and $UI.CheckSummary.Text.Contains((T CkSend))) 'wrong COM port, missing rig definition and USB SEND are reported'
     Assert ($UI.PageCheck.IsVisible -and -not $UI.CheckStart.IsEnabled) 'an open problem blocks the start'
     Save-Screenshot '1_Startpruefung_offen'
     Start-Proxy; Assert ($script:State -eq 'Stopped') 'start is refused while a problem is open'
@@ -243,6 +243,13 @@ namespace QsyCatSimulation
     Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 } 'QSY is shown'
     Save-Screenshot '4_Betrieb_Empfang'
     Set-Language 'en'; Update-RunPage; Save-Screenshot '4_Operation_receive'; Set-Language 'de'; Update-RunPage
+    Assert ($UI.TxText.Text -eq '144,097550 MHz' -and (Test-AskBeforeClosing)) 'TX is shown after a QSY, closing asks while VarAC is connected'
+    Add-ProxyLine '@STATUS rx=433599550 tx=144097550 ptt=0 cat=1 ham=1'; Update-RunPage   # RX turned on the radio
+    Assert ($UI.TxText.Text -eq (T TxUnknown) -and $UI.RxText.Text -eq '433,599550 MHz') 'an old TX value is not shown after RX was turned'
+    Save-Screenshot '4_Betrieb_RX_gedreht'
+    Add-ProxyLine '@STATUS rx=433599550 tx=144099550 ptt=0 cat=1 ham=1'; Update-RunPage
+    Assert ($UI.TxText.Text -eq '144,099550 MHz') 'TX is shown again when the proxy has set it'
+    Add-ProxyLine '@STATUS rx=433597550 tx=144097550 ptt=0 cat=1 ham=1'; Update-RunPage
     $UI.MinimizeButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
     Assert ($script:Window.WindowState -eq 'Minimized') 'button minimizes the window'
     Send-Ham $ham "T 1`n"
@@ -261,6 +268,7 @@ namespace QsyCatSimulation
 
     # VarAC ends the connection: the proxy still stops by itself.
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts again'
+    Assert (-not (Test-AskBeforeClosing)) 'closing does not ask without VarAC'
     $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
     $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
 
@@ -282,7 +290,13 @@ namespace QsyCatSimulation
     $script:Update = [pscustomobject]@{ Version = [version]'9.10'; Prerelease = $false }; $script:UpdateState = 'New'
     Update-RunPage; Show-Page 'Run'; Save-Screenshot '8_English_update'
     Assert ($UI.UpdateBar.IsVisible -and $UI.UpdateButton.IsVisible) 'an update is offered while the proxy is stopped'
-    $script:Window.Close(); $script:Timer.Stop()
+    # Closing without VarAC: no question, the proxy ends first and then the window.
+    $script:Update = $null; $script:UpdateState = 'Off'; $script:closed = $false; $script:Window.Add_Closed({ $script:closed = $true })
+    Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts for the last test'
+    $script:Window.Close()
+    Wait-Ui { $script:closed } 'closing stops the proxy and then closes the window'
+    Assert (-not $script:ProxyHost.Running -and $script:ProxyHost.ExitCode -eq 0) 'the proxy has ended without an error'
+    $script:Timer.Stop()
     Write-Host 'Offline window test OK; no radio port opened.'
 }
 finally {

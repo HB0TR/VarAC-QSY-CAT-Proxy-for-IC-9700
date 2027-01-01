@@ -96,13 +96,13 @@
         <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,16,0,12"><StackPanel>
           <Grid>
             <Grid.ColumnDefinitions><ColumnDefinition Width="190"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition MinHeight="35"/></Grid.RowDefinitions>
             <TextBlock Tag="Downlink" Style="{StaticResource Dim}" VerticalAlignment="Bottom" Margin="0,0,0,12"/>
             <TextBlock x:Name="RfText" Grid.Column="1" Grid.ColumnSpan="2" FontSize="44" FontWeight="Bold" Typography.NumeralAlignment="Tabular"/>
             <TextBlock Tag="RxIf" Grid.Row="1" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
             <TextBlock x:Name="RxText" Grid.Row="1" Grid.Column="1" FontSize="25" FontWeight="Bold" Foreground="#7CC4FF" Typography.NumeralAlignment="Tabular"/>
             <TextBlock x:Name="TxLabel" Grid.Row="2" Style="{StaticResource Dim}" VerticalAlignment="Center"/>
-            <TextBlock x:Name="TxText" Grid.Row="2" Grid.Column="1" FontSize="25" FontWeight="Bold" Foreground="#FFD166" Typography.NumeralAlignment="Tabular"/>
+            <TextBlock x:Name="TxText" Grid.Row="2" Grid.Column="1" VerticalAlignment="Center" FontSize="25" FontWeight="Bold" Foreground="#FFD166" Typography.NumeralAlignment="Tabular"/>
           </Grid>
           <Border BorderBrush="#36446F" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,10,0,0"><StackPanel Orientation="Horizontal">
             <Border x:Name="PttBox" CornerRadius="5" Padding="8,2" Margin="-8,0,20,0"><TextBlock x:Name="PttText" FontWeight="SemiBold"/></Border><TextBlock x:Name="FollowText" VerticalAlignment="Center"/>
