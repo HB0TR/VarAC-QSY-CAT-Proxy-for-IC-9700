@@ -402,7 +402,7 @@ function Show-LauncherPlan {
     $script:LauncherPlan = $plan
     $UI.CallText.Text = $text -join ' '; $UI.CallLine.Text = New-LauncherLine $script:CallFile
     $UI.CallYes.IsEnabled = -not $plan.Problem
-    $UI.CallPanel.Visibility = 'Visible'; $UI.CallPanel.BringIntoView()
+    $UI.CallPanel.Visibility = 'Visible'; $UI.CallPanel.UpdateLayout(); $UI.CallPanel.BringIntoView()
 }
 function Save-LauncherEntry {
     if (-not $script:LauncherPlan -or $script:LauncherPlan.Problem) { return }
