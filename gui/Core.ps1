@@ -244,19 +244,29 @@ function Get-EventKey([string]$Message) {
 
 function Get-InstalledVersion([string]$Root) {
     $text = [IO.File]::ReadAllText((Join-Path $Root 'CITATION.cff'))
-    if ($text -notmatch '(?m)^version:\s*"?(\d+\.\d+)"?\s*$') { throw 'CITATION.cff contains no version.' }
-    return [version]$Matches[1]
+    if ($text -notmatch '(?m)^version:\s*"?([^"\s]+)"?\s*$' -or $null -eq ($version = ConvertTo-ProxyVersion $Matches[1])) { throw 'CITATION.cff contains no version.' }
+    return $version
 }
 
+# 5.08-beta < 5.08-beta2 < 5.08. The third number of [version] holds the beta, 1000 is the final version.
+function ConvertTo-ProxyVersion([string]$Text) {
+    if ($Text -cnotmatch '^(\d{1,3}\.\d{1,3})(-beta(\d{0,2}))?$') { return $null }
+    $beta = if (-not $Matches[2]) { 1000 } elseif ($Matches[3]) { [int]$Matches[3] } else { 1 }
+    return [version]"$($Matches[1]).$beta"
+}
 # [version] drops leading zeros: 5.07 becomes 5.7. File names and texts need 5.07.
-function Format-Version([version]$Version) { return '{0}.{1:00}' -f $Version.Major, $Version.Minor }
+function Format-Version([version]$Version) {
+    $beta = if ($Version.Build -eq 1000) { '' } elseif ($Version.Build -eq 1) { '-beta' } else { "-beta$($Version.Build)" }
+    return '{0}.{1:00}{2}' -f $Version.Major, $Version.Minor, $beta
+}
 
 # Picks the newest release above $Installed. Returns $null if there is none.
 function Select-Update($Releases, [version]$Installed, [bool]$Prerelease) {
     $best = $null
     foreach ($r in $Releases) {
-        if ($r.draft -or ($r.prerelease -and -not $Prerelease) -or $r.tag_name -notmatch '^v(\d+\.\d+)$') { continue }
-        $version = [version]$Matches[1]
+        if ($r.draft -or ($r.prerelease -and -not $Prerelease) -or $r.tag_name -cnotmatch '^v(.+)$') { continue }
+        $version = ConvertTo-ProxyVersion $Matches[1]
+        if ($null -eq $version) { continue }
         if ($version -le $Installed -or ($best -and $version -le $best.Version)) { continue }
         $zipName = "VarAC_QSY-CAT_Proxy_IC-9700_HB0TR_V$(Format-Version $version).zip"
         $zip = @($r.assets | Where-Object { $_.name -eq $zipName }); $sums = @($r.assets | Where-Object { $_.name -eq 'SHA256SUMS.txt' })

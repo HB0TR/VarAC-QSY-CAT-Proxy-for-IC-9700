@@ -10,8 +10,8 @@ if ($bodyStart -le 0 -or $end -lt 0) { throw 'Embedded C# source markers are inc
 Add-Type -TypeDefinition $text.Substring($bodyStart, $end - $bodyStart) -Language CSharp -ReferencedAssemblies 'System.dll'
 
 $flags = [System.Reflection.BindingFlags]'Instance,NonPublic'
-$logMethod = [QO100CatProxyV507.Proxy].GetMethod('Log', $flags)
-$retryField = [QO100CatProxyV507.Proxy].GetField('logRotateRetryUtc', $flags)
+$logMethod = [QO100CatProxyV508.Proxy].GetMethod('Log', $flags)
+$retryField = [QO100CatProxyV508.Proxy].GetField('logRotateRetryUtc', $flags)
 $root = Join-Path ([System.IO.Path]::GetTempPath()) ('qsycat-log-test-' + [guid]::NewGuid().ToString('N'))
 
 function Assert([bool]$Condition, [string]$Message) { if (-not $Condition) { throw "FAILED: $Message" } }
@@ -19,7 +19,7 @@ function New-TestProxy([string]$Name, [long]$MaxBytes, [int]$Backups, [switch]$N
     $script:dir = Join-Path $root $Name
     New-Item -ItemType Directory -Path $script:dir | Out-Null
     $path = if ($NoFile) { '' } else { Join-Path $script:dir 'proxy.log' }
-    $p = New-Object -TypeName QO100CatProxyV507.Proxy -ArgumentList @(
+    $p = New-Object -TypeName QO100CatProxyV508.Proxy -ArgumentList @(
         '127.0.0.1', 9701, '127.0.0.1', 4532, 'COM1', 115200, [byte]0xA2,
         [long]289500000, [long]433000000, [long]434000000, [long]144000000, [long]146000000,
         $false, [long]433595000, [long]144095000, $true, $false, [long]10056000000, $path)

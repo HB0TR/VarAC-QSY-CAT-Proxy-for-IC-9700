@@ -75,10 +75,16 @@ try {
         [pscustomobject]@{ tag_name = "v$Version"; prerelease = $Pre; draft = $false; html_url = ''; assets = $assets }
     }
     $releases = @((New-Release '5.03' $false), (New-Release '9.01' $false), (New-Release '9.10' $true), (New-Release '9.02' $true), (New-Release '9.50' $true $false))
-    Assert ((Select-Update $releases '9.00' $true).Version -eq [version]'9.10') 'newest complete release is offered'
-    Assert ((Select-Update $releases '9.00' $false).Version -eq [version]'9.01') 'pre-releases can be left out'
-    Assert ((Format-Version (Get-InstalledVersion $repo)) -eq ([regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'CITATION.cff')), '(?m)^version:\s*"?([\d.]+)').Groups[1].Value)) 'version keeps its leading zero'
-    Assert ($null -eq (Select-Update $releases '9.10' $true)) 'no older release is ever offered'
+    Assert ((Select-Update $releases (ConvertTo-ProxyVersion '9.00') $true).Version -eq (ConvertTo-ProxyVersion '9.10')) 'newest complete release is offered'
+    Assert ((Select-Update $releases (ConvertTo-ProxyVersion '9.00') $false).Version -eq (ConvertTo-ProxyVersion '9.01')) 'pre-releases can be left out'
+    $order = '5.07', '5.08-beta', '5.08-beta2', '5.08-beta10', '5.08', '5.09-beta' | ForEach-Object { ConvertTo-ProxyVersion $_ }
+    for ($i = 1; $i -lt $order.Count; $i++) { if ($order[$i] -le $order[$i - 1]) { throw 'FAILED: order of beta and final versions' } }
+    Assert ((($order | ForEach-Object { Format-Version $_ }) -join ' ') -eq '5.07 5.08-beta 5.08-beta2 5.08-beta10 5.08 5.09-beta') 'beta versions sort before the final version and keep their name'
+    $betas = @((New-Release '9.20-beta' $true), (New-Release '9.20-beta2' $true))
+    Assert ((Format-Version (Select-Update $betas (ConvertTo-ProxyVersion '9.20-beta') $true).Version) -eq '9.20-beta2') 'a beta gets the next beta'
+    Assert ((Format-Version (Select-Update ($betas + (New-Release '9.20' $false)) (ConvertTo-ProxyVersion '9.20-beta2') $false).Version) -eq '9.20') 'a beta gets the final version'
+    Assert ((Format-Version (Get-InstalledVersion $repo)) -eq ([regex]::Match([IO.File]::ReadAllText((Join-Path $repo 'CITATION.cff')), '(?m)^version:\s*"?([^"\s]+)').Groups[1].Value)) 'version keeps its leading zero'
+    Assert ($null -eq (Select-Update $releases (ConvertTo-ProxyVersion '9.10') $true)) 'no older release is ever offered'
 
     $root = Join-Path $temp 'installed'; $download = Join-Path $temp 'download'; $source = Join-Path $temp 'source'
     foreach ($folder in $root, $download, $source) { New-Item -ItemType Directory -Path $folder | Out-Null }
@@ -90,19 +96,19 @@ try {
     $cff = Join-Path $source 'CITATION.cff'
     [IO.File]::WriteAllText($cff, ([IO.File]::ReadAllText($cff) -replace '(?m)^version:.*$', 'version: "9.10"'))
     [IO.File]::WriteAllText((Join-Path $source 'new.txt'), 'new'); [IO.File]::WriteAllText((Join-Path $root 'proxy_config.ini'), 'MINE=1')
-    $update = [pscustomobject]@{ Version = [version]'9.10'; ZipName = 'u.zip' }
+    $update = [pscustomobject]@{ Version = (ConvertTo-ProxyVersion '9.10'); ZipName = 'u.zip' }
     Compress-Archive -Path (Join-Path $source '*') -DestinationPath (Join-Path $download 'update.zip')
     $sums = Join-Path $download 'SHA256SUMS.txt'
     [IO.File]::WriteAllText($sums, ('0' * 64) + '  u.zip')
     Assert-Throws { Expand-Update $download $update } 'wrong checksum is refused'
     [IO.File]::WriteAllText($sums, (Get-FileHash -LiteralPath (Join-Path $download 'update.zip') -Algorithm SHA256).Hash.ToLowerInvariant() + '  u.zip')
-    Assert-Throws { Expand-Update $download ([pscustomobject]@{ Version = [version]'9.11'; ZipName = 'u.zip' }) } 'another version is refused'
+    Assert-Throws { Expand-Update $download ([pscustomobject]@{ Version = (ConvertTo-ProxyVersion '9.11'); ZipName = 'u.zip' }) } 'another version is refused'
     $expanded = Expand-Update $download $update
     $broken = [pscustomobject]@{ Stage = $expanded.Stage; Names = @($expanded.Names) + 'missing.txt' }
     Assert-Throws { Install-Update $root $broken $installed } 'a failing installation is reported'
     Assert ((Get-InstalledVersion $root) -eq $installed -and -not (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'a failing installation is undone'
     $saved = Install-Update $root $expanded $installed
-    Assert ((Get-InstalledVersion $root) -eq [version]'9.10' -and (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'update is installed'
+    Assert ((Get-InstalledVersion $root) -eq (ConvertTo-ProxyVersion '9.10') -and (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'update is installed'
     Assert ([IO.File]::ReadAllText((Join-Path $root 'proxy_config.ini')) -eq 'MINE=1' -and (Test-Path -LiteralPath (Join-Path $root 'proxy_config.default.ini'))) 'own settings are kept'
     Assert ((Get-InstalledVersion $saved) -eq $installed) 'previous version is in _OLD'
 
@@ -287,7 +293,7 @@ namespace QsyCatSimulation
     Invoke-Checks; Assert (-not (Get-Check 'Net').Blocks) 'the ports are free again'
 
     Set-Language 'en'; Invoke-Checks; Show-Page 'Check'; Save-Screenshot '7_English_start_check'
-    $script:Update = [pscustomobject]@{ Version = [version]'9.10'; Prerelease = $false }; $script:UpdateState = 'New'
+    $script:Update = [pscustomobject]@{ Version = (ConvertTo-ProxyVersion '9.10'); Prerelease = $false }; $script:UpdateState = 'New'
     Update-RunPage; Show-Page 'Run'; Save-Screenshot '8_English_update'
     Assert ($UI.UpdateBar.IsVisible -and $UI.UpdateButton.IsVisible) 'an update is offered while the proxy is stopped'
     # Closing without VarAC: no question, the proxy ends first and then the window.

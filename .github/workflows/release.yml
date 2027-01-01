@@ -27,14 +27,19 @@ jobs:
         shell: pwsh
         run: |
           $cff = Get-Content -LiteralPath "CITATION.cff" -Raw
-          if ($cff -notmatch '(?m)^version:\s*"?(?<v>[0-9]+\.[0-9]+)"?\s*$') {
+          if ($cff -notmatch '(?m)^version:\s*"?(?<v>[0-9]+\.[0-9]+(-beta[0-9]*)?)"?\s*$') {
             throw "Could not read version from CITATION.cff"
           }
           $version = $Matches["v"]
           "version=$version" >> $env:GITHUB_OUTPUT
           "tag=v$version" >> $env:GITHUB_OUTPUT
+          # Merging alone publishes nothing: the version needs its release date in the changelog.
+          $dated = (Get-Content -LiteralPath "CHANGELOG.md" -Raw) -match ("(?m)^## V" + [regex]::Escape($version) + "\s+-\s+\d{4}-\d{2}-\d{2}\s*$")
+          if (-not $dated) { Write-Host "V$version has no release date in CHANGELOG.md; nothing to publish." }
+          "publish=$("$dated".ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
       - name: Validate PowerShell source and version markers
+        if: steps.version.outputs.publish == 'true'
         shell: pwsh
         run: |
           $version = "${{ steps.version.outputs.version }}"
@@ -65,6 +70,7 @@ jobs:
           }
 
       - name: Build release package
+        if: steps.version.outputs.publish == 'true'
         id: build
         shell: pwsh
         run: |
@@ -115,6 +121,7 @@ jobs:
           "archive=$archive" >> $env:GITHUB_OUTPUT
 
       - name: Prepare release notes
+        if: steps.version.outputs.publish == 'true'
         shell: pwsh
         run: |
           $version = "${{ steps.version.outputs.version }}"
@@ -139,6 +146,7 @@ jobs:
           Set-Content -LiteralPath "RELEASE_NOTES.md" -Value $notes -Encoding utf8
 
       - name: Publish GitHub release
+        if: steps.version.outputs.publish == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

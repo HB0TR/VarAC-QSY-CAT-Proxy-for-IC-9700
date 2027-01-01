@@ -1,4 +1,4 @@
-# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP
+# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP
 # Author: HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR
 # Copyright (c) 2026 Stefan Franz, HBØTR
 # SPDX-License-Identifier: MIT
@@ -89,7 +89,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace QO100CatProxyV507
+namespace QO100CatProxyV508
 {
     public sealed class Proxy : IDisposable
     {
@@ -175,11 +175,11 @@ namespace QO100CatProxyV507
 
         public void Run()
         {
-            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP started ===");
+            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP started ===");
             Log("Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR");
             Log("RADIO INIT: native SATELLITE FULL-DUPLEX; auto-detect D0/D1 band mapping; exchange MAIN/SUB if reversed; QO-100 startup frequencies; USB-D.");
             Log("PTT MODE: native SAT PTT only (1C 00 01 / 1C 00 00); no XCHG.");
-            Log("LIFECYCLE: V5.07 exits automatically when the VarAC CAT connection closes.");
+            Log("LIFECYCLE: V5.08-beta exits automatically when the VarAC CAT connection closes.");
             Log(varacRf10Hz ? "VARAC CAT: QO-100 RF in 10 Hz BCD units; proxy translates RF to RX IF." :
                 "VARAC CAT: IC-9700 IF in 1 Hz BCD units (V5.03 compatible).");
             Log(String.Format("CAT/Frequency: {0} | Hamlib/PTT: {1} | Radio: {2} | {3} baud | CI-V {4:X2}h",
@@ -267,7 +267,7 @@ namespace QO100CatProxyV507
             }
 
             WriteStatus();
-            Log("V5.07 shutdown complete: " + stopReason + "; proxy is exiting.");
+            Log("V5.08-beta shutdown complete: " + stopReason + "; proxy is exiting.");
         }
 
         private void OpenStopEvent()
@@ -695,7 +695,7 @@ namespace QO100CatProxyV507
 
             if (shouldExit)
             {
-                Log(reason + " V5.07 hard-wired behavior: stopping proxy with VarAC.");
+                Log(reason + " V5.08-beta hard-wired behavior: stopping proxy with VarAC.");
 
                 // Fail safe: never leave TX asserted when the controlling CAT client exits.
                 SafetyPttOff();
@@ -1457,7 +1457,7 @@ namespace QO100CatProxyV507
 Add-Type -TypeDefinition $source -Language CSharp -ReferencedAssemblies 'System.dll'
 
 Write-Host ''
-Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP' -ForegroundColor Cyan
+Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta SAT AUTO BAND-MAP' -ForegroundColor Cyan
 Write-Host 'Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR'
 Write-Host ('CAT/Frequency: {0}:{1}   Hamlib/PTT: {2}:{3}' -f $listenHost,$listenPort,$hamHost,$hamPort)
 Write-Host ('Radio: {0}   Baud: {1}' -f $radioPort,$baud)
@@ -1473,10 +1473,10 @@ if ($startupSetFreq) {
     Write-Host ('  D1/TX IF:       {0:F6} MHz' -f ($startupTxHz/1000000.0))
 }
 Write-Host ''
-Write-Host 'V5.07: TX follow independent of VarAC Read frequency; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
+Write-Host 'V5.08-beta: TX follow independent of VarAC Read frequency; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
 Write-Host ''
 
-$proxy = New-Object -TypeName QO100CatProxyV507.Proxy -ArgumentList @(
+$proxy = New-Object -TypeName QO100CatProxyV508.Proxy -ArgumentList @(
     $listenHost,$listenPort,$hamHost,$hamPort,$radioPort,$baud,$civAddr,
     $rxTxDelta,$rxMin,$rxMax,$txMin,$txMax,
     $startupSetFreq,$startupRxHz,$startupTxHz,

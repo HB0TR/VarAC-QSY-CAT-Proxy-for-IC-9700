@@ -4,7 +4,7 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
-## Unreleased
+## V5.08-beta - Unreleased
 
 ### Neu
 - Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. An einem IC-9700 nur im Empfang und ohne VarAC getestet, noch nicht beim Senden.
