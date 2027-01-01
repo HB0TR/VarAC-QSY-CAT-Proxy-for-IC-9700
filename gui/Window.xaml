@@ -161,10 +161,32 @@
           <UniformGrid Columns="2">
             <CheckBox x:Name="OptStartFreq" Tag="OptStartFreq"/><CheckBox x:Name="OptRf" Tag="OptRf"/>
             <CheckBox x:Name="OptFollow" Tag="OptFollow"/><CheckBox x:Name="OptMode" Tag="OptMode"/>
-            <CheckBox x:Name="OptLog" Tag="OptLog"/><CheckBox x:Name="OptAuto" Tag="OptAuto"/>
-            <CheckBox x:Name="OptUpdates" Tag="OptUpdates"/><CheckBox x:Name="OptPre" Tag="OptPre"/>
+            <CheckBox x:Name="OptAuto" Tag="OptAuto"/><CheckBox x:Name="OptUpdates" Tag="OptUpdates"/>
+            <CheckBox x:Name="OptPre" Tag="OptPre"/>
           </UniformGrid>
-          <TextBlock Tag="MoreOptions" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+          <TextBlock Tag="LogFileTitle" Style="{StaticResource H2}"/>
+          <CheckBox x:Name="OptLog" Tag="OptLog"/>
+          <UniformGrid Columns="3" Margin="-6,4,-6,0">
+            <StackPanel Margin="6,0"><TextBlock Tag="LogFileName" Style="{StaticResource Lbl}"/><TextBox x:Name="LogFileBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="LogSize" Style="{StaticResource Lbl}"/><TextBox x:Name="LogSizeBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="LogCount" Style="{StaticResource Lbl}"/><TextBox x:Name="LogCountBox"/></StackPanel>
+          </UniformGrid>
+          <TextBlock Tag="NetTitle" Style="{StaticResource H2}"/>
+          <UniformGrid Columns="4" Margin="-6,0">
+            <StackPanel Margin="6,0"><TextBlock Tag="CatHost" Style="{StaticResource Lbl}"/><TextBox x:Name="CatHostBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="CatPort" Style="{StaticResource Lbl}"/><TextBox x:Name="CatPortBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="PttHost" Style="{StaticResource Lbl}"/><TextBox x:Name="PttHostBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="PttPort" Style="{StaticResource Lbl}"/><TextBox x:Name="PttPortBox"/></StackPanel>
+          </UniformGrid>
+          <TextBlock Tag="NetNote" Style="{StaticResource Dim}" Margin="0,8,0,0"/>
+          <TextBlock Tag="LimitTitle" Style="{StaticResource H2}"/>
+          <UniformGrid Columns="4" Margin="-6,0">
+            <StackPanel Margin="6,0"><TextBlock Tag="RxMin" Style="{StaticResource Lbl}"/><TextBox x:Name="RxMinBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="RxMax" Style="{StaticResource Lbl}"/><TextBox x:Name="RxMaxBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="TxMin" Style="{StaticResource Lbl}"/><TextBox x:Name="TxMinBox"/></StackPanel>
+            <StackPanel Margin="6,0"><TextBlock Tag="TxMax" Style="{StaticResource Lbl}"/><TextBox x:Name="TxMaxBox"/></StackPanel>
+          </UniformGrid>
+          <TextBlock Tag="LimitNote" Style="{StaticResource Dim}" Margin="0,8,0,12"/>
         </StackPanel></ScrollViewer>
       </DockPanel>
 

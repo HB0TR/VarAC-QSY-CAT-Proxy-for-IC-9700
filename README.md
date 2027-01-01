@@ -165,7 +165,7 @@ When VarAC later closes its CAT connection, V5.07 shuts itself down automaticall
 
 - **Operation:** starts and stops the proxy and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. TX is the frequency the proxy set last; if the radio moves TX itself (SAT tracking NOR), the window does not show that.
 - **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. **USB SEND** cannot be checked by the program, so you confirm it once per COM port.
-- **Settings:** the common options of `proxy_config.ini`. Comments and all other options in the file stay as they are.
+- **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. Wrong entries are refused. Comments in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 
 **Minimizing:** the **Minimize** button puts the window into the taskbar. The proxy keeps running.

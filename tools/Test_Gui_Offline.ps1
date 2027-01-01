@@ -34,6 +34,10 @@ try {
     Assert ($plan.Rx -eq 433595000 -and $plan.Tx -eq 144095000 -and $plan.Ok) 'frequency plan'
     $cfg.LISTEN_PORT = '70000'; $cfg.CIV_ADDRESS = 'XY'; $cfg.QO100_DL_RF_HZ = 'abc'
     Assert (((Get-InvalidOptions $cfg) -join ',') -eq 'LISTEN_PORT,QO100_DL_RF_HZ,CIV_ADDRESS') 'invalid options are named'
+    $cfg = Read-ProxyConfig $ini
+    Assert ((Get-InvalidFormOptions $cfg).Count -eq 0) 'the delivered settings pass the checks of the window'
+    $cfg.LOG_FILE = 'proxy_config.ini'; $cfg.LOG_BACKUP_COUNT = '0'; $cfg.HAMLIB_PORT = $cfg.LISTEN_PORT; $cfg.TX_IF_MIN_HZ = $cfg.TX_IF_MAX_HZ
+    Assert (((Get-InvalidFormOptions $cfg) -join ',') -eq 'LOG_BACKUP_COUNT,LOG_FILE,HAMLIB_PORT,TX_IF_MAX_HZ') 'wrong entries in the window are named'
 
     # ---- Ports of the radio
     $devices = @(
@@ -214,6 +218,16 @@ namespace QsyCatSimulation
     $cfg = Read-ProxyConfig $liveIni
     Assert ($cfg.QO100_DL_RF_HZ -eq '10489700000' -and $cfg.TX_FOLLOWS_RX_VFO -eq '1') 'settings are saved'
     Save-Screenshot '3_Einstellungen'
+    $before = [IO.File]::ReadAllText($liveIni); Show-Settings; Save-Settings
+    Assert ([IO.File]::ReadAllText($liveIni) -ceq $before) 'saving without a change leaves the file as it is'
+    $UI.LogSizeBox.Text = '20'; $UI.LogCountBox.Text = '7'; $UI.LogFileBox.Text = 'Test.log'; $UI.CatHostBox.Text = '127.0.0.2'; $UI.TxMaxBox.Text = '145,5'; $UI.RxMinBox.Text = '433,1'; Save-Settings
+    $cfg = Read-ProxyConfig $liveIni
+    Assert ($cfg.LOG_MAX_SIZE_MB -eq '20' -and $cfg.LOG_BACKUP_COUNT -eq '7' -and $cfg.LOG_FILE -eq 'Test.log' -and $cfg.LISTEN_HOST -eq '127.0.0.2' -and $cfg.TX_IF_MAX_HZ -eq '145500000' -and $cfg.RX_IF_MIN_HZ -eq '433100000') 'log, network and allowed range are saved'
+    $UI.PageSettings.Children[1].ScrollToEnd(); Save-Screenshot '3_Einstellungen_unten'; $UI.PageSettings.Children[1].ScrollToHome()
+    $UI.CatPortBox.Text = '99999'; $UI.LogCountBox.Text = '0'; Save-Settings
+    Assert ($UI.Notice.IsVisible -and [IO.File]::ReadAllText($liveIni) -notmatch '99999') 'wrong entries are refused'
+    Save-Screenshot '3_Einstellungen_Fehler'
+    [IO.File]::WriteAllText($liveIni, $before, (New-Object Text.UTF8Encoding $true)); Show-Settings
     $UI.DlBox.Text = '12'; Save-Settings
     Assert ((Get-Check 'Freq').Blocks) 'a frequency outside the window blocks the start'
     Show-Settings; $UI.DlBox.Text = '10489.595'; Save-Settings

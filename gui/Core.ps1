@@ -14,6 +14,7 @@ $script:ConfigDefaults = [ordered]@{
     RX_CONVERTER_LO_HZ='10056000000'; VARAC_CAT_RF_10HZ='0'; TX_FOLLOWS_RX_VFO='0'
     RX_IF_MIN_HZ='433000000'; RX_IF_MAX_HZ='434000000'; TX_IF_MIN_HZ='144000000'; TX_IF_MAX_HZ='146000000'
     IGNORE_VARAC_MODE_COMMANDS='1'; LOG_ENABLED='1'; LOG_FILE='QSY-CAT_Proxy.log'
+    LOG_MAX_SIZE_MB='10'; LOG_BACKUP_COUNT='5'
 }
 
 # ---- Settings file ----------------------------------------------------------
@@ -110,6 +111,22 @@ function Get-InvalidOptions([hashtable]$Config) {
     if ($Config.CIV_ADDRESS -notmatch '^(0x)?[0-9A-Fa-f]{1,2}h?$') { $bad += 'CIV_ADDRESS' }
     if ($Config.RADIO_PORT -notmatch '^COM[0-9]{1,3}$') { $bad += 'RADIO_PORT' }
     if ($bad -notcontains 'RX_CONVERTER_LO_HZ' -and $Config.VARAC_CAT_RF_10HZ -eq '1' -and [long]$Config.RX_CONVERTER_LO_HZ % 10 -ne 0) { $bad += 'RX_CONVERTER_LO_HZ' }
+    return ,$bad
+}
+
+# More checks for values typed into the window. The proxy itself would start with them
+# and use defaults, or stop with a less clear message.
+function Get-InvalidFormOptions([hashtable]$Config) {
+    $bad = @(Get-InvalidOptions $Config | ForEach-Object { $_ }); $n = 0
+    if (-not [int]::TryParse($Config.LOG_MAX_SIZE_MB, [ref]$n) -or $n -lt 0 -or $n -gt 1024) { $bad += 'LOG_MAX_SIZE_MB' }
+    if (-not [int]::TryParse($Config.LOG_BACKUP_COUNT, [ref]$n) -or $n -lt 1 -or $n -gt 99) { $bad += 'LOG_BACKUP_COUNT' }
+    # The ending keeps the log from being written into another file of the program.
+    if ($Config.LOG_FILE -notmatch '^[^\\/:*?"<>|]+\.(log|txt)$') { $bad += 'LOG_FILE' }
+    if ($bad -notcontains 'LISTEN_PORT' -and $bad -notcontains 'HAMLIB_PORT' -and [int]$Config.LISTEN_PORT -eq [int]$Config.HAMLIB_PORT) { $bad += 'HAMLIB_PORT' }
+    foreach ($side in 'RX', 'TX') {
+        $min = "${side}_IF_MIN_HZ"; $max = "${side}_IF_MAX_HZ"
+        if ($bad -notcontains $min -and $bad -notcontains $max -and [long]$Config[$min] -ge [long]$Config[$max]) { $bad += $max }
+    }
     return ,$bad
 }
 

@@ -165,7 +165,7 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.07 von selbst.
 
 - **Betrieb:** startet und stoppt den Proxy und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. Bei TX steht die Frequenz, die der Proxy zuletzt gesetzt hat. Verstellt das Funkgerät TX selbst (SAT-Tracking NOR), zeigt das Fenster das nicht an.
 - **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** kann das Programm nicht prüfen, das bestätigst du einmal pro COM-Port.
-- **Einstellungen:** die üblichen Optionen aus `proxy_config.ini`. Kommentare und alle anderen Optionen in der Datei bleiben stehen.
+- **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Falsche Eingaben werden abgelehnt. Kommentare in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
 **Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.

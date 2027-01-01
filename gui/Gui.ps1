@@ -125,11 +125,15 @@ $script:Texts = @{
     ComPort = 'COM-Port', 'COM port'; Baud = 'Baudrate', 'Baud rate'; Civ = 'CI-V-Adresse (hex)', 'CI-V address (hex)'; FreqTitle = 'Frequenzen in MHz', 'Frequencies in MHz'
     StartDownlink = 'Downlink beim Start', 'Downlink at the start'; Lo = 'LO des RX-Konverters', 'LO of the RX converter'; Delta = 'Abstand RX zu TX', 'RX to TX offset'; Behavior = 'Verhalten', 'Behavior'
     PlanOk = 'Ergibt RX {0} MHz und TX {1} MHz, beides im erlaubten Bereich.', 'Gives RX {0} MHz and TX {1} MHz, both within the allowed range.'; PlanBad = 'Ergibt RX {0} MHz und TX {1} MHz, ausserhalb des erlaubten Bereichs.', 'Gives RX {0} MHz and TX {1} MHz, outside the allowed range.'
-    PlanUnclear = 'Bitte alle drei Felder in MHz ausfüllen, zum Beispiel 10489,595.', 'Please fill in all three fields in MHz, for example 10489.595.'
+    PlanUnclear = 'Bitte alle Frequenzfelder in MHz ausfüllen, zum Beispiel 10489,595.', 'Please fill in all frequency fields in MHz, for example 10489.595.'
     OptStartFreq = 'Startfrequenz am Funkgerät setzen', 'Set the start frequency on the radio'; OptRf = 'VarAC zeigt 10 GHz (RF/10-Hz-Modus)', 'VarAC shows 10 GHz (RF/10-Hz mode)'; OptFollow = 'TX folgt dem VFO-Knopf', 'TX follows the VFO knob'
     OptMode = 'Betriebsart-Befehle von VarAC ignorieren', 'Ignore mode commands from VarAC'; OptLog = 'Logdatei schreiben', 'Write a log file'; OptAuto = 'Proxy nach bestandener Prüfung starten', 'Start the proxy after a passed check'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
-    MoreOptions = 'Netzwerkports, Sicherheitsfenster und Log-Rotation stehen weiterhin in proxy_config.ini.', 'Network ports, safety windows and log rotation remain in proxy_config.ini.'
+    LogFileTitle = 'Logdatei', 'Log file'; LogFileName = 'Dateiname', 'File name'; LogSize = 'Neue Datei ab MB (0 = nie)', 'New file from MB (0 = never)'; LogCount = 'Alte Dateien behalten (1 bis 99)', 'Old files to keep (1 to 99)'
+    NetTitle = 'Verbindung zu VarAC', 'Connection to VarAC'; CatHost = 'Frequenz: Adresse', 'Frequency: address'; CatPort = 'Frequenz: Port', 'Frequency: port'; PttHost = 'Senden: Adresse', 'Transmit: address'; PttPort = 'Senden: Port', 'Transmit: port'
+    NetNote = 'In VarAC müssen dieselben Adressen und Ports stehen. 127.0.0.1 heisst: nur auf diesem PC erreichbar.', 'VarAC must use the same addresses and ports. 127.0.0.1 means: reachable on this PC only.'
+    LimitTitle = 'Erlaubter Bereich am IC-9700 in MHz', 'Allowed range at the IC-9700 in MHz'; RxMin = 'RX von', 'RX from'; RxMax = 'RX bis', 'RX to'; TxMin = 'TX von', 'TX from'; TxMax = 'TX bis', 'TX to'
+    LimitNote = 'Schutz vor falschen Frequenzen: Ausserhalb stellt der Proxy nichts ein und sendet nicht. Nur ändern, wenn deine Konverter einen anderen Bereich brauchen.', 'Protection against wrong frequencies: outside this range the proxy sets nothing and does not transmit. Change it only if your converters need another range.'
     Save = 'Speichern', 'Save'; SaveNote = 'Gespeichert wird in proxy_config.ini. Änderungen gelten ab dem nächsten Start des Proxys.', 'Stored in proxy_config.ini. Changes apply from the next start of the proxy.'; Saved = 'Gespeichert. Gilt ab dem nächsten Start des Proxys.', 'Saved. Applies from the next start of the proxy.'
     LogAll = 'Alles', 'All'; LogStart = 'Start', 'Start'; LogLink = 'Verbindung', 'Connection'; LogQSY = 'QSY', 'QSY'; LogPTT = 'PTT', 'PTT'; LogError = 'Fehler', 'Errors'
     OpenFolder = 'Ordner öffnen', 'Open folder'; Report = 'Paket für Fehlermeldung', 'Package for a bug report'
@@ -528,6 +532,14 @@ function Invoke-CheckAction([string]$Id) {
 # ---- Settings ---------------------------------------------------------------
 
 $script:OptionKeys = @{ OptStartFreq = 'STARTUP_SET_FREQUENCIES'; OptRf = 'VARAC_CAT_RF_10HZ'; OptFollow = 'TX_FOLLOWS_RX_VFO'; OptMode = 'IGNORE_VARAC_MODE_COMMANDS'; OptLog = 'LOG_ENABLED' }
+$script:TextKeys   = @{ BaudBox = 'BAUD'; CivBox = 'CIV_ADDRESS'; CatHostBox = 'LISTEN_HOST'; CatPortBox = 'LISTEN_PORT'; PttHostBox = 'HAMLIB_HOST'; PttPortBox = 'HAMLIB_PORT'
+                        LogFileBox = 'LOG_FILE'; LogSizeBox = 'LOG_MAX_SIZE_MB'; LogCountBox = 'LOG_BACKUP_COUNT' }
+$script:MHzKeys    = @{ DlBox = 'QO100_DL_RF_HZ'; LoBox = 'RX_CONVERTER_LO_HZ'; DeltaBox = 'RX_TX_DELTA_HZ'
+                        RxMinBox = 'RX_IF_MIN_HZ'; RxMaxBox = 'RX_IF_MAX_HZ'; TxMinBox = 'TX_IF_MIN_HZ'; TxMaxBox = 'TX_IF_MAX_HZ' }
+# Label in the window for every option above, for messages about wrong values.
+$script:OptionLabels = @{ BAUD = 'Baud'; CIV_ADDRESS = 'Civ'; RADIO_PORT = 'ComPort'; LISTEN_HOST = 'CatHost'; LISTEN_PORT = 'CatPort'; HAMLIB_HOST = 'PttHost'; HAMLIB_PORT = 'PttPort'
+                          LOG_FILE = 'LogFileName'; LOG_MAX_SIZE_MB = 'LogSize'; LOG_BACKUP_COUNT = 'LogCount'; QO100_DL_RF_HZ = 'StartDownlink'; RX_CONVERTER_LO_HZ = 'Lo'; RX_TX_DELTA_HZ = 'Delta'
+                          RX_IF_MIN_HZ = 'RxMin'; RX_IF_MAX_HZ = 'RxMax'; TX_IF_MIN_HZ = 'TxMin'; TX_IF_MAX_HZ = 'TxMax' }
 $script:PrefKeys   = @{ OptAuto = 'AutoStart'; OptUpdates = 'CheckUpdates'; OptPre = 'Prerelease' }
 
 function Show-Settings {
@@ -542,10 +554,10 @@ function Show-Settings {
         [void]$UI.PortBox.Items.Add($item)
         if ($p.Port -eq $c.RADIO_PORT) { $UI.PortBox.SelectedItem = $item }
     }
-    $UI.BaudBox.Text = $c.BAUD; $UI.CivBox.Text = $c.CIV_ADDRESS
-    foreach ($pair in @('DlBox', 'QO100_DL_RF_HZ'), @('LoBox', 'RX_CONVERTER_LO_HZ'), @('DeltaBox', 'RX_TX_DELTA_HZ')) {
-        $hz = [long]0
-        $UI[$pair[0]].Text = $(if ([long]::TryParse($c[$pair[1]], [ref]$hz)) { ConvertTo-MHzText $hz $script:Prefs.Language -Short } else { $c[$pair[1]] })
+    foreach ($box in $script:TextKeys.Keys) { $UI[$box].Text = $c[$script:TextKeys[$box]] }
+    foreach ($box in $script:MHzKeys.Keys) {
+        $hz = [long]0; $value = $c[$script:MHzKeys[$box]]
+        $UI[$box].Text = $(if ([long]::TryParse($value, [ref]$hz)) { ConvertTo-MHzText $hz $script:Prefs.Language -Short } else { $value })
     }
     # Same reading as in the proxy: these two need exactly 1, the others are on unless 0.
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
@@ -557,16 +569,14 @@ function Show-Settings {
 # Reads the form. Frequencies that are unclear stay $null.
 function Get-FormConfig {
     $form = $script:Config.Clone()
-    $form.QO100_DL_RF_HZ = ConvertFrom-MHzText $UI.DlBox.Text
-    $form.RX_CONVERTER_LO_HZ = ConvertFrom-MHzText $UI.LoBox.Text
-    $form.RX_TX_DELTA_HZ = ConvertFrom-MHzText $UI.DeltaBox.Text
+    foreach ($box in $script:MHzKeys.Keys) { $form[$script:MHzKeys[$box]] = ConvertFrom-MHzText $UI[$box].Text }
     return $form
 }
 function Update-Plan {
     if (-not $script:Config) { return }
     $form = Get-FormConfig
-    $clear = $null -ne $form.QO100_DL_RF_HZ -and $null -ne $form.RX_CONVERTER_LO_HZ -and $null -ne $form.RX_TX_DELTA_HZ
-    if (-not $clear) { $UI.PlanText.Text = T PlanUnclear; $UI.PlanText.Foreground = $Red; return }
+    $unclear = @($script:MHzKeys.Values | Where-Object { $null -eq $form[$_] })
+    if ($unclear.Count -gt 0) { $UI.PlanText.Text = T PlanUnclear; $UI.PlanText.Foreground = $Red; return }
     $plan = Get-FrequencyPlan $form
     $UI.PlanText.Text = T $(if ($plan.Ok) { 'PlanOk' } else { 'PlanBad' }) (ConvertTo-MHzText $plan.Rx $script:Prefs.Language) (ConvertTo-MHzText $plan.Tx $script:Prefs.Language)
     $UI.PlanText.Foreground = $(if ($plan.Ok) { $Green } else { $Red })
@@ -574,11 +584,12 @@ function Update-Plan {
 
 function Save-Settings {
     $form = Get-FormConfig
-    foreach ($key in 'QO100_DL_RF_HZ', 'RX_CONVERTER_LO_HZ', 'RX_TX_DELTA_HZ') { if ($null -eq $form[$key]) { Show-Notice (T PlanUnclear); return } else { $form[$key] = [string]$form[$key] } }
-    $form.RADIO_PORT = $UI.PortBox.SelectedItem.Tag.Port; $form.BAUD = $UI.BaudBox.Text.Trim(); $form.CIV_ADDRESS = $UI.CivBox.Text.Trim().ToUpperInvariant()
+    foreach ($key in @($script:MHzKeys.Values)) { if ($null -eq $form[$key]) { Show-Notice (T PlanUnclear); return } else { $form[$key] = [string]$form[$key] } }
+    $form.RADIO_PORT = $UI.PortBox.SelectedItem.Tag.Port; foreach ($box in $script:TextKeys.Keys) { $form[$script:TextKeys[$box]] = $UI[$box].Text.Trim() }; $form.CIV_ADDRESS = $form.CIV_ADDRESS.ToUpperInvariant()
     foreach ($key in $script:OptionKeys.Keys) { $form[$script:OptionKeys[$key]] = $(if ($UI[$key].IsChecked) { '1' } else { '0' }) }
-    $bad = Get-InvalidOptions $form
-    if ($bad.Count -gt 0) { Show-Notice (T CfgBad ($bad -join ', ')); return }
+    # An unusual log option that was already in the file must not keep the others from being saved.
+    $bad = @(Get-InvalidFormOptions $form | ForEach-Object { $_ } | Where-Object { $_ -notlike 'LOG_*' -or $form[$_] -ne $script:Config[$_] })
+    if ($bad.Count -gt 0) { Show-Notice (T CfgBad (($bad | ForEach-Object { '«' + (T $script:OptionLabels[$_]) + '»' }) -join ', ')); return }
     $changes = @{}
     foreach ($key in $form.Keys) { if ($form[$key] -ne $script:Config[$key]) { $changes[$key] = $form[$key] } }
     if ($changes.Count -gt 0) { Save-ProxyConfig $script:ConfigPath $changes }
@@ -629,7 +640,7 @@ $UI.CheckStart.Add_Click({ Invoke-Safely { Start-Proxy } })
 $UI.CheckAgain.Add_Click({ Invoke-Safely { if ($script:UpdateState -in 'NoNet', 'Ok') { Find-Update }; Invoke-Checks } })
 $UI.UpdateButton.Add_Click({ Invoke-Safely { Start-Update } })
 $UI.CheckList.AddHandler([Windows.Controls.Button]::ClickEvent, [Windows.RoutedEventHandler]{ param($s, $e) $id = $e.OriginalSource.Tag; Invoke-Safely { Invoke-CheckAction $id } })
-foreach ($box in 'DlBox', 'LoBox', 'DeltaBox') { $UI[$box].Add_TextChanged({ Invoke-Safely { Update-Plan } }) }
+foreach ($box in @($script:MHzKeys.Keys)) { $UI[$box].Add_TextChanged({ Invoke-Safely { Update-Plan } }) }
 $UI.SaveButton.Add_Click({ Invoke-Safely { Save-Settings } })
 foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
     $UI["Log$name"].Add_Click({ param($s, $e) $script:LogFilter.Category = $s.Name.Substring(3); $script:LogView.Refresh() })
