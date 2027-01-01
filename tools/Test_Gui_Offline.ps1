@@ -244,6 +244,15 @@ namespace QsyCatSimulation
     Show-Settings; $UI.DlBox.Text = "10'489,700"; $UI.OptFollow.IsChecked = $true; Save-Settings
     $cfg = Read-ProxyConfig $liveIni
     Assert ($cfg.QO100_DL_RF_HZ -eq '10489700000' -and $cfg.TX_FOLLOWS_RX_VFO -eq '1') 'settings are saved'
+    $UI.OptVarAc.IsChecked = $true; $UI.VarAcBox.Text = Join-Path $temp 'missing.exe'; Save-Settings
+    Assert ($UI.NoticeText.Text -eq (T VarAcBad) -and -not $script:Prefs.StartVarAc) 'starting VarAC needs an existing program'
+    # A small program stands in for VarAC. It counts its starts and keeps running.
+    $fakeFolder = Join-Path $temp 'Fake VarAC'; $fake = Join-Path $fakeFolder 'QsyCat Fake VarAC.exe'; $starts = Join-Path $fakeFolder 'starts.txt'
+    New-Item -ItemType Directory -Path $fakeFolder | Out-Null
+    Add-Type -OutputAssembly $fake -OutputType WindowsApplication -TypeDefinition 'public static class FakeVarAc { public static void Main() { System.IO.File.AppendAllText("starts.txt", "x"); System.Threading.Thread.Sleep(120000); } }'
+    $link = Join-Path $temp 'VarAC link.lnk'; $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link); $shortcut.TargetPath = $fake; $shortcut.WorkingDirectory = $fakeFolder; $shortcut.Save()
+    $UI.VarAcBox.Text = "`"$link`""; Save-Settings
+    Assert ($script:Prefs.StartVarAc -and $script:Prefs.VarAcFile -eq $link -and -not (Test-VarAcRunning $link)) 'program for starting VarAC is saved'
     Save-Screenshot '3_Einstellungen'
     $before = [IO.File]::ReadAllText($liveIni); Show-Settings; Save-Settings
     Assert ([IO.File]::ReadAllText($liveIni) -ceq $before) 'saving without a change leaves the file as it is'
@@ -264,8 +273,10 @@ namespace QsyCatSimulation
     Wait-Ui { $script:State -eq 'Stopped' } 'proxy ends when USB SEND is set to its port'
     Assert ($script:ProxyHost.ExitCode -ne 0 -and $UI.NoticeText.Text -eq (T EvUsbSend)) 'the window says what to change'
     Save-Screenshot '4_Betrieb_USB_SEND'
+    Assert (-not (Test-Path -LiteralPath $starts)) 'VarAC is not started if the proxy does not start'
     $env:QSYCAT_TEST_USB_SEND = 'FA'; Start-Proxy
     Wait-Ui { $script:State -eq 'Running' } 'without an answer about USB SEND the proxy works with DTR and RTS LOW'
+    Wait-Ui { (Test-Path -LiteralPath $starts) -and (Test-VarAcRunning $link) } 'VarAC is started through the shortcut when the radio is ready'
     [IO.File]::WriteAllText($env:QSYCAT_TEST_KNOB, '')
     Wait-Ui { $UI.RxText.Text -eq '433,597000 MHz' -and $UI.TxText.Text -eq (T TxUnknown) } 'RX follows the knob, an old TX value is not shown if TX cannot be read'
     Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops'
@@ -309,6 +320,8 @@ namespace QsyCatSimulation
     # VarAC ends the connection: the proxy still stops by itself.
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts again'
     Assert (-not (Test-AskBeforeClosing)) 'closing does not ask without VarAC'
+    Assert ([IO.File]::ReadAllText($starts) -eq 'x') 'VarAC is not started again while it is running'
+    Get-Process -Name 'QsyCat Fake VarAC' | Stop-Process -Force; $script:Prefs.VarAcFile = $fake
     $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
     $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
 
@@ -333,6 +346,7 @@ namespace QsyCatSimulation
     # Closing without VarAC: no question, the proxy ends first and then the window.
     $script:Update = $null; $script:UpdateState = 'Off'; $script:closed = $false; $script:Window.Add_Closed({ $script:closed = $true })
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts for the last test'
+    Wait-Ui { [IO.File]::ReadAllText($starts) -eq 'xx' } 'VarAC.exe is started directly in its own folder'
     $script:Window.Close()
     Wait-Ui { $script:closed } 'closing stops the proxy and then closes the window'
     Assert (-not $script:ProxyHost.Running -and $script:ProxyHost.ExitCode -eq 0) 'the proxy has ended without an error'
@@ -344,5 +358,6 @@ finally {
     foreach ($c in $script:clients) { $c.Close() }
     foreach ($p in $children) { if (-not $p.HasExited) { $p.Kill() } }
     if ($script:ProxyHost -and $script:ProxyHost.Running) { $script:ProxyHost.Kill() }
+    Get-Process -Name 'QsyCat Fake VarAC' -ErrorAction SilentlyContinue | Stop-Process -Force
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

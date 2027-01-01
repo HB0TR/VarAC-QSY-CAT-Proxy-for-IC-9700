@@ -176,17 +176,32 @@ function Send-ProxyStop {
     finally { if ($handle) { $handle.Close() } }
 }
 
-function Find-VarAcCatFile([string]$Saved) {
+function Get-VarAcFolders([string]$Saved) {
     $folders = @()
     if ($Saved) { $folders += Split-Path -Parent $Saved }
     foreach ($p in @(Get-Process -Name 'VarAC' -ErrorAction SilentlyContinue)) { if ($p.Path) { $folders += Split-Path -Parent $p.Path } }
     $folders += 'C:\VarAC'
     foreach ($base in $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) { if ($base) { $folders += Join-Path $base 'VarAC' } }
-    foreach ($folder in $folders) {
-        $file = Join-Path $folder 'VarAC_cat_commands.ini'
+    return $folders
+}
+function Find-VarAcFile([string]$Saved, [string]$Name) {
+    foreach ($folder in @(Get-VarAcFolders $Saved)) {
+        $file = Join-Path $folder $Name
         if (Test-Path -LiteralPath $file) { return $file }
     }
     return ''
+}
+function Find-VarAcCatFile([string]$Saved) { return Find-VarAcFile $Saved 'VarAC_cat_commands.ini' }
+
+# A shortcut is allowed too, because it can carry the options of a second VarAC.
+function Test-VarAcProgram([string]$Path) {
+    return $Path -match '\.(exe|lnk)$' -and (Test-Path -LiteralPath $Path -PathType Leaf)
+}
+function Test-VarAcRunning([string]$Path) {
+    $names = @('VarAC'); $target = $Path
+    if ($Path -like '*.lnk') { $target = (New-Object -ComObject WScript.Shell).CreateShortcut($Path).TargetPath }
+    if ($target) { $names += [IO.Path]::GetFileNameWithoutExtension($target) }
+    return @(Get-Process -Name $names -ErrorAction SilentlyContinue).Count -gt 0
 }
 
 function Test-CatSection([string]$Path) {

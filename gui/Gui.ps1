@@ -92,6 +92,7 @@ $script:Texts = @{
     EvWindow = 'Frequenz ausserhalb des erlaubten Bereichs, nichts gesendet oder verstellt', 'Frequency outside the allowed range, nothing sent or changed'
     EvPttOff = 'Das Funkgerät hat PTT OFF nicht bestätigt. Prüfe, ob es noch sendet.', 'The radio did not confirm PTT OFF. Check whether it is still transmitting.'
     EvVarAcGone = 'VarAC hat die Verbindung beendet, der Proxy stoppt mit', 'VarAC closed the connection, the proxy stops too'
+    EvVarAcStart = 'VarAC wird gestartet', 'Starting VarAC'; VarAcFailed = 'VarAC liess sich nicht starten. Starte es selbst oder wähle es in den Einstellungen neu aus. {0}', 'VarAC could not be started. Start it yourself or choose it again in the settings. {0}'
     EvStopped = 'Proxy gestoppt', 'Proxy stopped'; EvFailed = 'Der Proxy hat mit einem Fehler geendet. Einzelheiten stehen im Log.', 'The proxy ended with an error. See the log for details.'
     CheckIntro = 'Läuft bei jedem Programmstart. Das Funkgerät wird dabei weder verstellt noch angesprochen.', 'Runs at every program start. It neither changes nor contacts the radio.'
     CheckAgain = 'Erneut prüfen', 'Check again'; AllGood = 'Alles bereit.', 'Everything is ready.'; ToDo = 'Vor dem Start noch offen: {0}', 'Still open before the start: {0}'
@@ -129,6 +130,9 @@ $script:Texts = @{
     PlanUnclear = 'Bitte alle Frequenzfelder in MHz ausfüllen, zum Beispiel 10489,595.', 'Please fill in all frequency fields in MHz, for example 10489.595.'
     OptStartFreq = 'Startfrequenz am Funkgerät setzen', 'Set the start frequency on the radio'; OptRf = 'VarAC zeigt 10 GHz (RF/10-Hz-Modus)', 'VarAC shows 10 GHz (RF/10-Hz mode)'; OptFollow = 'TX folgt dem VFO-Knopf', 'TX follows the VFO knob'
     OptMode = 'Betriebsart-Befehle von VarAC ignorieren', 'Ignore mode commands from VarAC'; OptLog = 'Logdatei schreiben', 'Write a log file'; OptAuto = 'Proxy nach bestandener Prüfung starten', 'Start the proxy after a passed check'
+    OptVarAc = 'VarAC automatisch starten', 'Start VarAC automatically'; VarAcFile = 'VarAC-Programm oder Verknüpfung', 'VarAC program or shortcut'; VarAcPick = 'Auswählen', 'Choose'
+    VarAcNote = 'VarAC startet, sobald der Proxy läuft und das Funkgerät bereit ist. Läuft VarAC schon, wird es nicht noch einmal gestartet.', 'VarAC starts as soon as the proxy is running and the radio is ready. If VarAC is already running, it is not started again.'
+    VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
     LogFileTitle = 'Logdatei', 'Log file'; LogFileName = 'Dateiname', 'File name'; LogSize = 'Neue Datei ab MB (0 = nie)', 'New file from MB (0 = never)'; LogCount = 'Alte Dateien behalten (1 bis 99)', 'Old files to keep (1 to 99)'
     NetTitle = 'Verbindung zu VarAC', 'Connection to VarAC'; CatHost = 'Frequenz: Adresse', 'Frequency: address'; CatPort = 'Frequenz: Port', 'Frequency: port'; PttHost = 'Senden: Adresse', 'Transmit: address'; PttPort = 'Senden: Port', 'Transmit: port'
@@ -158,7 +162,7 @@ $script:PrefsPath  = Join-Path $Root 'gui_settings.json'
 $script:ProxyScript = Join-Path $Root 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'
 $script:Prefs = @{
     Language = $(if ([Globalization.CultureInfo]::CurrentUICulture.TwoLetterISOLanguageName -eq 'de') { 'de' } else { 'en' })
-    CheckUpdates = $true; Prerelease = $true; AutoStart = $false; CatFile = ''
+    CheckUpdates = $true; Prerelease = $true; AutoStart = $false; CatFile = ''; StartVarAc = $false; VarAcFile = ''
 }
 if (Test-Path -LiteralPath $script:PrefsPath) {
     try {
@@ -300,11 +304,25 @@ function Add-ProxyLine([string]$Line) {
     while ($script:LogRows.Count -gt 3000) { $script:LogRows.RemoveAt(0) }
     if ($time -eq '') { return }
     $key = Get-EventKey $text
-    if ($key -eq 'EvReady' -and $script:State -eq 'Starting') { $script:State = 'Running' }
+    $ready = $key -eq 'EvReady' -and $script:State -eq 'Starting'
+    if ($ready) { $script:State = 'Running' }
     if ($key) { Add-Event $key $time.Substring(0, 8) }
+    if ($ready) { Start-VarAc }
 }
 
 # ---- Start and stop ---------------------------------------------------------
+
+# Only after the proxy has set up the radio and waits for VarAC.
+function Start-VarAc {
+    $file = $script:Prefs.VarAcFile
+    if (-not $script:Prefs.StartVarAc -or $script:CloseWhenStopped) { return }
+    try {
+        if (-not (Test-VarAcProgram $file)) { throw $file }
+        if (Test-VarAcRunning $file) { return }
+        Start-Process -FilePath $file -WorkingDirectory (Split-Path -Parent $file)
+        Add-Event 'EvVarAcStart'
+    } catch { Show-Notice (T VarAcFailed $_.Exception.Message) }
+}
 
 function Start-Proxy {
     if ($script:State -ne 'Stopped' -or $script:UpdateState -eq 'Loading') { return }
@@ -546,7 +564,7 @@ $script:MHzKeys    = @{ DlBox = 'QO100_DL_RF_HZ'; LoBox = 'RX_CONVERTER_LO_HZ'; 
 $script:OptionLabels = @{ BAUD = 'Baud'; CIV_ADDRESS = 'Civ'; RADIO_PORT = 'ComPort'; LISTEN_HOST = 'CatHost'; LISTEN_PORT = 'CatPort'; HAMLIB_HOST = 'PttHost'; HAMLIB_PORT = 'PttPort'
                           LOG_FILE = 'LogFileName'; LOG_MAX_SIZE_MB = 'LogSize'; LOG_BACKUP_COUNT = 'LogCount'; QO100_DL_RF_HZ = 'StartDownlink'; RX_CONVERTER_LO_HZ = 'Lo'; RX_TX_DELTA_HZ = 'Delta'
                           RX_IF_MIN_HZ = 'RxMin'; RX_IF_MAX_HZ = 'RxMax'; TX_IF_MIN_HZ = 'TxMin'; TX_IF_MAX_HZ = 'TxMax' }
-$script:PrefKeys   = @{ OptAuto = 'AutoStart'; OptUpdates = 'CheckUpdates'; OptPre = 'Prerelease' }
+$script:PrefKeys   = @{ OptAuto = 'AutoStart'; OptUpdates = 'CheckUpdates'; OptPre = 'Prerelease'; OptVarAc = 'StartVarAc' }
 
 function Show-Settings {
     $script:Config = Read-ProxyConfig $script:ConfigPath
@@ -568,6 +586,7 @@ function Show-Settings {
     # Same reading as in the proxy: these two need exactly 1, the others are on unless 0.
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
+    $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile $script:Prefs.CatFile 'VarAC.exe' })
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
 }
@@ -597,12 +616,14 @@ function Save-Settings {
     # An unusual log option that was already in the file must not keep the others from being saved.
     $bad = @(Get-InvalidFormOptions $form | ForEach-Object { $_ } | Where-Object { $_ -notlike 'LOG_*' -or $form[$_] -ne $script:Config[$_] })
     if ($bad.Count -gt 0) { Show-Notice (T CfgBad (($bad | ForEach-Object { '«' + (T $script:OptionLabels[$_]) + '»' }) -join ', ')); return }
+    $varAc = $UI.VarAcBox.Text.Trim().Trim('"')
+    if ($UI.OptVarAc.IsChecked -and -not (Test-VarAcProgram $varAc)) { Show-Notice (T VarAcBad); return }
     $changes = @{}
     foreach ($key in $form.Keys) { if ($form[$key] -ne $script:Config[$key]) { $changes[$key] = $form[$key] } }
     if ($changes.Count -gt 0) { Save-ProxyConfig $script:ConfigPath $changes }
     $updatesBefore = "$($script:Prefs.CheckUpdates) $($script:Prefs.Prerelease)"
     foreach ($key in $script:PrefKeys.Keys) { $script:Prefs[$script:PrefKeys[$key]] = [bool]$UI[$key].IsChecked }
-    Save-Prefs
+    $script:Prefs.VarAcFile = $varAc; Save-Prefs
     if ($script:UpdateState -ne 'Loading' -and $updatesBefore -ne "$($script:Prefs.CheckUpdates) $($script:Prefs.Prerelease)") { Find-Update }
     $UI.Notice.Visibility = 'Collapsed'
     Invoke-Checks
@@ -648,6 +669,12 @@ $UI.CheckAgain.Add_Click({ Invoke-Safely { if ($script:UpdateState -in 'NoNet', 
 $UI.UpdateButton.Add_Click({ Invoke-Safely { Start-Update } })
 $UI.CheckList.AddHandler([Windows.Controls.Button]::ClickEvent, [Windows.RoutedEventHandler]{ param($s, $e) $id = $e.OriginalSource.Tag; Invoke-Safely { Invoke-CheckAction $id } })
 foreach ($box in @($script:MHzKeys.Keys)) { $UI[$box].Add_TextChanged({ Invoke-Safely { Update-Plan } }) }
+$UI.VarAcPick.Add_Click({ Invoke-Safely {
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC|*.exe;*.lnk'; DereferenceLinks = $false }
+    $folder = @(Get-VarAcFolders $script:Prefs.CatFile | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    if ($folder.Count -gt 0) { $dialog.InitialDirectory = $folder[0] }
+    if ($dialog.ShowDialog($script:Window)) { $UI.VarAcBox.Text = $dialog.FileName; $UI.OptVarAc.IsChecked = $true }
+} })
 $UI.SaveButton.Add_Click({ Invoke-Safely { Save-Settings } })
 foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
     $UI["Log$name"].Add_Click({ param($s, $e) $script:LogFilter.Category = $s.Name.Substring(3); $script:LogView.Refresh() })
