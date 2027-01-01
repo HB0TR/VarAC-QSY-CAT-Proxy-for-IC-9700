@@ -105,6 +105,13 @@ try {
     [IO.File]::WriteAllText($sums, (Get-FileHash -LiteralPath (Join-Path $download 'update.zip') -Algorithm SHA256).Hash.ToLowerInvariant() + '  u.zip')
     Assert-Throws { Expand-Update $download ([pscustomobject]@{ Version = (ConvertTo-ProxyVersion '9.11'); ZipName = 'u.zip' }) } 'another version is refused'
     $expanded = Expand-Update $download $update
+    if ($env:OS -eq 'Windows_NT') {
+    Assert (Test-UpdateStarts $expanded.Stage) 'the new version starts in a trial run'
+    $stageGui = Join-Path $expanded.Stage 'gui\Gui.ps1'; $good = [IO.File]::ReadAllText($stageGui)
+    [IO.File]::WriteAllText($stageGui, $good.Replace('if ($NoShow) { return }', 'throw "does not start"'), (New-Object Text.UTF8Encoding $true))
+    Assert (-not (Test-UpdateStarts $expanded.Stage)) 'a version that does not start is found before anything is replaced'
+    [IO.File]::WriteAllText($stageGui, $good, (New-Object Text.UTF8Encoding $true))
+    }
     $broken = [pscustomobject]@{ Stage = $expanded.Stage; Names = @($expanded.Names) + 'missing.txt' }
     Assert-Throws { Install-Update $root $broken $installed } 'a failing installation is reported'
     Assert ((Get-InstalledVersion $root) -eq $installed -and -not (Test-Path -LiteralPath (Join-Path $root 'new.txt'))) 'a failing installation is undone'
@@ -126,6 +133,30 @@ try {
     Assert ((Get-ProblemKeys $ifMode) -eq 'VaLauncher') 'an old proxy in the launcher of VarAC is found, the active profile fits'
     [IO.File]::WriteAllText((Join-Path $varAc 'VarAC_applications_launcher.conf'), "C:\Log\Logger.exe||5|0|1|1|1`r`n${launcherLine}0`r`n")
     Assert ((Get-ProblemKeys $ifMode) -eq '') 'a disabled launcher entry is fine'
+
+    # The entry for VarAC, written to copies only.
+    $conf = Join-Path $varAc 'VarAC_applications_launcher.conf'; $own = 'C:\HAM\New proxy\Start_Proxy_GUI_from_VarAC.bat'; $ownLine = New-LauncherLine $own
+    $latin = [Text.Encoding]::GetEncoding(28591); $sat = Join-Path $varAc 'Sat.ini'; $umlaut = [string][char]0xE4
+    [IO.File]::WriteAllText($conf, "C:\L${umlaut}rm\Logger.exe|-a|5|0|1|1|1`n${launcherLine}1`nC:\Other\App.exe||9|1|0|0|0", $latin)
+    [IO.File]::WriteAllText($sat, $profileText.Replace('Enabled=ON', 'Enabled=OFF') + "Name=L${umlaut}rm`r`n", $latin)
+    $confBefore = [IO.File]::ReadAllText($conf, $latin)
+    $plan = Get-LauncherPlan $varAc $own
+    Assert ($plan.Problem -eq '' -and $plan.Files.Count -eq 2 -and ($plan.Replaced -join '') -eq $launcherLine.Split('|')[0] -and [IO.File]::ReadAllText($conf, $latin) -ceq $confBefore) 'the plan names the old proxy and writes nothing'
+    $backups = @(Save-LauncherPlan $plan)
+    Assert ([IO.File]::ReadAllText($conf, $latin) -ceq "C:\L${umlaut}rm\Logger.exe|-a|5|0|1|1|1`n$ownLine`nC:\Other\App.exe||9|1|0|0|0") 'only the row of the old proxy is replaced'
+    Assert ([IO.File]::ReadAllText($sat, $latin) -ceq ($profileText + "Name=L${umlaut}rm`r`n")) 'only the switch changes in the active profile'
+    Assert ($backups.Count -eq 2 -and [IO.File]::ReadAllText($backups[0], $latin) -ceq $confBefore) 'both files have a backup'
+    Assert ((Get-LauncherPlan $varAc $own).Files.Count -eq 0) 'a second time there is nothing to do'
+    [IO.File]::WriteAllText($conf, "$own||12|0|1|1|1`r`n"); Assert ((Get-LauncherPlan $varAc $own).Files.Count -eq 0) 'an own entry with another wait time is kept'
+    [IO.File]::WriteAllText($conf, "$own||5|0|1|1|0`r`n${launcherLine}1`r`n"); Assert ((Get-LauncherPlan $varAc $own).Files[0].After -ceq "$ownLine`r`n") 'several proxies become one'
+    [IO.File]::WriteAllText($conf, "C:\A.exe||5|0|1|1|1"); Assert ((Get-LauncherPlan $varAc $own).Files[0].After -ceq "C:\A.exe||5|0|1|1|1`r`n$ownLine`r`n") 'a new entry goes below the others'
+    $plan = Get-LauncherPlan $varAc $own; [IO.File]::WriteAllText($conf, 'changed'); Assert-Throws { Save-LauncherPlan $plan } 'a file that has changed in the meantime is not overwritten'
+    [IO.File]::WriteAllText($conf, "C:\A.exe||5|0|1|1|1`r`n" * 10); Assert ((Get-LauncherPlan $varAc $own).Problem -eq 'LpFull') 'a full list is reported'
+    Assert ((Get-LauncherPlan $varAc "C:\L${umlaut}rm\Start_Proxy_GUI_from_VarAC.bat").Problem -eq 'LpEncoding') 'a path with special characters is left to the user'
+    [IO.File]::Delete($conf); [void](Save-LauncherPlan (Get-LauncherPlan $varAc $own)); Assert ([IO.File]::ReadAllText($conf) -ceq "$ownLine`r`n") 'a missing list is created'
+    Assert ((Read-VarAcSettings $varAc $own).ProxyEntry -eq '') 'the own entry is no old proxy'
+    [IO.File]::WriteAllText($sat, $profileText.Replace('ApplicationsLauncherEnabled', 'Something')); [IO.File]::Delete($conf); Assert ((Get-LauncherPlan $varAc $own).Problem -eq 'LpSwitch') 'a profile without the switch is left alone'
+
     $rfMode = $ifMode.Clone(); $rfMode.VARAC_CAT_RF_10HZ = '1'; $rfMode.LISTEN_PORT = '9702'; $rfMode.HAMLIB_HOST = '192.168.1.5'
     Assert ((Get-ProblemKeys $rfMode) -eq 'VaCatAddress VaPttAddress VaRigRf VaOffset') 'wrong addresses, rig and offset are found'
     [IO.File]::WriteAllText((Join-Path $varAc 'Sat.ini'), $profileText.Replace('Type=CAT', 'Type=OMNIRIG').Replace('HAMLIB-RIGCTLD', 'RTS').Replace('Icom IC-9700', $script:CatSection))
@@ -277,6 +308,16 @@ namespace QsyCatSimulation
     Assert ((Get-Check 'VarAc').Result -eq 'Hint' -and (Get-Check 'VarAc').Text.Contains('Start_VarAC_QSY-CAT_Proxy.bat') -and -not (Get-Check 'VarAc').Blocks) 'the start check warns that VarAC starts an old proxy'
     Show-Page 'Check'; Save-Screenshot '2_Startpruefung_VarAC'; Show-Page 'Settings'
     Show-VarAcProblems; Assert ($UI.Notice.IsVisible) 'the warning is also shown when the proxy or VarAC is started'; $UI.Notice.Visibility = 'Collapsed'
+    # The button in the settings replaces the old proxy, but only after "Yes, enter it".
+    $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; $entryBefore = [IO.File]::ReadAllText($entry)
+    function Push($Button) { $Button.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent))) }
+    Push $UI.CallEnter; Step-Ui 300; Save-Screenshot '3_Einstellungen_eintragen'
+    Assert ($UI.CallPanel.IsVisible -and $UI.CallText.Text.Contains('Start_VarAC_QSY-CAT_Proxy.bat') -and $UI.CallLine.Text.StartsWith($script:CallFile) -and [IO.File]::ReadAllText($entry) -ceq $entryBefore) 'the change in VarAC is shown before anything is written'
+    Push $UI.CallNo; Assert (-not $UI.CallPanel.IsVisible -and [IO.File]::ReadAllText($entry) -ceq $entryBefore) 'cancel writes nothing'
+    Push $UI.CallEnter; Push $UI.CallYes
+    Assert ([IO.File]::ReadAllText($entry) -ceq "$(New-LauncherLine $script:CallFile)`r`n" -and (Get-Check 'VarAc').Result -eq 'Ok' -and @(Get-ChildItem -LiteralPath $fakeFolder -Filter '*.bak').Count -eq 1) 'after the click the entry is in VarAC, with a backup'
+    Push $UI.CallEnter; Assert (-not $UI.CallPanel.IsVisible -and $UI.NoticeText.Text -eq (T LpThere)) 'an entry that exists is not written again'
+    $UI.Notice.Visibility = 'Collapsed'
     [IO.File]::WriteAllText((Join-Path $fakeFolder 'VarAC_applications_launcher.conf'), "${launcherLine}0`r`n"); Invoke-Checks
     Assert ((Get-Check 'VarAc').Result -eq 'Ok') 'the warning goes away once the entry is disabled'
     Save-Screenshot '3_Einstellungen'
@@ -362,7 +403,7 @@ namespace QsyCatSimulation
     $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; [IO.File]::WriteAllText($entry, "$($script:CallFile)||15|0|0|0|1`r`n"); Invoke-Checks
     Assert ((Get-Check 'VarAc').Result -eq 'Ok' -and (Get-Check 'Order').Text -eq (T OrderCalled)) 'the own entry in the launcher is fine'
     [IO.File]::WriteAllText($entry, "C:\Old\Start_Proxy_GUI.bat||5|0|1|1|1`r`n"); Invoke-Checks
-    Assert ((Get-Check 'VarAc').Text.Contains($script:CallFile)) 'for another proxy the warning names the right file'
+    Assert ((Get-Check 'VarAc').Text.Contains('C:\Old\Start_Proxy_GUI.bat')) 'another proxy is still reported'
     [IO.File]::Delete($entry)
 
     # VarAC ends the connection: the proxy still stops by itself.
@@ -379,6 +420,9 @@ namespace QsyCatSimulation
     Wait-Ui { $script:CalledByVarAc } 'VarAC calls the program through its applications launcher'
     Wait-Ui { @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like '*-FromVarAC*' }).Count -eq 0 } 'the second start ends by itself'
     Step-Ui 1500; Assert (-not $UI.VarAcButton.IsVisible -and $script:State -eq 'Running' -and -not $script:StartWanted -and [IO.File]::ReadAllText($starts) -eq 'xx') 'full circle: one window, one proxy, one VarAC'
+    [IO.File]::WriteAllText($entry, "${launcherLine}1`r`n"); Show-LauncherPlan; Push $UI.CallYes
+    Assert ([IO.File]::ReadAllText($entry) -ceq "${launcherLine}1`r`n" -and $UI.NoticeText.Text -eq (T LpRunning)) 'nothing is written while VarAC is running'
+    [IO.File]::Delete($entry); $UI.CallPanel.Visibility = 'Collapsed'; $UI.Notice.Visibility = 'Collapsed'
     $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
     $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
 
@@ -407,10 +451,58 @@ namespace QsyCatSimulation
     Wait-Ui { $script:closed } 'closing stops the proxy and then closes the window'
     Assert (-not $script:ProxyHost.Running -and $script:ProxyHost.ExitCode -eq 0) 'the proxy has ended without an error'
     $script:Timer.Stop()
+
+    # The whole update in a real window: find, download, compare, try, save, replace, restart. A small web server stands in for GitHub.
+    $old = Join-Path $temp 'update (test)'; New-Item -ItemType Directory -Path $old | Out-Null
+    foreach ($name in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'Start_Proxy_GUI.bat', 'Start_Proxy_GUI_from_VarAC.bat', 'proxy_config.ini', 'CITATION.cff', 'gui') { Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $old -Recurse }
+    $ownIni = [IO.File]::ReadAllText((Join-Path $old 'proxy_config.ini')).Replace('RADIO_PORT=', "# mine`r`nRADIO_PORT="); [IO.File]::WriteAllText((Join-Path $old 'proxy_config.ini'), $ownIni)
+    $ownPrefs = @{ Language = 'en'; CheckUpdates = $false; VarAcFile = $fake } | ConvertTo-Json; [IO.File]::WriteAllText((Join-Path $old 'gui_settings.json'), $ownPrefs)
+    $port = 19799; $web = "http://localhost:$port"; $zipName = 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR_V9.10.zip'
+    $assets = @(@{ name = $zipName; browser_download_url = "$web/update.zip" }, @{ name = 'SHA256SUMS.txt'; browser_download_url = "$web/SHA256SUMS.txt" })
+    [IO.File]::WriteAllText((Join-Path $download 'releases'), (ConvertTo-Json -Depth 5 @(@{ tag_name = 'v9.10'; draft = $false; prerelease = $true; html_url = $web; assets = $assets }, @{ tag_name = 'v1.00'; draft = $false; prerelease = $false; html_url = $web; assets = @() })))
+    $hash = (Get-FileHash -LiteralPath (Join-Path $download 'update.zip') -Algorithm SHA256).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText((Join-Path $download 'SHA256SUMS.txt'), ('0' * 64) + "  $zipName")
+    $listener = New-Object Net.HttpListener; $listener.Prefixes.Add("$web/"); $listener.Start()
+    $server = [PowerShell]::Create().AddScript({
+        param($Listener, $Folder)
+        while ($Listener.IsListening) {
+            $context = $Listener.GetContext(); $bytes = [IO.File]::ReadAllBytes((Join-Path $Folder $context.Request.Url.AbsolutePath.Trim('/')))
+            $context.Response.ContentType = $(if ($context.Request.Url.AbsolutePath -eq '/releases') { 'application/json; charset=utf-8' } else { 'application/octet-stream' })
+            $context.Response.OutputStream.Write($bytes, 0, $bytes.Length); $context.Response.Close()
+        }
+    }).AddArgument($listener).AddArgument($download)
+    [void]$server.BeginInvoke()
+
+    . (Join-Path $repo 'gui/Gui.ps1') -Root $old -NoShow
+    $script:ReleasesUrl = "$web/releases"; $script:Prefs.CheckUpdates = $true
+    $script:closed = $false; $script:Window.Add_Closed({ $script:closed = $true }); $script:Window.Show(); $script:Window.Height = 800
+    Wait-Ui { $script:UpdateState -eq 'New' } 'the window finds the newer version'
+    Show-Page 'Run'; Update-RunPage; Save-Screenshot '9_Update'
+    Push $UI.UpdateLater; Assert (-not $UI.UpdateBar.IsVisible) 'the offer can be put off'
+    $script:UpdateLater = $null; Update-RunPage
+    Push $UI.UpdateButton; Wait-Ui { $script:UpdateState -eq 'New' -and $UI.Notice.IsVisible } 'a download with a wrong checksum is refused'
+    Assert ((Get-InstalledVersion $old) -eq $installed -and -not (Test-Path -LiteralPath (Join-Path $old '_OLD'))) 'the current version stays'
+    [IO.File]::WriteAllText((Join-Path $download 'SHA256SUMS.txt'), "$hash  $zipName")
+    $plan = Get-LauncherPlan $fakeFolder $script:CallFile; [void](Save-LauncherPlan $plan)
+    Push $UI.UpdateButton; Wait-Ui { $script:closed } 'the update closes the old window' 90
+    Assert ((Get-InstalledVersion $old) -eq (ConvertTo-ProxyVersion '9.10') -and (Get-InstalledVersion (Join-Path $old "_OLD\V$(Format-Version $installed)")) -eq $installed) 'the new version is in place, the previous one is in _OLD'
+    Assert ([IO.File]::ReadAllText((Join-Path $old 'proxy_config.ini')) -ceq $ownIni -and [IO.File]::ReadAllText((Join-Path $old 'gui_settings.json')) -ceq $ownPrefs) 'all own settings are kept'
+    $listed = [IO.File]::ReadAllText($entry).Split('|')[0]
+    Assert ($listed -eq $script:CallFile -and (Test-Path -LiteralPath $listed) -and (Get-LauncherPlan $fakeFolder $script:CallFile).Files.Count -eq 0) 'the entry in the launcher of VarAC still fits after the update'
+    $next = $null; $limit = (Get-Date).AddSeconds(40)
+    while (-not $next -and (Get-Date) -lt $limit) {
+        Start-Sleep -Milliseconds 300
+        $ids = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" | Where-Object { $_.CommandLine -like "*$old*" } | ForEach-Object { $_.ProcessId })
+        if ($ids.Count -gt 0) { $next = Get-Process -Id $ids -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowTitle -like '*QSY-CAT*' } | Select-Object -First 1 }
+    }
+    Assert ($null -ne $next) 'the new version has opened its window'
+    $children += $next; Start-Sleep -Seconds 2; [void]$next.CloseMainWindow()
+    Assert ($next.WaitForExit(20000)) 'and closes normally'
     Write-Host 'Offline window test OK; no radio port opened.'
 }
 finally {
     $env:QSYCAT_TEST_USB_SEND = $null; $env:QSYCAT_TEST_KNOB = $null
+    if ($listener) { $listener.Close() }
     foreach ($c in $script:clients) { $c.Close() }
     foreach ($p in $children) { if (-not $p.HasExited) { $p.Kill() } }
     if ($script:ProxyHost -and $script:ProxyHost.Running) { $script:ProxyHost.Kill() }

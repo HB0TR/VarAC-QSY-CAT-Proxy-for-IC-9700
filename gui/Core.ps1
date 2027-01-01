@@ -1,7 +1,8 @@
 ﻿# Logic of the graphical interface without any window code, so that
 # tools/Test_Gui_Offline.ps1 can check it. Never opens a COM port.
 
-$script:Repository    = 'HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700'
+$script:ProjectUrl    = 'https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700'
+$script:ReleasesUrl   = 'https://api.github.com/repos/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases?per_page=30'
 $script:StopEventName = 'Local\VarAC_QSY-CAT_Proxy_Stop'   # same name as in the proxy
 $script:CatSection    = 'IC-9700 QO-100 Proxy RF 10Hz'
 $script:Invariant     = [Globalization.CultureInfo]::InvariantCulture
@@ -217,7 +218,7 @@ function Test-VarAcRunning([string]$Path) {
     return @(Get-Process -Name $names -ErrorAction SilentlyContinue).Count -gt 0
 }
 
-# Reads the settings of VarAC that matter for the proxy. Nothing is written there.
+# Reads the settings of VarAC that matter for the proxy.
 # VarAC.ini.default names the profile VarAC uses; without it, that is VarAC.ini.
 # $Own is the file of this program for the applications launcher. Any other proxy there is reported.
 function Read-VarAcSettings([string]$Folder, [string]$Own = '') {
@@ -242,6 +243,91 @@ function Read-VarAcSettings([string]$Folder, [string]$Own = '') {
         }
     }
     return $settings
+}
+
+# The entry for this program: wait 5 seconds, the switches as in docs/images/application-launcher.jpg.
+function New-LauncherLine([string]$Own) { return "$Own||5|0|1|1|1" }
+
+# One character per byte, so that everything that is not changed keeps its encoding.
+function Read-Bytes([string]$Path) {
+    if (-not (Test-Path -LiteralPath $Path)) { return $null }
+    return [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($Path))
+}
+
+# What has to change in VarAC so that it opens this program. Nothing is written yet.
+# Problem is a text key if this cannot be done safely. Files is empty if the entry is there already.
+function Get-LauncherPlan([string]$Folder, [string]$Own) {
+    $launcher = Join-Path $Folder 'VarAC_applications_launcher.conf'
+    $plan = [pscustomobject]@{ Problem = ''; Launcher = $launcher; Profile = ''; Replaced = @(); Files = @() }
+    $settings = Read-VarAcSettings $Folder $Own
+    if (-not $settings) { $plan.Problem = 'LpNoProfile'; return $plan }
+    $plan.Profile = $settings.File
+    $before = [string](Read-Bytes $launcher); $ini = Read-Bytes $settings.File
+    if ($Own -match '[^\x20-\x7E]' -or $before.Contains([char]0) -or $ini.Contains([char]0)) { $plan.Problem = 'LpEncoding'; return $plan }
+
+    # Each row keeps its own line end. A proxy is replaced, otherwise the first empty row or a new one is used.
+    $rows = @([regex]::Split($before, '(?<=\n)') | Where-Object { $_ -ne '' })
+    $proxies = @(); $free = -1; $used = 0
+    for ($i = 0; $i -lt $rows.Count; $i++) {
+        $field = ($rows[$i].TrimEnd("`r", "`n") -replace '^\xEF\xBB\xBF').Split('|')
+        if ($field.Count -lt 7) { continue }
+        $path = $field[0].Trim().Trim('"')
+        if ($path) { $used++ } elseif ($free -lt 0) { $free = $i }
+        if ($path -eq $Own -or "$($field[0]) $($field[1])" -match 'QSY-?CAT|Start_Proxy_GUI') { $proxies += [pscustomobject]@{ Row = $i; Path = $path; On = $field[6].Trim() -ne '0' } }
+    }
+    if ($proxies.Count -ne 1 -or $proxies[0].Path -ne $Own -or -not $proxies[0].On) {
+        $line = New-LauncherLine $Own
+        $target = $(if ($proxies.Count -gt 0) { $proxies[0].Row } else { $free })
+        if ($target -lt 0 -and $used -ge 10) { $plan.Problem = 'LpFull'; return $plan }
+        $plan.Replaced = @($proxies | Where-Object Path -ne $Own | ForEach-Object { $_.Path })
+        $after = ''
+        for ($i = 0; $i -lt $rows.Count; $i++) {
+            if ($i -eq $target) { $after += [regex]::Match($rows[$i], '^(\xEF\xBB\xBF)?').Value + $line + [regex]::Match($rows[$i], '\r?\n$').Value }
+            elseif (@($proxies | Where-Object Row -eq $i).Count -eq 0) { $after += $rows[$i] }
+        }
+        if ($target -lt 0) {
+            $nl = $(if ($before.Contains("`n") -and -not $before.Contains("`r`n")) { "`n" } else { "`r`n" })
+            if ($after -ne '' -and -not $after.EndsWith("`n")) { $after += $nl }
+            $after += $line + $nl
+        }
+        $plan.Files += [pscustomobject]@{ Path = $launcher; Before = $before; After = $after }
+    }
+
+    # The switch of the launcher in the profile VarAC uses.
+    $section = ''; $found = $false; $after = ''
+    foreach ($row in [regex]::Split($ini, '(?<=\n)')) {
+        if ($row -match '^\s*\[(.+)\]\s*$') { $section = $Matches[1] }
+        elseif ($section -eq 'OTHER' -and $row -match '^(\s*ApplicationsLauncherEnabled\s*=[ \t]*)([^\r\n]*?)(\s*)$') {
+            $found = $true
+            if ($Matches[2] -ne 'ON') { $row = $Matches[1] + 'ON' + $Matches[3] }
+        }
+        $after += $row
+    }
+    if (-not $found) { $plan.Problem = 'LpSwitch'; return $plan }
+    if ($after -cne $ini) { $plan.Files += [pscustomobject]@{ Path = $settings.File; Before = $ini; After = $after } }
+    return $plan
+}
+
+# Writes exactly what was shown. Returns the backups. On an error everything is put back.
+function Save-LauncherPlan($Plan) {
+    foreach ($file in $Plan.Files) { if ([string](Read-Bytes $file.Path) -cne $file.Before) { throw "$($file.Path) has changed in the meantime." } }
+    $stamp = (Get-Date).ToString('yyyyMMdd-HHmmss', $script:Invariant); $done = @(); $backups = @()
+    try {
+        foreach ($file in $Plan.Files) {
+            $backup = ''
+            if (Test-Path -LiteralPath $file.Path) { $backup = '{0}.{1}.bak' -f $file.Path, $stamp; Copy-Item -LiteralPath $file.Path -Destination $backup; $backups += $backup }
+            $done += [pscustomobject]@{ Path = $file.Path; Backup = $backup }
+            Write-FileSafely $file.Path $file.After ([Text.Encoding]::GetEncoding(28591))
+        }
+    } catch {
+        $reason = $_
+        foreach ($file in $done) {
+            if ($file.Backup) { Copy-Item -LiteralPath $file.Backup -Destination $file.Path -Force }
+            elseif (Test-Path -LiteralPath $file.Path) { Remove-Item -LiteralPath $file.Path -Force }
+        }
+        throw $reason
+    }
+    return $backups
 }
 
 function Test-SameAddress([string]$Client, [string]$Server) {
@@ -359,10 +445,10 @@ function Select-Update($Releases, [version]$Installed, [bool]$Prerelease) {
 
 # The next two functions run in the background and therefore use nothing from this file.
 $script:GetReleases = {
-    param($Repository)
+    param($Url)
     $ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $json = Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -UserAgent 'QSY-CAT-Proxy' -Uri "https://api.github.com/repos/$Repository/releases?per_page=30"
+    $json = Invoke-WebRequest -UseBasicParsing -TimeoutSec 20 -UserAgent 'QSY-CAT-Proxy' -Uri $Url
     $json.Content
 }
 $script:DownloadUpdate = {
@@ -403,7 +489,7 @@ function Expand-Update([string]$Folder, $Update) {
         }
     } finally { $archive.Dispose() }
 
-    foreach ($need in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'gui/Gui.ps1', 'gui/Core.ps1', 'gui/Window.xaml', 'Start_Proxy_GUI.bat') {
+    foreach ($need in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'gui/Gui.ps1', 'gui/Core.ps1', 'gui/Window.xaml', 'Start_Proxy_GUI.bat', 'Start_Proxy_GUI_from_VarAC.bat') {
         if ($names -notcontains $need) { throw "The download is incomplete: $need" }
     }
     if ((Get-InstalledVersion $stage) -ne $Update.Version) { throw 'The download contains another version.' }
@@ -413,6 +499,17 @@ function Expand-Update([string]$Folder, $Update) {
         if ($errors.Count -gt 0) { throw "The download contains a damaged file: $($script.Name)" }
     }
     return [pscustomobject]@{ Stage = $stage; Names = $names }
+}
+
+# Loads the new window without showing it, before anything is replaced.
+function Test-UpdateStarts([string]$Stage) {
+    $info = New-Object Diagnostics.ProcessStartInfo 'powershell.exe', "-NoProfile -STA -ExecutionPolicy Bypass -File `"$(Join-Path $Stage 'gui\Gui.ps1')`" -NoShow"
+    $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+    $process = [Diagnostics.Process]::Start($info)
+    try {
+        if (-not $process.WaitForExit(60000)) { $process.Kill(); return $false }
+        return $process.ExitCode -eq 0
+    } finally { $process.Dispose() }
 }
 
 # Backs up to _OLD, then replaces the program files. On an error everything is put back.

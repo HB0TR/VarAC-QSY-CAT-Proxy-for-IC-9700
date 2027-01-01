@@ -130,7 +130,7 @@ $script:Texts = @{
     CatNoFile = 'VarAC_cat_commands.ini wurde nicht gefunden. Die Datei liegt im Ordner von VarAC.', 'VarAC_cat_commands.ini was not found. The file is in the VarAC folder.'; CatPick = 'Datei wählen', 'Choose file'
     CatAdded = 'Der Abschnitt ist eingetragen, die alte Datei ist gesichert als {0}. Starte VarAC neu und wähle dort das Rig «{1}».', 'The section was added, the old file is saved as {0}. Restart VarAC and select the rig "{1}" there.'
     VaOk = '{0} passt zum Proxy', '{0} fits the proxy'; VaNone = 'VarAC wurde nicht gefunden. Wähle es aus, dann werden seine Einstellungen geprüft.', 'VarAC was not found. Choose it to have its settings checked.'
-    VaLauncher = 'VarAC startet selbst einen Proxy: {0}. Trag in VarAC unter «Applications launcher» stattdessen {1} ein oder nimm dort den Haken «Enable» weg, sonst laufen zwei Proxys gegeneinander.', 'VarAC starts a proxy itself: {0}. In the "Applications launcher" of VarAC, enter {1} instead or clear "Enable" there, otherwise two proxies get in each other''s way.'
+    VaLauncher = 'VarAC startet selbst einen Proxy: {0}. Ersetze ihn unter Einstellungen mit «In VarAC eintragen» oder nimm in VarAC unter «Applications launcher» den Haken «Enable» weg, sonst laufen zwei Proxys gegeneinander.', 'VarAC starts a proxy itself: {0}. Replace it in the settings with "Enter in VarAC", or clear "Enable" in the "Applications launcher" of VarAC, otherwise two proxies get in each other''s way.'
     VaNoCat = 'Die Frequenzsteuerung in VarAC steht auf «{0}», nötig ist CAT.', 'Frequency control in VarAC is set to "{0}", CAT is required.'; VaNoPtt = 'Die PTT in VarAC steht auf «{0}», nötig ist Hamlib.', 'PTT in VarAC is set to "{0}", Hamlib is required.'
     VaCatAddress = 'VarAC sucht die Frequenzsteuerung bei {0}, der Proxy ist bei {1}.', 'VarAC looks for frequency control at {0}, the proxy is at {1}.'; VaPttAddress = 'VarAC sucht die PTT bei {0}, der Proxy ist bei {1}.', 'VarAC looks for PTT at {0}, the proxy is at {1}.'
     VaRigRf = 'In VarAC ist das Rig «{0}» gewählt, für den 10-GHz-Modus muss es «{1}» sein.', 'The rig "{0}" is selected in VarAC, the 10 GHz mode needs "{1}".'; VaRigIf = 'In VarAC ist das Rig «{0}» gewählt, das nur zum 10-GHz-Modus passt. Dieser ist im Proxy ausgeschaltet.', 'The rig "{0}" is selected in VarAC. It fits only the 10 GHz mode, which is switched off in the proxy.'
@@ -146,7 +146,20 @@ $script:Texts = @{
     OptMode = 'Betriebsart-Befehle von VarAC ignorieren', 'Ignore mode commands from VarAC'; OptLog = 'Logdatei schreiben', 'Write a log file'; OptAuto = 'Proxy nach bestandener Prüfung starten', 'Start the proxy after a passed check'
     OptVarAc = 'VarAC automatisch starten', 'Start VarAC automatically'; VarAcFile = 'VarAC-Programm oder Verknüpfung', 'VarAC program or shortcut'; VarAcPick = 'Auswählen', 'Choose'
     VarAcNote = 'VarAC startet, sobald der Proxy läuft und das Funkgerät bereit ist. Läuft VarAC schon, wird es nicht noch einmal gestartet.', 'VarAC starts as soon as the proxy is running and the radio is ready. If VarAC is already running, it is not started again.'
-    VarAcCall = 'Umgekehrt geht es auch: Füge diesen Pfad in VarAC in den Einstellungen unter «Applications launcher» bei «Application full path» ein. Stell «Wait time» auf etwa 15 Sekunden und setz die Haken «Enable» und oben «Enable applications launcher», die übrigen bleiben leer. VarAC öffnet dann dieses Fenster, und der Proxy startet ohne Klick.', 'It also works the other way round: paste this path into "Application full path" in the "Applications launcher" in the settings of VarAC. Set "Wait time" to about 15 seconds and tick "Enable" and, at the top, "Enable applications launcher". Leave the other boxes clear. VarAC then opens this window, and the proxy starts without a click.'; Copy = 'Kopieren', 'Copy'
+    VarAcCall = 'Umgekehrt geht es auch: Füge diesen Pfad in VarAC in den Einstellungen unter «Applications launcher» bei «Application full path» ein. Stell «Wait time» auf 5 Sekunden und setz die Haken «Enable» und oben «Enable applications launcher». «Restart if active» bleibt leer. VarAC öffnet dann dieses Fenster, und der Proxy startet ohne Klick. Mit «In VarAC eintragen» übernimmt das Programm den Eintrag.', 'It also works the other way round: paste this path into "Application full path" in the "Applications launcher" in the settings of VarAC. Set "Wait time" to 5 seconds and tick "Enable" and, at the top, "Enable applications launcher". Leave "Restart if active" clear. VarAC then opens this window, and the proxy starts without a click. With "Enter in VarAC" the program makes the entry for you.'; Copy = 'Kopieren', 'Copy'
+    CallEnter = 'In VarAC eintragen', 'Enter in VarAC'; CallYes = 'Ja, eintragen', 'Yes, enter it'; CallEditor = 'Im Editor öffnen', 'Open in the editor'; CallNo = 'Abbrechen', 'Cancel'
+    LpLine = 'Diese Zeile kommt in {0}:', 'This line goes into {0}:'
+    LpReplaced = 'Sie ersetzt den bisherigen Proxy: {0}.', 'It replaces the previous proxy: {0}.'
+    LpSwitchOn = 'In {0} wird ApplicationsLauncherEnabled auf ON gestellt.', 'In {0}, ApplicationsLauncherEnabled is set to ON.'
+    LpKeep = 'Alles andere bleibt, und von jeder geänderten Datei entsteht daneben eine Sicherung. VarAC muss dafür geschlossen sein.', 'Everything else stays, and a backup of each changed file is made beside it. VarAC must be closed for this.'
+    LpEditor = 'Lieber selbst eintragen: VarAC schliessen, Zeile kopieren, im Editor einfügen und speichern. Den Haken «Enable applications launcher» setzt du danach in VarAC.', 'To do it yourself: close VarAC, copy the line, paste it in the editor and save. Then tick "Enable applications launcher" in VarAC.'
+    LpThere = 'Der Eintrag steht schon in VarAC.', 'The entry is in VarAC already.'; LpDone = 'Eingetragen. VarAC öffnet beim nächsten Start dieses Fenster. Sicherung: {0}', 'Entered. VarAC opens this window at its next start. Backup: {0}'
+    LpRunning = 'VarAC läuft noch. Schliess es zuerst, dann klick nochmals auf «Ja, eintragen».', 'VarAC is still running. Close it first, then click "Yes, enter it" again.'
+    LpNoProfile = 'Im VarAC-Ordner fehlt die Einstellungsdatei. Starte VarAC einmal oder trag den Pfad dort selbst ein.', 'The settings file is missing in the VarAC folder. Start VarAC once or enter the path there yourself.'
+    LpEncoding = 'Der Pfad oder eine Datei von VarAC enthält besondere Zeichen. Trag den Pfad bitte in VarAC selbst ein.', 'The path or a file of VarAC contains special characters. Please enter the path in VarAC yourself.'
+    LpFull = 'In VarAC sind schon alle zehn Plätze belegt. Mach dort zuerst einen frei.', 'All ten places in VarAC are taken. Free one there first.'
+    LpSwitch = 'Dieses VarAC-Profil kennt den Schalter für den «Applications launcher» nicht. Trag den Pfad bitte in VarAC selbst ein.', 'This VarAC profile has no switch for the "Applications launcher". Please enter the path in VarAC yourself.'
+    ViewGitHub = 'Auf GitHub ansehen', 'View on GitHub'; Later = 'Später', 'Later'; UpdateProbe = 'Sie startet auf diesem Computer nicht.', 'It does not start on this computer.'
     VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
     LogFileTitle = 'Logdatei', 'Log file'; LogFileName = 'Dateiname', 'File name'; LogSize = 'Neue Datei ab MB (0 = nie)', 'New file from MB (0 = never)'; LogCount = 'Alte Dateien behalten (1 bis 99)', 'Old files to keep (1 to 99)'
@@ -210,6 +223,8 @@ $script:StopSince = $null
 $script:StartedFollow = $false
 $script:CloseWhenStopped = $false
 $script:Update = $null; $script:UpdateState = 'Off'   # Off, Wait, Ok, NoNet, New, Loading
+$script:UpdateLater = $null; $script:UpdateLooked = [Diagnostics.Stopwatch]::StartNew()
+$script:LauncherPlan = $null
 $script:Background = $null
 $script:Checks = @()
 $script:LogRows   = New-Object 'System.Collections.ObjectModel.ObservableCollection[object]'
@@ -298,11 +313,12 @@ function Update-RunPage {
         $c = $script:Config
         $UI.RadioInfo.Text = "$($c.RADIO_PORT), $($c.BAUD) Baud"; $UI.CatInfo.Text = "$($c.LISTEN_HOST):$($c.LISTEN_PORT)"; $UI.HamInfo.Text = "$($c.HAMLIB_HOST):$($c.HAMLIB_PORT)"
     }
-    $UI.UpdateBar.Visibility = $(if ($script:Update) { 'Visible' } else { 'Collapsed' })
+    $UI.UpdateBar.Visibility = $(if ($script:Update -and ($script:UpdateState -eq 'Loading' -or $script:Update.Version -ne $script:UpdateLater)) { 'Visible' } else { 'Collapsed' })
     if ($script:Update) {
         $v = Format-Version $script:Update.Version
         $UI.UpdateText.Text = $(if ($script:UpdateState -eq 'Loading') { T UpdateLoading $v } elseif ($stop) { T UpdateStopFirst $v } elseif ($script:Update.Prerelease) { T VerPre $v } else { T VerNew $v })
         $UI.UpdateButton.Visibility = $(if ($stop -or $script:UpdateState -eq 'Loading') { 'Collapsed' } else { 'Visible' })
+        $UI.UpdateLater.Visibility = $(if ($script:UpdateState -eq 'Loading') { 'Collapsed' } else { 'Visible' })
     }
 }
 
@@ -350,16 +366,49 @@ function Start-VarAc {
 # The folder of the chosen VarAC comes first, then the one of a chosen VarAC_cat_commands.ini.
 function Get-KnownVarAcFiles { return @($script:Prefs.VarAcFile, $script:Prefs.CatFile | Where-Object { $_ }) }
 
-function Get-VarAcHints {
+function Get-VarAcFolder {
+    if ($script:Prefs.VarAcFile) { return Split-Path -Parent (Resolve-VarAcProgram $script:Prefs.VarAcFile) }
     $program = Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe'
-    $folder = $(if ($script:Prefs.VarAcFile) { Split-Path -Parent (Resolve-VarAcProgram $script:Prefs.VarAcFile) } elseif ($program) { Split-Path -Parent $program })
+    return $(if ($program) { Split-Path -Parent $program } else { '' })
+}
+function Get-VarAcHints {
+    $folder = Get-VarAcFolder
     $settings = $(if ($folder) { Read-VarAcSettings $folder $script:CallFile })
     if (-not $settings) { return $null }
-    return [pscustomobject]@{ File = Split-Path -Leaf $settings.File; Texts = @(Get-VarAcProblems $settings $script:Config | ForEach-Object { $values = @($_.Values) + $script:CallFile; T $_.Key @values }) }
+    return [pscustomobject]@{ File = Split-Path -Leaf $settings.File; Texts = @(Get-VarAcProblems $settings $script:Config | ForEach-Object { $values = $_.Values; T $_.Key @values }) }
 }
 function Show-VarAcProblems {
     $hints = Get-VarAcHints
     if ($hints -and $hints.Texts.Count -gt 0) { Show-Notice ($hints.Texts -join ' ') }
+}
+# Shows what would be entered in VarAC. Only Save-LauncherEntry writes, after "Yes, enter it".
+function Show-LauncherPlan {
+    $UI.CallPanel.Visibility = 'Collapsed'; $script:LauncherPlan = $null
+    $folder = Get-VarAcFolder
+    if (-not $folder) { Show-Notice (T VaNone); return }
+    $plan = Get-LauncherPlan $folder $script:CallFile
+    if (-not $plan.Problem -and $plan.Files.Count -eq 0) { Show-Notice (T LpThere) -Good; return }
+    $text = @()
+    if ($plan.Problem) { $text += T $plan.Problem }
+    else {
+        $paths = @($plan.Files | ForEach-Object { $_.Path })
+        if ($paths -contains $plan.Launcher) { $text += T LpLine $plan.Launcher }
+        if ($plan.Replaced.Count -gt 0) { $text += T LpReplaced ($plan.Replaced -join ', ') }
+        if ($paths -contains $plan.Profile) { $text += T LpSwitchOn $plan.Profile }
+        $text += T LpKeep
+    }
+    $script:LauncherPlan = $plan
+    $UI.CallText.Text = $text -join ' '; $UI.CallLine.Text = New-LauncherLine $script:CallFile
+    $UI.CallYes.IsEnabled = -not $plan.Problem
+    $UI.CallPanel.Visibility = 'Visible'; $UI.CallPanel.BringIntoView()
+}
+function Save-LauncherEntry {
+    if (-not $script:LauncherPlan -or $script:LauncherPlan.Problem) { return }
+    if (Test-VarAcRunning $script:Prefs.VarAcFile) { Show-Notice (T LpRunning); return }
+    $backups = @(Save-LauncherPlan $script:LauncherPlan)
+    $UI.CallPanel.Visibility = 'Collapsed'; $script:LauncherPlan = $null
+    Invoke-Checks
+    Show-Notice (T LpDone $(if ($backups.Count -gt 0) { $backups -join ', ' } else { '-' })) -Good
 }
 function Select-VarAcProgram {
     $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC|*.exe;*.lnk'; DereferenceLinks = $false }
@@ -441,6 +490,7 @@ function Step-Window {
             if ($script:ProxyHost.Running) { $script:ProxyHost.Kill() }
         } else { $script:StopSince = Get-Date }
     }
+    if ($script:UpdateState -in 'Ok', 'NoNet' -and $script:UpdateLooked.Elapsed.TotalHours -ge 12) { Find-Update }
     Step-Background
     if ($changed) {
         Update-RunPage
@@ -469,7 +519,8 @@ function Step-Background {
 
 function Find-Update {
     if (-not $script:Prefs.CheckUpdates) { $script:Update = $null; $script:UpdateState = 'Off'; return }
-    if (-not (Start-Background $script:GetReleases @($script:Repository) {
+    $script:UpdateLooked.Restart()
+    if (-not (Start-Background $script:GetReleases @($script:ReleasesUrl) {
         param($result, $failure)
         if ($failure) { $script:UpdateState = 'NoNet'; return }
         try { $script:Update = Select-Update ($result[0] | ConvertFrom-Json) $script:Installed $script:Prefs.Prerelease }
@@ -489,6 +540,7 @@ function Start-Update {
             if ($failure) { throw $failure }
             if ($script:State -ne 'Stopped' -or (Test-ProxyRunning)) { throw (T NetProxy) }
             $expanded = Expand-Update $script:UpdateFolder $script:Update
+            if (-not (Test-UpdateStarts $expanded.Stage)) { throw (T UpdateProbe) }
             [void](Install-Update $Root $expanded $script:Installed)
         } catch { Show-Notice (T UpdateFailed $_.Exception.Message); return }
         finally { Remove-Item -LiteralPath $script:UpdateFolder -Recurse -Force -ErrorAction SilentlyContinue }
@@ -672,7 +724,7 @@ function Show-Settings {
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
     $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe' })
-    $UI.CallBox.Text = $script:CallFile
+    $UI.CallBox.Text = $script:CallFile; $UI.CallPanel.Visibility = 'Collapsed'
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
 }
@@ -760,6 +812,13 @@ $UI.VarAcPick.Add_Click({ Invoke-Safely {
     if ($file) { $UI.VarAcBox.Text = $file }
 } })
 $UI.CallCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($script:CallFile) } })
+$UI.CallEnter.Add_Click({ Invoke-Safely { Show-LauncherPlan } })
+$UI.CallLineCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($UI.CallLine.Text) } })
+$UI.CallYes.Add_Click({ Invoke-Safely { Save-LauncherEntry } })
+$UI.CallEditor.Add_Click({ Invoke-Safely { Start-Process notepad.exe -ArgumentList "`"$($script:LauncherPlan.Launcher)`"" } })
+$UI.CallNo.Add_Click({ $UI.CallPanel.Visibility = 'Collapsed' })
+$UI.UpdateView.Add_Click({ Invoke-Safely { Start-Process "$($script:ProjectUrl)/releases" } })
+$UI.UpdateLater.Add_Click({ Invoke-Safely { $script:UpdateLater = $script:Update.Version; Update-RunPage } })
 $UI.VarAcButton.Add_Click({ Invoke-Safely { Invoke-VarAcButton } })
 $UI.SaveButton.Add_Click({ Invoke-Safely { Save-Settings } })
 foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
