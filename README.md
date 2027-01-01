@@ -155,6 +155,27 @@ No virtual COM-port pair is required.
 
 When VarAC later closes its CAT connection, V5.07 shuts itself down automatically.
 
+## Graphical interface
+
+`Start_Proxy_GUI.bat` opens a window for the proxy. Nothing has to be installed: it uses Windows PowerShell 5.1, which the proxy needs anyway. The window is in English and German.
+
+<img src="docs/images/gui-operation.png" alt="Window of the proxy with frequencies, connections and recent events" width="80%">
+
+*Automatic test with a simulated radio, therefore with other network ports.*
+
+- **Operation:** starts and stops the proxy and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. TX is the frequency the proxy set last; if the radio moves TX itself (SAT tracking NOR), the window does not show that.
+- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC and the start order. Where possible, a button fixes the problem. It does not open the COM port. **USB SEND** cannot be checked by the program, so you confirm it once per COM port.
+- **Settings:** the common options of `proxy_config.ini`. Comments and all other options in the file stay as they are.
+- **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
+
+**Stopping:** before the proxy ends, it switches the transmitter off (`1C 00 00`) and waits for the confirmation. This also happens when you close the window. If VarAC closes its CAT connection, the proxy still ends by itself; the window stays open.
+
+**Updates:** at the start, the window asks GitHub for a newer version, which you can switch off. It installs one only after a click and only while the proxy is stopped. The download is compared with the published checksum, the previous files are saved in `_OLD`, and `proxy_config.ini` stays unchanged.
+
+You can still use `Start_VarAC_QSY-CAT_Proxy.bat` without the window.
+
+> **Tested only with a simulated radio so far.** Make your first test without transmitting.
+
 ## VarAC configuration
 
 ### Application Launcher
@@ -520,6 +541,7 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 .
 ├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
 ├── Start_VarAC_QSY-CAT_Proxy.bat
+├── Start_Proxy_GUI.bat
 ├── proxy_config.ini
 ├── README.md
 ├── README.de.md
@@ -532,11 +554,16 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 ├── CONTRIBUTING.de.md
 ├── SECURITY.md
 ├── SECURITY.de.md
+├── gui/
+│   ├── Gui.ps1
+│   ├── Core.ps1
+│   └── Window.xaml
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
 │   ├── Test_Cat_Rf10Hz_Offline.ps1
 │   ├── Test_TxFollow_Offline.ps1
-│   └── Test_Log_Rotation_Offline.ps1
+│   ├── Test_Log_Rotation_Offline.ps1
+│   └── Test_Gui_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ARCHITECTURE.de.md

@@ -4,6 +4,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Added
+- Graphical interface in Windows PowerShell, started with `Start_Proxy_GUI.bat`, in English and German: start and stop, frequencies, connections, start check, settings, log and updates from GitHub after a click. Nothing has to be installed. Tested only with a simulated radio so far.
+- The proxy can be asked to stop from outside. It then sends PTT OFF, up to three times until the radio confirms it, and ends.
+- `-StatusLines` prints machine-readable `@STATUS` lines to the console, never to the log file.
+- Offline test of the real window and the real proxy script with a simulated radio.
+
+### Fixed
+- If the program reading the proxy's output disappears, a failing console message can no longer prevent the command after it, for example PTT OFF.
+
 ## V5.07 - 2027-01-01
 
 **Tested only offline.** The new readback has run against a simulated radio, not on an IC-9700. Make the first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).

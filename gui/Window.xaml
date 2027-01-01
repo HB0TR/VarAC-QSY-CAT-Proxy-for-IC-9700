@@ -63,7 +63,7 @@
     <Style TargetType="ComboBox"><Setter Property="Height" Value="38"/><Setter Property="Foreground" Value="#14202D"/><Setter Property="Padding" Value="8,0"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
     <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#E8ECF6"/><Setter Property="Margin" Value="0,7,16,7"/><Setter Property="VerticalContentAlignment" Value="Center"/></Style>
   </Window.Resources>
-  <DockPanel>
+  <DockPanel Background="#0B1020">
     <Border DockPanel.Dock="Top" BorderBrush="#36446F" BorderThickness="0,0,0,1" Padding="22,6">
       <DockPanel>
         <TextBlock Text="QSY-CAT Proxy" FontSize="19" FontWeight="Bold" VerticalAlignment="Center"/>

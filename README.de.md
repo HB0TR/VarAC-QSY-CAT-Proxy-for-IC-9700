@@ -155,6 +155,27 @@ Ein virtuelles COM-Port-Paar ist nicht nötig.
 
 Schliesst VarAC später die CAT-Verbindung, beendet sich V5.07 von selbst.
 
+## Grafische Oberfläche
+
+`Start_Proxy_GUI.bat` öffnet ein Fenster für den Proxy. Installieren musst du nichts: Es verwendet Windows PowerShell 5.1, das der Proxy ohnehin braucht. Das Fenster gibt es auf Deutsch und Englisch.
+
+<img src="docs/images/gui-betrieb.png" alt="Fenster des Proxys mit Frequenzen, Verbindungen und letzten Ereignissen" width="80%">
+
+*Automatischer Test mit simuliertem Funkgerät, darum mit anderen Netzwerkports.*
+
+- **Betrieb:** startet und stoppt den Proxy und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. Bei TX steht die Frequenz, die der Proxy zuletzt gesetzt hat. Verstellt das Funkgerät TX selbst (SAT-Tracking NOR), zeigt das Fenster das nicht an.
+- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC und die Startreihenfolge. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** kann das Programm nicht prüfen, das bestätigst du einmal pro COM-Port.
+- **Einstellungen:** die üblichen Optionen aus `proxy_config.ini`. Kommentare und alle anderen Optionen in der Datei bleiben stehen.
+- **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
+
+**Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
+
+**Updates:** Beim Start fragt das Fenster auf GitHub nach einer neueren Version, das lässt sich ausschalten. Eingesetzt wird sie nur nach einem Klick und nur bei gestopptem Proxy. Der Download wird mit der veröffentlichten Prüfsumme verglichen, die bisherigen Dateien werden in `_OLD` gesichert, und `proxy_config.ini` bleibt unverändert.
+
+`Start_VarAC_QSY-CAT_Proxy.bat` funktioniert weiterhin, ganz ohne Fenster.
+
+> **Bisher nur mit simuliertem Funkgerät getestet.** Mach deinen ersten Test, ohne zu senden.
+
 ## VarAC einrichten
 
 Die Menü- und Feldnamen stehen hier so, wie VarAC sie auf Englisch anzeigt.
@@ -540,6 +561,7 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 .
 ├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
 ├── Start_VarAC_QSY-CAT_Proxy.bat
+├── Start_Proxy_GUI.bat
 ├── proxy_config.ini
 ├── README.md
 ├── README.de.md
@@ -552,11 +574,16 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 ├── CONTRIBUTING.de.md
 ├── SECURITY.md
 ├── SECURITY.de.md
+├── gui/
+│   ├── Gui.ps1
+│   ├── Core.ps1
+│   └── Window.xaml
 ├── tools/
 │   ├── Test_QO100_Startup_Frequency_Config_HB0TR.ps1
 │   ├── Test_Cat_Rf10Hz_Offline.ps1
 │   ├── Test_TxFollow_Offline.ps1
-│   └── Test_Log_Rotation_Offline.ps1
+│   ├── Test_Log_Rotation_Offline.ps1
+│   └── Test_Gui_Offline.ps1
 ├── docs/
 │   ├── ARCHITECTURE.md
 │   ├── ARCHITECTURE.de.md

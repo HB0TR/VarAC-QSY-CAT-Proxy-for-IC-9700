@@ -194,7 +194,11 @@ $UI.LogList.ItemsSource = $script:LogView
 $UI.EventList.ItemsSource = $script:EventRows
 $Green = '#4CD4A0'; $Yellow = '#FFD166'; $Red = '#FF8F8F'; $Dim = '#A9B4D0'; $White = '#E8ECF6'
 
-function Show-Notice([string]$Text) { $UI.NoticeText.Text = $Text; $UI.Notice.Visibility = 'Visible' }
+function Show-Notice([string]$Text, [switch]$Good) {
+    $UI.NoticeText.Text = $Text; $UI.Notice.Visibility = 'Visible'
+    $UI.Notice.Background = $(if ($Good) { '#12382E' } else { '#3A1620' }); $UI.Notice.BorderBrush = $(if ($Good) { '#2F8F6D' } else { '#8F2530' })
+}
+function Show-LogEnd { $n = $UI.LogList.Items.Count; if ($n -gt 0) { $UI.LogList.ScrollIntoView($UI.LogList.Items[$n - 1]) } }
 # Every handler runs through this, so that an error is shown instead of closing the window.
 function Invoke-Safely([scriptblock]$Action) { try { & $Action } catch { Show-Notice $_.Exception.Message } }
 
@@ -213,6 +217,7 @@ function Show-Page([string]$Name) {
         $UI["Page$page"].Visibility = $(if ($page -eq $Name) { 'Visible' } else { 'Collapsed' })
     }
     $UI["Tab$Name"].IsChecked = $true
+    if ($Name -eq 'Log') { Show-LogEnd }
 }
 
 # ---- Main page --------------------------------------------------------------
@@ -335,7 +340,7 @@ function Step-Window {
     Step-Background
     if ($changed) {
         Update-RunPage
-        if ($UI.PageLog.IsVisible -and $UI.LogList.SelectedIndex -lt 0 -and $UI.LogList.Items.Count -gt 0) { $UI.LogList.ScrollIntoView($UI.LogList.Items[$UI.LogList.Items.Count - 1]) }
+        if ($UI.PageLog.IsVisible -and $UI.LogList.SelectedIndex -lt 0) { Show-LogEnd }
     }
 }
 
@@ -508,7 +513,7 @@ function Invoke-CheckAction([string]$Id) {
             for ($i = 0; $i -lt 30 -and (Test-ProxyRunning); $i++) { Start-Sleep -Milliseconds 100 }
         }
         'Cat'     {
-            if ($script:CatFile) { Show-Notice (T CatAdded (Add-CatSection $script:CatFile (Join-Path $Root 'docs\VarAC-QO100-RF10Hz-CAT.ini')) $script:CatSection) }
+            if ($script:CatFile) { Show-Notice (T CatAdded (Add-CatSection $script:CatFile (Join-Path $Root 'docs\VarAC-QO100-RF10Hz-CAT.ini')) $script:CatSection) -Good }
             else {
                 $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC_cat_commands.ini|VarAC_cat_commands.ini' }
                 if (-not $dialog.ShowDialog($script:Window)) { return }

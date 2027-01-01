@@ -4,6 +4,17 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
+## Unreleased
+
+### Neu
+- Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. Bisher nur mit simuliertem Funkgerät getestet.
+- Der Proxy lässt sich von aussen stoppen. Er sendet dann PTT OFF, bis zu dreimal, bis das Funkgerät es bestätigt, und endet.
+- `-StatusLines` gibt maschinenlesbare Zeilen mit `@STATUS` in der Konsole aus, nie in der Logdatei.
+- Offline-Test mit dem echten Fenster, dem echten Proxy-Skript und einem simulierten Funkgerät.
+
+### Behoben
+- Verschwindet das Programm, das die Ausgabe des Proxys liest, kann eine fehlgeschlagene Konsolenmeldung den Befehl danach nicht mehr verhindern, zum Beispiel PTT OFF.
+
 ## V5.07 - 2027-01-01
 
 **Nur offline getestet.** Das neue Auslesen lief mit einem simulierten Funkgerät, nicht an einem IC-9700. Mach den ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.

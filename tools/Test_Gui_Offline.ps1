@@ -187,9 +187,7 @@ namespace QsyCatSimulation
         New-Item -ItemType Directory -Force -Path $ScreenshotFolder | Out-Null
         Step-Ui 200
         $content = $script:Window.Content; $w = [int]$content.ActualWidth; $h = [int]$content.ActualHeight
-        $visual = New-Object Windows.Media.DrawingVisual; $dc = $visual.RenderOpen(); $area = New-Object Windows.Rect 0, 0, $w, $h
-        $dc.DrawRectangle($script:Window.Background, $null, $area); $dc.DrawRectangle((New-Object Windows.Media.VisualBrush $content), $null, $area); $dc.Close()
-        $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($visual)
+        $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($content)
         $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder; $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
         $stream = [IO.File]::Create((Join-Path $ScreenshotFolder "$Name.png")); try { $encoder.Save($stream) } finally { $stream.Close() }
     }
@@ -201,7 +199,7 @@ namespace QsyCatSimulation
     $script:clients = @()
 
     foreach ($key in $script:Texts.Keys) { if (@($script:Texts[$key]).Count -ne 2) { throw "Text '$key' needs German and English." } }
-    $script:Window.Show()
+    $script:Window.Show(); $script:Window.Height = 800
     Wait-Ui { $script:Checks.Count -eq 9 } 'window opens and the start check runs'
     Assert ((Get-Check 'Usb').Blocks -and (Get-Check 'Cat').Result -eq 'Hint' -and (Get-Check 'Send').Blocks) 'wrong COM port, missing rig definition and USB SEND are reported'
     Assert ($UI.PageCheck.IsVisible -and -not $UI.CheckStart.IsEnabled) 'an open problem blocks the start'
@@ -230,6 +228,7 @@ namespace QsyCatSimulation
     $varac.GetStream().Write($qsy, 0, $qsy.Length)
     Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 } 'QSY is shown'
     Save-Screenshot '4_Betrieb_Empfang'
+    Set-Language 'en'; Update-RunPage; Save-Screenshot '4_Operation_receive'; Set-Language 'de'; Update-RunPage
     Send-Ham $ham "T 1`n"
     Wait-Ui { $script:Status.Ptt } 'transmit is shown'
     Save-Screenshot '5_Betrieb_Senden'
