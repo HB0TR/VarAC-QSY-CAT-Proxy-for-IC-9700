@@ -172,7 +172,7 @@ When VarAC later closes its CAT connection, V5.08-beta shuts itself down automat
 *Automatic test with a simulated radio, therefore with other network ports.*
 
 - **Operation:** starts and stops the proxy, starts VarAC while it is not running, and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. The proxy reads RX about once per second while not transmitting. If you turn RX on the radio, the radio may move TX itself (SAT tracking). Once RX has stayed the same for two seconds, the proxy reads TX once. For that it briefly selects the TX side, which is visible on the radio's display. If TX cannot be read, the window asks you to read it on the radio. The proxy's range check before transmitting uses the value it has read. This was tested on an IC-9700, also with VarAC connected.
-- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC, the settings in VarAC and the start order. VarAC's files are only read for the check of the settings. You get a note if VarAC still starts a proxy itself, or if address, port, rig or offset do not fit. Where possible, a button fixes the problem. It does not open the COM port. The proxy reads **USB SEND** from the radio itself when it starts.
+- **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC, the settings in VarAC and the start order. VarAC's files are only read for the check of the settings. You get a note if VarAC still starts another proxy, or if address, port, rig or offset do not fit. Where possible, a button fixes the problem. It does not open the COM port. The proxy reads **USB SEND** from the radio itself when it starts.
 - **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. Wrong entries are refused. If you like, the program also starts VarAC automatically as soon as the radio is ready. For that you choose VarAC.exe or a shortcut. Comments in the file stay as they are.
 - **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
 
@@ -192,7 +192,12 @@ You can still use `Start_VarAC_QSY-CAT_Proxy.bat` without the window.
 
 Use **VARA SAT** as the modem application.
 
-If you use the window (`Start_Proxy_GUI.bat`), VarAC must not start the proxy itself. Clear **Enable** in that row, also if it still points to an older version of the proxy. The picture shows operation without the window.
+With the window there are two ways. You can also set up both, nothing starts twice:
+
+1. **The window starts VarAC:** with the button **Start VarAC** or automatically (settings).
+2. **VarAC starts the window:** enter the file `Start_Proxy_GUI_from_VarAC.bat` with its full path in the Application Launcher. You can copy the path in the settings of the window. Set **Wait time** to about 15 seconds and tick **Enable**, leave the other boxes clear. The window opens and the proxy starts without a click. If it is open already, only the proxy starts there.
+
+An older proxy must no longer be listed in the Application Launcher. The picture shows operation without the window.
 
 <a href="docs/images/application-launcher.jpg"><img src="docs/images/application-launcher.jpg" alt="VarAC Application Launcher configuration" width="100%"></a>
 
@@ -553,6 +558,7 @@ Rotation does not filter or shorten log lines. Set `LOG_MAX_SIZE_MB=0` to turn i
 ├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
 ├── Start_VarAC_QSY-CAT_Proxy.bat
 ├── Start_Proxy_GUI.bat
+├── Start_Proxy_GUI_from_VarAC.bat
 ├── proxy_config.ini
 ├── README.md
 ├── README.de.md

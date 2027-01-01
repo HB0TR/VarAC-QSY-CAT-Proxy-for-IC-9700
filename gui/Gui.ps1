@@ -7,10 +7,16 @@
 
 param(
     [string]$Root = (Split-Path -Parent $PSScriptRoot),
+    [switch]$FromVarAC,   # started by the applications launcher of VarAC
     [switch]$NoShow   # only defines everything, for the automatic tests
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Core.ps1')
+$script:CallName = 'Local\VarAC_QSY-CAT_Proxy_GUI_Call'
+if ($FromVarAC) {
+    # A window that is already open starts the proxy itself, no second window.
+    try { $call = [Threading.EventWaitHandle]::OpenExisting($script:CallName); [void]$call.Set(); exit 0 } catch [Threading.WaitHandleCannotBeOpenedException] { }
+}
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase, System.Windows.Forms
 
 if (-not ('QsyCatGui.ProxyHost' -as [type])) {
@@ -124,12 +130,13 @@ $script:Texts = @{
     CatNoFile = 'VarAC_cat_commands.ini wurde nicht gefunden. Die Datei liegt im Ordner von VarAC.', 'VarAC_cat_commands.ini was not found. The file is in the VarAC folder.'; CatPick = 'Datei wählen', 'Choose file'
     CatAdded = 'Der Abschnitt ist eingetragen, die alte Datei ist gesichert als {0}. Starte VarAC neu und wähle dort das Rig «{1}».', 'The section was added, the old file is saved as {0}. Restart VarAC and select the rig "{1}" there.'
     VaOk = '{0} passt zum Proxy', '{0} fits the proxy'; VaNone = 'VarAC wurde nicht gefunden. Wähle es aus, dann werden seine Einstellungen geprüft.', 'VarAC was not found. Choose it to have its settings checked.'
-    VaLauncher = 'VarAC startet selbst einen Proxy: {0}. Nimm in VarAC unter «Applications launcher» bei diesem Eintrag den Haken «Enable» weg, sonst laufen zwei Proxys gegeneinander.', 'VarAC starts a proxy itself: {0}. In VarAC, clear "Enable" for this entry in the "Applications launcher", otherwise two proxies get in each other''s way.'
+    VaLauncher = 'VarAC startet selbst einen Proxy: {0}. Trag in VarAC unter «Applications launcher» stattdessen {1} ein oder nimm dort den Haken «Enable» weg, sonst laufen zwei Proxys gegeneinander.', 'VarAC starts a proxy itself: {0}. In the "Applications launcher" of VarAC, enter {1} instead or clear "Enable" there, otherwise two proxies get in each other''s way.'
     VaNoCat = 'Die Frequenzsteuerung in VarAC steht auf «{0}», nötig ist CAT.', 'Frequency control in VarAC is set to "{0}", CAT is required.'; VaNoPtt = 'Die PTT in VarAC steht auf «{0}», nötig ist Hamlib.', 'PTT in VarAC is set to "{0}", Hamlib is required.'
     VaCatAddress = 'VarAC sucht die Frequenzsteuerung bei {0}, der Proxy ist bei {1}.', 'VarAC looks for frequency control at {0}, the proxy is at {1}.'; VaPttAddress = 'VarAC sucht die PTT bei {0}, der Proxy ist bei {1}.', 'VarAC looks for PTT at {0}, the proxy is at {1}.'
     VaRigRf = 'In VarAC ist das Rig «{0}» gewählt, für den 10-GHz-Modus muss es «{1}» sein.', 'The rig "{0}" is selected in VarAC, the 10 GHz mode needs "{1}".'; VaRigIf = 'In VarAC ist das Rig «{0}» gewählt, das nur zum 10-GHz-Modus passt. Dieser ist im Proxy ausgeschaltet.', 'The rig "{0}" is selected in VarAC. It fits only the 10 GHz mode, which is switched off in the proxy.'
     VaOffset = 'In VarAC steht der Offset auf {0} Hz, für den 10-GHz-Modus muss er 0 sein.', 'The offset in VarAC is {0} Hz, the 10 GHz mode needs 0.'
     OrderOk = 'VarAC ist noch nicht gestartet, der Proxy kommt zuerst', 'VarAC is not running yet, the proxy comes first'; OrderLate = 'VarAC läuft schon. Verbinde es nach dem Start des Proxys neu oder starte es neu.', 'VarAC is already running. Reconnect or restart it after the proxy has started.'
+    OrderCalled = 'VarAC hat dieses Programm gestartet und verbindet sich danach', 'VarAC has started this program and connects afterwards'
     OrderRun = 'Der Proxy läuft', 'The proxy is running'
     ComPort = 'COM-Port', 'COM port'; Baud = 'Baudrate', 'Baud rate'; Civ = 'CI-V-Adresse (hex)', 'CI-V address (hex)'; FreqTitle = 'Frequenzen in MHz', 'Frequencies in MHz'
     StartDownlink = 'Downlink beim Start', 'Downlink at the start'; Lo = 'LO des RX-Konverters', 'LO of the RX converter'; Delta = 'Abstand RX zu TX', 'RX to TX offset'; Behavior = 'Verhalten', 'Behavior'
@@ -139,6 +146,7 @@ $script:Texts = @{
     OptMode = 'Betriebsart-Befehle von VarAC ignorieren', 'Ignore mode commands from VarAC'; OptLog = 'Logdatei schreiben', 'Write a log file'; OptAuto = 'Proxy nach bestandener Prüfung starten', 'Start the proxy after a passed check'
     OptVarAc = 'VarAC automatisch starten', 'Start VarAC automatically'; VarAcFile = 'VarAC-Programm oder Verknüpfung', 'VarAC program or shortcut'; VarAcPick = 'Auswählen', 'Choose'
     VarAcNote = 'VarAC startet, sobald der Proxy läuft und das Funkgerät bereit ist. Läuft VarAC schon, wird es nicht noch einmal gestartet.', 'VarAC starts as soon as the proxy is running and the radio is ready. If VarAC is already running, it is not started again.'
+    VarAcCall = 'Umgekehrt geht es auch: Trag diese Datei in VarAC unter «Applications launcher» ein. VarAC öffnet dann dieses Fenster, und der Proxy startet ohne Klick.', 'It also works the other way round: enter this file in the "Applications launcher" of VarAC. VarAC then opens this window, and the proxy starts without a click.'; Copy = 'Kopieren', 'Copy'
     VarAcBad = 'Für den automatischen Start von VarAC fehlt das Programm. Wähle VarAC.exe oder eine Verknüpfung zu VarAC aus.', 'The program is missing for starting VarAC automatically. Choose VarAC.exe or a shortcut to VarAC.'
     OptUpdates = 'Beim Start nach Updates suchen', 'Look for updates at the start'; OptPre = 'Auch Vorabversionen anbieten', 'Also offer pre-releases'
     LogFileTitle = 'Logdatei', 'Log file'; LogFileName = 'Dateiname', 'File name'; LogSize = 'Neue Datei ab MB (0 = nie)', 'New file from MB (0 = never)'; LogCount = 'Alte Dateien behalten (1 bis 99)', 'Old files to keep (1 to 99)'
@@ -195,6 +203,8 @@ $script:Installed = Get-InstalledVersion $Root
 $script:ProxyHost = New-Object QsyCatGui.ProxyHost
 $script:State     = 'Stopped'      # Stopped, Starting, Running, Stopping
 $script:Status    = $null          # last @STATUS of the proxy
+$script:CallFile = Join-Path $Root 'Start_Proxy_GUI_from_VarAC.bat'   # for the applications launcher of VarAC
+$script:CallEvent = $null; $script:CalledByVarAc = [bool]$FromVarAC; $script:StartWanted = [bool]$FromVarAC
 $script:VarAcRuns = $true; $script:VarAcChecked = [Diagnostics.Stopwatch]::StartNew()   # looked up about once per second
 $script:StopSince = $null
 $script:StartedFollow = $false
@@ -343,9 +353,9 @@ function Get-KnownVarAcFiles { return @($script:Prefs.VarAcFile, $script:Prefs.C
 function Get-VarAcHints {
     $program = Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe'
     $folder = $(if ($script:Prefs.VarAcFile) { Split-Path -Parent (Resolve-VarAcProgram $script:Prefs.VarAcFile) } elseif ($program) { Split-Path -Parent $program })
-    $settings = $(if ($folder) { Read-VarAcSettings $folder })
+    $settings = $(if ($folder) { Read-VarAcSettings $folder $script:CallFile })
     if (-not $settings) { return $null }
-    return [pscustomobject]@{ File = Split-Path -Leaf $settings.File; Texts = @(Get-VarAcProblems $settings $script:Config | ForEach-Object { $values = $_.Values; T $_.Key @values }) }
+    return [pscustomobject]@{ File = Split-Path -Leaf $settings.File; Texts = @(Get-VarAcProblems $settings $script:Config | ForEach-Object { $values = @($_.Values) + $script:CallFile; T $_.Key @values }) }
 }
 function Show-VarAcProblems {
     $hints = Get-VarAcHints
@@ -403,6 +413,16 @@ function Step-Window {
         $script:VarAcChecked.Restart()
         $runs = Test-VarAcRunning $script:Prefs.VarAcFile
         if ($runs -ne $script:VarAcRuns) { $script:VarAcRuns = $runs; $changed = $true }
+        if (-not $runs) { $script:CalledByVarAc = $false }
+    }
+    # VarAC was started and wants the proxy. If the proxy is just stopping, it starts again afterwards.
+    if ($script:CallEvent -and $script:CallEvent.WaitOne(0)) { $script:CalledByVarAc = $true; $script:StartWanted = $true }
+    if ($script:StartWanted -and $script:UpdateState -ne 'Loading' -and -not $script:CloseWhenStopped) {
+        if ($script:State -in 'Starting', 'Running') { $script:StartWanted = $false }
+        elseif ($script:State -eq 'Stopped') {
+            $script:StartWanted = $false; Start-Proxy
+            if ($script:State -eq 'Stopped') { $script:Window.WindowState = 'Normal'; [void]$script:Window.Activate() }   # a problem to solve first
+        }
     }
     if ($script:State -ne 'Stopped' -and -not $script:ProxyHost.Running) {
         $script:ProxyHost.WaitForOutput()
@@ -472,6 +492,7 @@ function Start-Update {
             [void](Install-Update $Root $expanded $script:Installed)
         } catch { Show-Notice (T UpdateFailed $_.Exception.Message); return }
         finally { Remove-Item -LiteralPath $script:UpdateFolder -Recurse -Force -ErrorAction SilentlyContinue }
+        if ($script:CallEvent) { $script:CallEvent.Dispose(); $script:CallEvent = $null }
         if ($script:Mutex) { $script:Mutex.ReleaseMutex(); $script:Mutex.Dispose(); $script:Mutex = $null }
         Start-Process -FilePath (Join-Path $Root 'Start_Proxy_GUI.bat') -WorkingDirectory $Root -WindowStyle Hidden
         $script:Window.Close()
@@ -551,6 +572,7 @@ function Get-VarAcCheck {
 
 function Get-OrderCheck {
     if ($script:State -ne 'Stopped') { return New-Check 'Order' 'Ok' (T OrderRun) }
+    if ($script:CalledByVarAc) { return New-Check 'Order' 'Ok' (T OrderCalled) }
     if (Get-Process -Name 'VarAC' -ErrorAction SilentlyContinue) { New-Check 'Order' 'Hint' (T OrderLate) } else { New-Check 'Order' 'Ok' (T OrderOk) }
 }
 
@@ -650,6 +672,7 @@ function Show-Settings {
     foreach ($key in $script:OptionKeys.Keys) { $value = $c[$script:OptionKeys[$key]]; $UI[$key].IsChecked = $(if ($key -in 'OptRf', 'OptFollow') { $value -eq '1' } else { $value -ne '0' }) }
     foreach ($key in $script:PrefKeys.Keys) { $UI[$key].IsChecked = [bool]$script:Prefs[$script:PrefKeys[$key]] }
     $UI.VarAcBox.Text = $(if ($script:Prefs.VarAcFile) { $script:Prefs.VarAcFile } else { Find-VarAcFile (Get-KnownVarAcFiles) 'VarAC.exe' })
+    $UI.CallBox.Text = $script:CallFile
     $UI.SaveText.Text = T SaveNote
     Update-Plan; Show-Page 'Settings'
 }
@@ -736,6 +759,7 @@ $UI.VarAcPick.Add_Click({ Invoke-Safely {
     $file = Select-VarAcProgram
     if ($file) { $UI.VarAcBox.Text = $file }
 } })
+$UI.CallCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($script:CallFile) } })
 $UI.VarAcButton.Add_Click({ Invoke-Safely { Invoke-VarAcButton } })
 $UI.SaveButton.Add_Click({ Invoke-Safely { Save-Settings } })
 foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
@@ -755,7 +779,7 @@ $script:Timer.Add_Tick({ Invoke-Safely { Step-Window } })
 
 $script:Window.Add_ContentRendered({ Invoke-Safely {
     Find-Update; Invoke-Checks; $script:Timer.Start()
-    if (@($script:Checks | Where-Object Blocks).Count -gt 0) { Show-Page 'Check' } elseif ($script:Prefs.AutoStart) { Start-Proxy }
+    if (@($script:Checks | Where-Object Blocks).Count -gt 0) { Show-Page 'Check' } elseif ($script:Prefs.AutoStart -and -not $script:StartWanted) { Start-Proxy }
 } })
 $script:Window.Add_Closing({
     param($s, $e)
@@ -775,7 +799,9 @@ if ($NoShow) { return }
 $script:Mutex = New-Object Threading.Mutex $false, 'Local\VarAC_QSY-CAT_Proxy_GUI'
 $free = $false
 try { $free = $script:Mutex.WaitOne(3000) } catch [Threading.AbandonedMutexException] { $free = $true }
+if (-not $free -and $FromVarAC) { exit 0 }
 if (-not $free) { [void][Windows.MessageBox]::Show((T AlreadyOpen), $script:Window.Title); exit 0 }
+$script:CallEvent = New-Object Threading.EventWaitHandle $false, 'AutoReset', $script:CallName
 [void]$script:Window.ShowDialog()
 $script:Timer.Stop()
 if ($script:Mutex) { $script:Mutex.ReleaseMutex() }

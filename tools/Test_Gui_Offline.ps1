@@ -89,7 +89,7 @@ try {
 
     $root = Join-Path $temp 'installed'; $download = Join-Path $temp 'download'; $source = Join-Path $temp 'source'
     foreach ($folder in $root, $download, $source) { New-Item -ItemType Directory -Path $folder | Out-Null }
-    foreach ($name in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'Start_Proxy_GUI.bat', 'proxy_config.ini', 'CITATION.cff', 'gui') {
+    foreach ($name in 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1', 'Start_Proxy_GUI.bat', 'Start_Proxy_GUI_from_VarAC.bat', 'proxy_config.ini', 'CITATION.cff', 'gui') {
         Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $root -Recurse
         Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $source -Recurse
     }
@@ -345,6 +345,25 @@ namespace QsyCatSimulation
     Assert (-not $log.Contains('@STATUS')) 'status lines are not in the log file'
     Show-Page 'Log'; Save-Screenshot '6_Log'
     Save-Report; Assert (@(Get-ChildItem -LiteralPath $live -Filter 'QSY-CAT_Report_*.zip').Count -eq 1) 'package for a bug report is saved'
+
+    # VarAC opens the program through its applications launcher while the window is open.
+    $script:CallEvent = New-Object Threading.EventWaitHandle $false, 'AutoReset', $script:CallName
+    $own = (Resolve-Path -LiteralPath (Join-Path $repo 'Start_Proxy_GUI_from_VarAC.bat')).Path
+    $info = New-Object Diagnostics.ProcessStartInfo 'cmd.exe', "/c `"`"$own`"`""; $info.UseShellExecute = $false; $info.CreateNoWindow = $true
+    [Diagnostics.Process]::Start($info).WaitForExit()
+    Wait-Ui { $script:State -eq 'Running' } 'the call from VarAC starts the proxy in the open window without a click'
+    Assert ($script:CalledByVarAc -and -not $script:StartWanted -and [IO.File]::ReadAllText($starts) -eq 'x') 'VarAC is not opened a second time'
+    Stop-Proxy; [void]$script:CallEvent.Set()
+    Wait-Ui { $script:State -eq 'Starting' } 'a call while the proxy is stopping starts it again afterwards'
+    Wait-Ui { $script:State -eq 'Running' } 'and it runs'
+    [void]$script:CallEvent.Set(); Step-Ui 500; Assert ($script:State -eq 'Running' -and -not $script:StartWanted) 'a call while the proxy is running changes nothing'
+    Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops again'
+    $script:Config = Read-ProxyConfig $liveIni
+    $entry = Join-Path $fakeFolder 'VarAC_applications_launcher.conf'; [IO.File]::WriteAllText($entry, "$($script:CallFile)||15|0|0|0|1`r`n"); Invoke-Checks
+    Assert ((Get-Check 'VarAc').Result -eq 'Ok' -and (Get-Check 'Order').Text -eq (T OrderCalled)) 'the own entry in the launcher is fine'
+    [IO.File]::WriteAllText($entry, "C:\Old\Start_Proxy_GUI.bat||5|0|1|1|1`r`n"); Invoke-Checks
+    Assert ((Get-Check 'VarAc').Text.Contains($script:CallFile)) 'for another proxy the warning names the right file'
+    [IO.File]::Delete($entry)
 
     # VarAC ends the connection: the proxy still stops by itself.
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts again'

@@ -172,7 +172,7 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V5.08-beta von selbst.
 *Automatischer Test mit simuliertem Funkgerät, darum mit anderen Netzwerkports.*
 
 - **Betrieb:** startet und stoppt den Proxy, startet VarAC, solange es nicht läuft, und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. RX liest der Proxy etwa einmal pro Sekunde aus, solange nicht gesendet wird. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Bleibt RX danach zwei Sekunden gleich, liest der Proxy TX einmal aus. Dafür wählt er kurz die TX-Seite, was am Display des Funkgeräts zu sehen ist. Klappt das Auslesen nicht, bittet dich das Fenster, TX am Funkgerät abzulesen. Die Bereichsprüfung des Proxys vor dem Senden verwendet den ausgelesenen Wert. Das ist am IC-9700 getestet, auch mit verbundenem VarAC.
-- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC, die Einstellungen in VarAC und die Startreihenfolge. Die Dateien von VarAC werden für die Prüfung der Einstellungen nur gelesen. Du bekommst einen Hinweis, wenn VarAC selbst noch einen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
+- **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC, die Einstellungen in VarAC und die Startreihenfolge. Die Dateien von VarAC werden für die Prüfung der Einstellungen nur gelesen. Du bekommst einen Hinweis, wenn VarAC noch einen anderen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
 - **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Falsche Eingaben werden abgelehnt. Auf Wunsch startet das Programm auch VarAC automatisch, sobald das Funkgerät bereit ist. Dafür wählst du VarAC.exe oder eine Verknüpfung aus. Kommentare in der Datei bleiben stehen.
 - **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 
@@ -194,7 +194,12 @@ Die Menü- und Feldnamen stehen hier so, wie VarAC sie auf Englisch anzeigt.
 
 Wähle **VARA SAT** als Modem-Anwendung.
 
-Verwendest du das Fenster (`Start_Proxy_GUI.bat`), darf VarAC den Proxy nicht selbst starten. Nimm dann bei dieser Zeile den Haken **Enable** weg, auch wenn dort noch eine ältere Version des Proxys steht. Die Abbildung zeigt den Betrieb ohne Fenster.
+Mit dem Fenster gibt es zwei Wege. Beide kannst du auch zusammen einrichten, doppelt startet nichts:
+
+1. **Das Fenster startet VarAC:** mit dem Knopf **VarAC starten** oder automatisch (Einstellungen).
+2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf etwa 15 Sekunden und **Enable** ein, die übrigen Haken bleiben aus. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
+
+Ein älterer Proxy darf im Applications Launcher nicht mehr eingetragen sein. Die Abbildung zeigt den Betrieb ohne Fenster.
 
 <a href="docs/images/application-launcher.jpg"><img src="docs/images/application-launcher.jpg" alt="Einstellungen im Application Launcher von VarAC" width="100%"></a>
 
@@ -573,6 +578,7 @@ Beim Rotieren werden keine Logzeilen gefiltert oder gekürzt. `LOG_MAX_SIZE_MB=0
 ├── VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1
 ├── Start_VarAC_QSY-CAT_Proxy.bat
 ├── Start_Proxy_GUI.bat
+├── Start_Proxy_GUI_from_VarAC.bat
 ├── proxy_config.ini
 ├── README.md
 ├── README.de.md

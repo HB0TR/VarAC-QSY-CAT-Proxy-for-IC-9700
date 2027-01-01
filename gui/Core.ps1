@@ -219,7 +219,8 @@ function Test-VarAcRunning([string]$Path) {
 
 # Reads the settings of VarAC that matter for the proxy. Nothing is written there.
 # VarAC.ini.default names the profile VarAC uses; without it, that is VarAC.ini.
-function Read-VarAcSettings([string]$Folder) {
+# $Own is the file of this program for the applications launcher. Any other proxy there is reported.
+function Read-VarAcSettings([string]$Folder, [string]$Own = '') {
     $name = 'VarAC.ini'; $default = Join-Path $Folder 'VarAC.ini.default'
     if (Test-Path -LiteralPath $default) {
         $line = @([IO.File]::ReadAllLines($default) | Where-Object { $_.Trim() })[0]
@@ -237,7 +238,7 @@ function Read-VarAcSettings([string]$Folder) {
     if ($settings['OTHER/ApplicationsLauncherEnabled'] -eq 'ON' -and (Test-Path -LiteralPath $launcher)) {
         foreach ($line in [IO.File]::ReadAllLines($launcher)) {
             $field = $line.Split('|')
-            if ($field.Count -ge 7 -and $field[6].Trim() -ne '0' -and "$($field[0]) $($field[1])" -match 'QSY-?CAT|Start_Proxy_GUI') { $settings.ProxyEntry = $field[0].Trim(); break }
+            if ($field.Count -ge 7 -and $field[6].Trim() -ne '0' -and "$($field[0]) $($field[1])" -match 'QSY-?CAT|Start_Proxy_GUI' -and $field[0].Trim().Trim('"') -ne $Own) { $settings.ProxyEntry = $field[0].Trim(); break }
         }
     }
     return $settings
