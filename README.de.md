@@ -197,7 +197,7 @@ Wähle **VARA SAT** als Modem-Anwendung.
 Mit dem Fenster gibt es zwei Wege. Beide kannst du auch zusammen einrichten, doppelt startet nichts:
 
 1. **Das Fenster startet VarAC:** mit dem Knopf **VarAC starten** oder automatisch (Einstellungen).
-2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf etwa 15 Sekunden und **Enable** ein, die übrigen Haken bleiben aus. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
+2. **VarAC startet das Fenster:** Trag im Applications Launcher die Datei `Start_Proxy_GUI_from_VarAC.bat` mit dem ganzen Pfad ein. Den Pfad kannst du in den Einstellungen des Fensters kopieren. Setze **Wait time** auf etwa 15 Sekunden und die Haken **Enable** und oben **Enable applications launcher**. Die übrigen Haken bleiben leer. Das Fenster öffnet sich, und der Proxy startet ohne Klick. Ist es schon offen, startet dort nur der Proxy.
 
 Ein älterer Proxy darf im Applications Launcher nicht mehr eingetragen sein. Die Abbildung zeigt den Betrieb ohne Fenster.
 

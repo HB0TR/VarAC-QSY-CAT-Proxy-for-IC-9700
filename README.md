@@ -195,7 +195,7 @@ Use **VARA SAT** as the modem application.
 With the window there are two ways. You can also set up both, nothing starts twice:
 
 1. **The window starts VarAC:** with the button **Start VarAC** or automatically (settings).
-2. **VarAC starts the window:** enter the file `Start_Proxy_GUI_from_VarAC.bat` with its full path in the Application Launcher. You can copy the path in the settings of the window. Set **Wait time** to about 15 seconds and tick **Enable**, leave the other boxes clear. The window opens and the proxy starts without a click. If it is open already, only the proxy starts there.
+2. **VarAC starts the window:** enter the file `Start_Proxy_GUI_from_VarAC.bat` with its full path in the Application Launcher. You can copy the path in the settings of the window. Set **Wait time** to about 15 seconds and tick **Enable** and, at the top, **Enable applications launcher**. Leave the other boxes clear. The window opens and the proxy starts without a click. If it is open already, only the proxy starts there.
 
 An older proxy must no longer be listed in the Application Launcher. The picture shows operation without the window.
 
