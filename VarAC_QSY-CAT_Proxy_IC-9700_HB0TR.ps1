@@ -116,6 +116,9 @@ namespace QO100CatProxyV508
         private long lastRxHz = -1;
         private bool pttState = false;
         private long lastTxHz = -1;
+        private long shownTxHz = -1;       // TX as read from the radio, only for the status line; -1 = unknown
+        private int shownTxFailures = 0;
+        private readonly Stopwatch sinceShownRx = Stopwatch.StartNew(), sinceShownTx = Stopwatch.StartNew();
         private bool stopRequested = false;
         private bool catWasConnected = false;
 
@@ -242,6 +245,7 @@ namespace QO100CatProxyV508
                     PumpHamlib();
                     PumpRadioRaw();
                     PollRxVfoForFollow();
+                    PollForDisplay();
 
                     // V5.03: VarAC's Application Launcher may close the CAT socket
                     // without generating a read exception. Poll it explicitly so the
@@ -319,8 +323,8 @@ namespace QO100CatProxyV508
         {
             if (!StatusLines) return;
             string status = String.Format(CultureInfo.InvariantCulture,
-                "@STATUS rx={0} tx={1} ptt={2} cat={3} ham={4}",
-                lastRxHz,lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0);
+                "@STATUS rx={0} tx={1} ptt={2} cat={3} ham={4} txread={5}",
+                lastRxHz,shownTxHz > 0 ? shownTxHz : lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0,shownTxHz > 0 ? 1 : 0);
             if (status == lastStatus) return;
             lastStatus = status;
             WriteConsole(status);
@@ -458,7 +462,7 @@ namespace QO100CatProxyV508
                 return false;
             }
 
-            lastTxHz = d1Hz;
+            lastTxHz = d1Hz; shownTxHz = -1;
             Log(String.Format("INIT OK: D1/TX = {0:F6} MHz",d1Hz/1000000.0));
 
             // 5) Return to D0 and verify D0 did not move after the D1 write.
@@ -1099,7 +1103,7 @@ namespace QO100CatProxyV508
                 "SAT QSY 5/5 select D0/RX again (07 D0)")) return false;
 
             lastRxHz = rxHz;
-            lastTxHz = txHz;
+            lastTxHz = txHz; shownTxHz = -1;
 
             Log("SAT SET OK: D0/RX and D1/TX acknowledged with FB; D0/RX selected.");
             return true;
@@ -1144,6 +1148,38 @@ namespace QO100CatProxyV508
             if (hz >= txMin && hz <= txMax) { followPendingRxHz = -1; return; }
             lastRxHz = hz; freshRxHz = hz;
             FollowRxVfo();
+        }
+
+        // Only for the window: reads RX and TX about once per second. Neither 03 nor 1C 03
+        // selects another side, so the display of the radio stays as it is. The TX value is
+        // not used for PTT or TX follow.
+        private void PollForDisplay()
+        {
+            if (!StatusLines || pttState || catPttOn) return;
+            if (sinceCatFrame.ElapsedMilliseconds < followCatQuietMs || radio.BytesToRead > 0) return;
+            if (app != null && (appBuffer.Count > 0 || app.DataAvailable)) return;
+
+            long hz=-1;
+            // With VarAC and TX follow, PollRxVfoForFollow reads RX already.
+            if (!(TxFollowsRxVfo && app != null) && sinceReadback.ElapsedMilliseconds >= followPollMs &&
+                sinceShownRx.ElapsedMilliseconds >= followPollMs)
+            {
+                sinceShownRx.Restart();
+                byte[] rx = SendQuery(BuildCommand(new byte[]{0x03}),0x03,300,false);
+                if (rx != null && rx.Length >= 11 && TryDecodeBcdFrequency(rx,5,out hz) && hz > 0 &&
+                    !(hz >= txMin && hz <= txMax)) lastRxHz = hz; // otherwise D1/TX is selected at the radio
+            }
+
+            if (sinceShownTx.ElapsedMilliseconds < (shownTxFailures >= 3 ? 30*followPollMs : followPollMs)) return;
+            sinceShownTx.Restart();
+            hz = -1;
+            byte[] tx = SendQuery(BuildCommand(new byte[]{0x1C,0x03}),0x1C,300,false);
+            bool ok = tx != null && tx.Length == 12 && tx[5] == 0x03 && TryDecodeBcdFrequency(tx,6,out hz) &&
+                hz >= txMin && hz <= txMax;
+            shownTxHz = ok ? hz : -1;
+            if (ok) { shownTxFailures = 0; return; }
+            if (++shownTxFailures == 3)
+                Log("TX DISPLAY: no usable answer to 1C 03" + (tx != null ? " (" + Hex(tx) + ")" : "") + "; the window shows TX only after the proxy has set it.");
         }
 
         // Called after each D0/RX readback, by VarAC or by the proxy itself. Retunes D1/TX
@@ -1191,7 +1227,7 @@ namespace QO100CatProxyV508
                 "TX FOLLOW 1/3 select D1/TX (07 D1)");
             if (ok) ok = SendAckCommand(BuildSetFreq05(txHz),700,
                 "TX FOLLOW 2/3 set D1/TX frequency (05)");
-            if (ok) lastTxHz = txHz;
+            if (ok) { lastTxHz = txHz; shownTxHz = -1; }
 
             // Always return to D0/RX, even if selecting or setting D1/TX failed.
             bool d0Ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,

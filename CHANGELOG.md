@@ -10,6 +10,7 @@ All notable changes to this project will be documented in this file.
 - Graphical interface in Windows PowerShell, started with `Start_Proxy_GUI.bat`, in English and German: start and stop, frequencies, connections, start check, settings, log and updates from GitHub after a click. Nothing has to be installed. Tested on an IC-9700 in receive only, without VarAC; not tested yet while transmitting.
 - The proxy can be asked to stop from outside. It then sends PTT OFF, up to three times until the radio confirms it, and ends.
 - The proxy reads USB SEND from the radio at every start, with DTR and RTS LOW. It does not start if USB SEND is set to USB (A), because DTR or RTS could then key the transmitter.
+- With `-StatusLines`, so also in the window, the proxy reads RX and TX about once per second, also without VarAC but never while transmitting. TX is read with `1C 03`, which does not switch the selected side. Tested only with a simulated radio.
 - `-StatusLines` prints machine-readable `@STATUS` lines to the console, never to the log file.
 - Offline test of the real window and the real proxy script with a simulated radio.
 

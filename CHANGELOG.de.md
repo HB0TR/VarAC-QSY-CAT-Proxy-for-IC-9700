@@ -10,6 +10,7 @@ Hier stehen alle wichtigen Änderungen an diesem Projekt.
 - Grafische Oberfläche in Windows PowerShell, Start mit `Start_Proxy_GUI.bat`, auf Deutsch und Englisch: Start und Stopp, Frequenzen, Verbindungen, Startprüfung, Einstellungen, Log und Updates von GitHub nach einem Klick. Installieren muss man nichts. An einem IC-9700 nur im Empfang und ohne VarAC getestet, noch nicht beim Senden.
 - Der Proxy lässt sich von aussen stoppen. Er sendet dann PTT OFF, bis zu dreimal, bis das Funkgerät es bestätigt, und endet.
 - Der Proxy liest USB SEND bei jedem Start am Funkgerät aus, mit DTR und RTS auf LOW. Er startet nicht, wenn USB SEND auf USB (A) steht, weil DTR oder RTS dann den Sender tasten könnten.
+- Mit `-StatusLines`, also auch im Fenster, liest der Proxy RX und TX etwa einmal pro Sekunde aus, auch ohne VarAC, aber nie beim Senden. TX kommt über `1C 03`, das die gewählte Seite nicht umschaltet. Nur mit einem simulierten Funkgerät getestet.
 - `-StatusLines` gibt maschinenlesbare Zeilen mit `@STATUS` in der Konsole aus, nie in der Logdatei.
 - Offline-Test mit dem echten Fenster, dem echten Proxy-Skript und einem simulierten Funkgerät.
 

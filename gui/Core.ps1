@@ -209,8 +209,8 @@ function Add-CatSection([string]$Path, [string]$SectionFile) {
 # ---- Proxy output -----------------------------------------------------------
 
 function ConvertFrom-StatusLine([string]$Line) {
-    if ($Line -notmatch '^@STATUS rx=(-?\d+) tx=(-?\d+) ptt=([01]) cat=([01]) ham=([01])$') { return $null }
-    return [pscustomobject]@{ Rx = [long]$Matches[1]; Tx = [long]$Matches[2]; Ptt = $Matches[3] -eq '1'; Cat = $Matches[4] -eq '1'; Ham = $Matches[5] -eq '1' }
+    if ($Line -notmatch '^@STATUS rx=(-?\d+) tx=(-?\d+) ptt=([01]) cat=([01]) ham=([01])(?: txread=([01]))?$') { return $null }
+    return [pscustomobject]@{ Rx = [long]$Matches[1]; Tx = [long]$Matches[2]; Ptt = $Matches[3] -eq '1'; Cat = $Matches[4] -eq '1'; Ham = $Matches[5] -eq '1'; TxRead = $Matches[6] -eq '1' }
 }
 
 function Get-LogCategory([string]$Message) {

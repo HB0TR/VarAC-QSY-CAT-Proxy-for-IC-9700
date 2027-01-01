@@ -225,11 +225,10 @@ function Show-Page([string]$Name) {
     if ($Name -eq 'Log') { Show-LogEnd }
 }
 
-# The radio may move TX itself when RX is turned (SAT tracking), and the proxy does not read
-# TX back, because that briefly switches the display of the radio. So TX is only certain
-# while RX is where it was when TX was set, or where a QSY puts it.
+# The radio may move TX itself when RX is turned (SAT tracking). If it does not report TX,
+# TX is only certain while RX is where it was when TX was set, or where a QSY puts it.
 function Test-TxKnown($Status) {
-    return $Status.Rx -eq $script:RxAtTx -or ($script:Config -and "$($Status.Rx - $Status.Tx)" -eq $script:Config.RX_TX_DELTA_HZ)
+    return $Status.TxRead -or $Status.Rx -eq $script:RxAtTx -or ($script:Config -and "$($Status.Rx - $Status.Tx)" -eq $script:Config.RX_TX_DELTA_HZ)
 }
 # Closing cuts off VarAC only if it is connected. Otherwise there is nothing to ask.
 function Test-AskBeforeClosing { return $script:State -eq 'Running' -and $script:Status -and ($script:Status.Cat -or $script:Status.Ham) }
@@ -259,7 +258,7 @@ function Update-RunPage {
     $known = -not $status -or $tx -le 0 -or (Test-TxKnown $status)
     $UI.TxText.Text = $(if ($known) { & $show $tx } else { T TxUnknown })
     $UI.TxText.FontSize = $(if ($known) { 25 } else { 17 }); $UI.TxText.Foreground = $(if ($known) { $Yellow } else { $Dim })
-    $UI.TxLabel.Text = T $(if ($status -and $known) { 'TxSet' } else { 'TxPlan' })
+    $UI.TxLabel.Text = T $(if ($status -and $known -and -not $status.TxRead) { 'TxSet' } else { 'TxPlan' })
 
     $sending = $live -and $status.Ptt
     $UI.PttText.Text = T $(if ($sending) { 'Sending' } elseif ($live) { 'Receiving' } else { 'NoRadio' })
@@ -295,7 +294,7 @@ function Add-Event([string]$Key, [string]$Time = (Get-Date).ToString('HH:mm:ss')
 function Add-ProxyLine([string]$Line) {
     $status = ConvertFrom-StatusLine $Line
     if ($status) {
-        if (-not $script:Status -or $status.Tx -ne $script:Status.Tx) { $script:RxAtTx = $status.Rx }
+        if (-not $status.TxRead -and (-not $script:Status -or (-not $script:Status.TxRead -and $status.Tx -ne $script:Status.Tx))) { $script:RxAtTx = $status.Rx }
         $script:Status = $status; return
     }
     if ($Line.Trim() -eq '') { return }

@@ -47,8 +47,8 @@ try {
     Assert (((ConvertTo-PortList $devices | ForEach-Object { $_.Port + $_.Side }) -join ',') -eq 'COM4A,COM3B,COM7') 'CI-V port is recognized'
 
     # ---- Proxy output
-    $status = ConvertFrom-StatusLine '@STATUS rx=433595000 tx=-1 ptt=1 cat=0 ham=1'
-    Assert ($status.Rx -eq 433595000 -and $status.Tx -eq -1 -and $status.Ptt -and -not $status.Cat -and $status.Ham) 'status line'
+    $status = ConvertFrom-StatusLine '@STATUS rx=433595000 tx=-1 ptt=1 cat=0 ham=1 txread=1'
+    Assert ($status.Rx -eq 433595000 -and $status.Tx -eq -1 -and $status.Ptt -and -not $status.Cat -and $status.Ham -and $status.TxRead) 'status line'
     Assert ((Get-LogCategory 'PTT TX ON (1C 00 01) | TX FE FE') -eq 'PTT' -and (Get-LogCategory 'PTT OFF ERROR: radio did not acknowledge TX OFF.') -eq 'Error') 'log categories'
     # The window depends on these log lines; a renamed line must fail here.
     $proxyText = [IO.File]::ReadAllText((Join-Path $repo 'VarAC_QSY-CAT_Proxy_IC-9700_HB0TR.ps1'))
@@ -137,8 +137,16 @@ namespace QsyCatSimulation
         public void Open() { if (DtrEnable || RtsEnable) throw new Exception("DTR and RTS must be LOW when the port opens."); IsOpen = true; } public void Close() { IsOpen = false; } public void Dispose() { }
         public int BytesToRead { get { return rx.Count; } }
         public int Read(byte[] b, int offset, int count) { int n = 0; while (n < count && rx.Count > 0) b[offset + n++] = rx.Dequeue(); return n; }
+        // The test turns the knob with a file. The radio moves TX along, as with SAT tracking NOR.
+        private void TurnKnob()
+        {
+            string knob = Environment.GetEnvironmentVariable("QSYCAT_TEST_KNOB");
+            if (!System.IO.File.Exists(knob)) return;
+            System.IO.File.Delete(knob); d0 += 2000; d1 += 2000;
+        }
         public void Write(byte[] f, int offset, int count)
         {
+            TurnKnob();
             for (int i = 0; i < count; i++) rx.Enqueue(f[offset + i]);
             string p = BitConverter.ToString(f, 4, count - 5).Replace("-", " ");
             if (p == "1A 05 01 20")
@@ -159,6 +167,13 @@ namespace QsyCatSimulation
             else if (p == "04") Reply(0x04, 0x01, 0x02);
             else if (p == "1A 06") Reply(0x1A, 0x06, 0x01, 0x02);
             else if (p == "1C 00") Reply(0x1C, 0x00, 0x00);
+            else if (p == "1C 03" && !DtrEnable) Reply(0xFA);
+            else if (p == "1C 03")
+            {
+                long hz = d1; byte[] o = new byte[7]; o[0] = 0x1C; o[1] = 0x03;
+                for (int i = 2; i < 7; i++) { o[i] = (byte)(((hz / 10 % 10) << 4) | (hz % 10)); hz /= 100; }
+                Reply(o);
+            }
             else if (p == "03")
             {
                 long hz = selected == 0xD0 ? d0 : d1; byte[] o = new byte[6]; o[0] = 0x03;
@@ -249,22 +264,27 @@ namespace QsyCatSimulation
     Assert ((Get-Check 'Freq').Blocks) 'a frequency outside the window blocks the start'
     Show-Settings; $UI.DlBox.Text = '10489.595'; Save-Settings
 
+    $env:QSYCAT_TEST_KNOB = Join-Path $temp 'knob'
     $env:QSYCAT_TEST_USB_SEND = '2'; Start-Proxy
     Wait-Ui { $script:State -eq 'Stopped' } 'proxy ends when USB SEND is set to its port'
     Assert ($script:ProxyHost.ExitCode -ne 0 -and $UI.NoticeText.Text -eq (T EvUsbSend)) 'the window says what to change'
     Save-Screenshot '4_Betrieb_USB_SEND'
     $env:QSYCAT_TEST_USB_SEND = 'FA'; Start-Proxy
     Wait-Ui { $script:State -eq 'Running' } 'without an answer about USB SEND the proxy works with DTR and RTS LOW'
+    [IO.File]::WriteAllText($env:QSYCAT_TEST_KNOB, '')
+    Wait-Ui { $UI.RxText.Text -eq '433,597000 MHz' -and $UI.TxText.Text -eq (T TxUnknown) } 'RX follows the knob, TX is not guessed if the radio does not report it'
     Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops'
     $env:QSYCAT_TEST_USB_SEND = '4'; $script:EventRows.Clear(); Start-Proxy
     Wait-Ui { $script:State -eq 'Running' } 'proxy starts and reports the radio ready'
     Wait-Ui { $script:Status -and $script:Status.Rx -eq 433595000 -and $script:Status.Tx -eq 144095000 } 'frequencies arrive in the window'
     Assert ((Get-Check 'Net').Result -eq 'Ok' -and (Test-ProxyRunning)) 'running proxy is recognized'
+    [IO.File]::WriteAllText($env:QSYCAT_TEST_KNOB, '')
+    Wait-Ui { $UI.RxText.Text -eq '433,597000 MHz' -and $UI.TxText.Text -eq '144,097000 MHz' -and $UI.TxLabel.Text -eq (T TxPlan) } 'RX and TX follow the knob, also without VarAC'
     $varac = Connect-Tcp 19701; $ham = Connect-Tcp 14532
     Wait-Ui { $script:Status.Cat -and $script:Status.Ham } 'VarAC connections are shown'
     $qsy = [byte[]](0xFE,0xFE,0xA2,0xE0,0x25,0x00,0x55,0x97,0x95,0x48,0x10,0xFD)   # 10489.597550 MHz in 10 Hz units
     $varac.GetStream().Write($qsy, 0, $qsy.Length)
-    Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 } 'QSY is shown'
+    Wait-Ui { $script:Status.Rx -eq 433597550 -and $script:Status.Tx -eq 144097550 -and $script:Status.TxRead } 'QSY is shown'
     Save-Screenshot '4_Betrieb_Empfang'
     Set-Language 'en'; Update-RunPage; Save-Screenshot '4_Operation_receive'; Set-Language 'de'; Update-RunPage
     Assert ($UI.TxText.Text -eq '144,097550 MHz' -and (Test-AskBeforeClosing)) 'TX is shown after a QSY, closing asks while VarAC is connected'
@@ -324,7 +344,7 @@ namespace QsyCatSimulation
     Write-Host 'Offline window test OK; no radio port opened.'
 }
 finally {
-    $env:QSYCAT_TEST_USB_SEND = $null
+    $env:QSYCAT_TEST_USB_SEND = $null; $env:QSYCAT_TEST_KNOB = $null
     foreach ($c in $script:clients) { $c.Close() }
     foreach ($p in $children) { if (-not $p.HasExited) { $p.Kill() } }
     if ($script:ProxyHost -and $script:ProxyHost.Running) { $script:ProxyHost.Kill() }
