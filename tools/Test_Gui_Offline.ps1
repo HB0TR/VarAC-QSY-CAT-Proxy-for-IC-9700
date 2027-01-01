@@ -277,6 +277,7 @@ namespace QsyCatSimulation
     $env:QSYCAT_TEST_USB_SEND = 'FA'; Start-Proxy
     Wait-Ui { $script:State -eq 'Running' } 'without an answer about USB SEND the proxy works with DTR and RTS LOW'
     Wait-Ui { (Test-Path -LiteralPath $starts) -and (Test-VarAcRunning $link) } 'VarAC is started through the shortcut when the radio is ready'
+    Assert (-not $UI.VarAcButton.IsVisible) 'no button while VarAC is running'
     [IO.File]::WriteAllText($env:QSYCAT_TEST_KNOB, '')
     Wait-Ui { $UI.RxText.Text -eq '433,597000 MHz' -and $UI.TxText.Text -eq (T TxUnknown) } 'RX follows the knob, an old TX value is not shown if TX cannot be read'
     Stop-Proxy; Wait-Ui { $script:State -eq 'Stopped' } 'and stops'
@@ -322,6 +323,11 @@ namespace QsyCatSimulation
     Assert (-not (Test-AskBeforeClosing)) 'closing does not ask without VarAC'
     Assert ([IO.File]::ReadAllText($starts) -eq 'x') 'VarAC is not started again while it is running'
     Get-Process -Name 'QsyCat Fake VarAC' | Stop-Process -Force; $script:Prefs.VarAcFile = $fake
+    Wait-Ui { $UI.VarAcButton.IsVisible } 'the button to start VarAC appears when VarAC is not running'
+    Save-Screenshot '4_Betrieb_VarAC_starten'
+    $UI.VarAcButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
+    Wait-Ui { [IO.File]::ReadAllText($starts) -eq 'xx' -and -not $UI.VarAcButton.IsVisible } 'the button starts VarAC.exe in its own folder and disappears'
+    Step-Ui 1500; Assert (-not $UI.VarAcButton.IsVisible) 'the button stays away while VarAC is running'
     $varac = Connect-Tcp 19701; Wait-Ui { $script:Status -and $script:Status.Cat } 'VarAC connects again'
     $varac.Close(); Wait-Ui { $script:State -eq 'Stopped' } 'proxy stops together with VarAC'
 
@@ -346,7 +352,6 @@ namespace QsyCatSimulation
     # Closing without VarAC: no question, the proxy ends first and then the window.
     $script:Update = $null; $script:UpdateState = 'Off'; $script:closed = $false; $script:Window.Add_Closed({ $script:closed = $true })
     Start-Proxy; Wait-Ui { $script:State -eq 'Running' } 'proxy starts for the last test'
-    Wait-Ui { [IO.File]::ReadAllText($starts) -eq 'xx' } 'VarAC.exe is started directly in its own folder'
     $script:Window.Close()
     Wait-Ui { $script:closed } 'closing stops the proxy and then closes the window'
     Assert (-not $script:ProxyHost.Running -and $script:ProxyHost.ExitCode -eq 0) 'the proxy has ended without an error'

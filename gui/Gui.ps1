@@ -65,7 +65,7 @@ namespace QsyCatGui
 
 $script:Texts = @{
     TabRun = 'Betrieb', 'Operation'; TabCheck = 'Startprüfung', 'Start check'; TabSettings = 'Einstellungen', 'Settings'; TabLog = 'Log', 'Log'
-    Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'
+    Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'; StartVarAc = 'VarAC starten', 'Start VarAC'
     Stopped = 'Proxy gestoppt', 'Proxy stopped'; Starting = 'Proxy startet', 'Proxy starting'; Running = 'Proxy läuft', 'Proxy running'; Stopping = 'Proxy stoppt', 'Proxy stopping'
     TitleStopped = 'Der Proxy ist gestoppt', 'The proxy is stopped'; TitleStarting = 'Der Proxy startet', 'The proxy is starting'
     TitleRunning = 'Der Proxy läuft', 'The proxy is running'; TitleStopping = 'Der Proxy wird gestoppt', 'The proxy is being stopped'
@@ -188,6 +188,7 @@ $script:Installed = Get-InstalledVersion $Root
 $script:ProxyHost = New-Object QsyCatGui.ProxyHost
 $script:State     = 'Stopped'      # Stopped, Starting, Running, Stopping
 $script:Status    = $null          # last @STATUS of the proxy
+$script:VarAcRuns = $true; $script:VarAcChecked = [Diagnostics.Stopwatch]::StartNew()   # looked up about once per second while the proxy is running
 $script:StopSince = $null
 $script:StartedFollow = $false
 $script:CloseWhenStopped = $false
@@ -246,6 +247,8 @@ function Update-RunPage {
     $UI.RunButton.Background = $(if ($stop) { '#8F2530' } else { $Yellow })
     $UI.RunButton.BorderBrush = $(if ($stop) { '#C9414E' } else { $Yellow })
     $UI.RunButton.Foreground = $(if ($stop) { '#FFFFFF' } else { '#1B1500' })
+    # VarAC is never closed from here: it may be in a QSO.
+    $UI.VarAcButton.Visibility = $(if ($live -and -not $status.Cat -and -not $script:VarAcRuns) { 'Visible' } else { 'Collapsed' })
     $UI.CheckStart.IsEnabled = $state -eq 'Stopped' -and $script:UpdateState -ne 'Loading' -and @($script:Checks | Where-Object Blocks).Count -eq 0 -and $script:Checks.Count -gt 0
 
     $rx = [long]-1; $tx = [long]-1
@@ -307,7 +310,7 @@ function Add-ProxyLine([string]$Line) {
     $ready = $key -eq 'EvReady' -and $script:State -eq 'Starting'
     if ($ready) { $script:State = 'Running' }
     if ($key) { Add-Event $key $time.Substring(0, 8) }
-    if ($ready) { Start-VarAc }
+    if ($ready -and $script:Prefs.StartVarAc -and -not $script:CloseWhenStopped) { Start-VarAc }
 }
 
 # ---- Start and stop ---------------------------------------------------------
@@ -315,13 +318,31 @@ function Add-ProxyLine([string]$Line) {
 # Only after the proxy has set up the radio and waits for VarAC.
 function Start-VarAc {
     $file = $script:Prefs.VarAcFile
-    if (-not $script:Prefs.StartVarAc -or $script:CloseWhenStopped) { return }
     try {
         if (-not (Test-VarAcProgram $file)) { throw $file }
         if (Test-VarAcRunning $file) { return }
         Start-Process -FilePath $file -WorkingDirectory (Split-Path -Parent $file)
         Add-Event 'EvVarAcStart'
+        $script:VarAcRuns = $true; $script:VarAcChecked.Restart(); Update-RunPage
     } catch { Show-Notice (T VarAcFailed $_.Exception.Message) }
+}
+function Select-VarAcProgram {
+    $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC|*.exe;*.lnk'; DereferenceLinks = $false }
+    $folder = @(Get-VarAcFolders $script:Prefs.CatFile | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
+    if ($folder.Count -gt 0) { $dialog.InitialDirectory = $folder[0] }
+    if ($dialog.ShowDialog($script:Window)) { return $dialog.FileName }
+    return ''
+}
+# The button on the main page. It asks for the program only if VarAC is not found.
+function Invoke-VarAcButton {
+    if ($script:State -ne 'Running') { return }
+    if (-not (Test-VarAcProgram $script:Prefs.VarAcFile)) {
+        $file = Find-VarAcFile $script:Prefs.CatFile 'VarAC.exe'
+        if (-not $file) { $file = Select-VarAcProgram }
+        if (-not $file) { return }
+        $script:Prefs.VarAcFile = $file; Save-Prefs
+    }
+    Start-VarAc
 }
 
 function Start-Proxy {
@@ -352,6 +373,11 @@ function Step-Window {
         $line = $script:ProxyHost.Next()
         if ($null -eq $line) { break }
         Add-ProxyLine $line; $changed = $true
+    }
+    if ($script:State -eq 'Running' -and $script:VarAcChecked.ElapsedMilliseconds -ge 1000) {
+        $script:VarAcChecked.Restart()
+        $runs = Test-VarAcRunning $script:Prefs.VarAcFile
+        if ($runs -ne $script:VarAcRuns) { $script:VarAcRuns = $runs; $changed = $true }
     }
     if ($script:State -ne 'Stopped' -and -not $script:ProxyHost.Running) {
         $script:ProxyHost.WaitForOutput()
@@ -623,7 +649,7 @@ function Save-Settings {
     if ($changes.Count -gt 0) { Save-ProxyConfig $script:ConfigPath $changes }
     $updatesBefore = "$($script:Prefs.CheckUpdates) $($script:Prefs.Prerelease)"
     foreach ($key in $script:PrefKeys.Keys) { $script:Prefs[$script:PrefKeys[$key]] = [bool]$UI[$key].IsChecked }
-    $script:Prefs.VarAcFile = $varAc; Save-Prefs
+    $script:Prefs.VarAcFile = $varAc; $UI.VarAcBox.Text = $varAc; Save-Prefs
     if ($script:UpdateState -ne 'Loading' -and $updatesBefore -ne "$($script:Prefs.CheckUpdates) $($script:Prefs.Prerelease)") { Find-Update }
     $UI.Notice.Visibility = 'Collapsed'
     Invoke-Checks
@@ -670,11 +696,10 @@ $UI.UpdateButton.Add_Click({ Invoke-Safely { Start-Update } })
 $UI.CheckList.AddHandler([Windows.Controls.Button]::ClickEvent, [Windows.RoutedEventHandler]{ param($s, $e) $id = $e.OriginalSource.Tag; Invoke-Safely { Invoke-CheckAction $id } })
 foreach ($box in @($script:MHzKeys.Keys)) { $UI[$box].Add_TextChanged({ Invoke-Safely { Update-Plan } }) }
 $UI.VarAcPick.Add_Click({ Invoke-Safely {
-    $dialog = New-Object Microsoft.Win32.OpenFileDialog -Property @{ Filter = 'VarAC|*.exe;*.lnk'; DereferenceLinks = $false }
-    $folder = @(Get-VarAcFolders $script:Prefs.CatFile | Where-Object { $_ -and (Test-Path -LiteralPath $_) })
-    if ($folder.Count -gt 0) { $dialog.InitialDirectory = $folder[0] }
-    if ($dialog.ShowDialog($script:Window)) { $UI.VarAcBox.Text = $dialog.FileName; $UI.OptVarAc.IsChecked = $true }
+    $file = Select-VarAcProgram
+    if ($file) { $UI.VarAcBox.Text = $file }
 } })
+$UI.VarAcButton.Add_Click({ Invoke-Safely { Invoke-VarAcButton } })
 $UI.SaveButton.Add_Click({ Invoke-Safely { Save-Settings } })
 foreach ($name in 'All', 'Start', 'Link', 'QSY', 'PTT', 'Error') {
     $UI["Log$name"].Add_Click({ param($s, $e) $script:LogFilter.Category = $s.Name.Substring(3); $script:LogView.Refresh() })
