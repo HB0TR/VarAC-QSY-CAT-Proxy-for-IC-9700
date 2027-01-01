@@ -289,7 +289,7 @@ namespace QsyCatSimulation
         $bitmap = New-Object Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([Windows.Media.PixelFormats]::Pbgra32); $bitmap.Render($content)
         $encoder = New-Object Windows.Media.Imaging.PngBitmapEncoder; $encoder.Frames.Add([Windows.Media.Imaging.BitmapFrame]::Create($bitmap))
         $stream = [IO.File]::Create((Join-Path $ScreenshotFolder "$Name.png")); try { $encoder.Save($stream) } finally { $stream.Close() }
-        if ($Name -match 'Tracking|Anleitung|Guide|_unten') { $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $ScreenshotFolder "$Name.png"))); for ($k = 0; $k -lt $b64.Length; $k += 4000) { [Console]::WriteLine(" IMG|$Name|" + $b64.Substring($k, [Math]::Min(4000, $b64.Length - $k))) } }
+        if ($Name -match 'Empfang|Operation_receive') { $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path $ScreenshotFolder "$Name.png"))); for ($k = 0; $k -lt $b64.Length; $k += 4000) { [Console]::WriteLine(" IMG|$Name|" + $b64.Substring($k, [Math]::Min(4000, $b64.Length - $k))) } }
     }
     function Get-Check([string]$Id) { $script:Checks | Where-Object Id -eq $Id }
     function Connect-Tcp([int]$Port) { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', $Port); $script:clients += $c; return $c }
