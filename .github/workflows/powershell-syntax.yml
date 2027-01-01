@@ -94,11 +94,3 @@ jobs:
           path: ${{ runner.temp }}/gui-screenshots
           if-no-files-found: ignore
           retention-days: 14
-
-      - name: TEMPORARY print screenshots
-        shell: powershell
-        run: |
-          Get-ChildItem "$env:RUNNER_TEMP\gui-screenshots\*.png" | ForEach-Object {
-            $b = [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))
-            for ($i = 0; $i -lt $b.Length; $i += 4000) { "IMG|$($_.BaseName)|" + $b.Substring($i, [Math]::Min(4000, $b.Length - $i)) }
-          }
