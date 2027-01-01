@@ -1,4 +1,4 @@
-# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.06 SAT AUTO BAND-MAP
+# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP
 # Author: HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR
 # Copyright (c) 2026 Stefan Franz, HBØTR
 # SPDX-License-Identifier: MIT
@@ -27,8 +27,8 @@ function Get-Cfg([hashtable]$Cfg,[string]$Key,[string]$Default) {
     if ($Cfg.ContainsKey($Key) -and $Cfg[$Key] -ne '') { return [string]$Cfg[$Key] }
     return $Default
 }
-# Logging options must never prevent the proxy from starting: warn and use the default.
-function Get-LogCfgInt([hashtable]$Cfg,[string]$Key,[int]$Default,[int]$Min,[int]$Max) {
+# These options must never prevent the proxy from starting: warn and use the default.
+function Get-CfgInt([hashtable]$Cfg,[string]$Key,[int]$Default,[int]$Min,[int]$Max) {
     $text = Get-Cfg $Cfg $Key ([string]$Default)
     $value = 0
     if ([int]::TryParse($text,[ref]$value) -and $value -ge $Min -and $value -le $Max) { return $value }
@@ -66,14 +66,14 @@ $startupRxHz    = $qo100DlRfHz - $rxConverterLoHz
 $startupTxHz    = $startupRxHz - $rxTxDelta
 
 # Opt-in: let D1/TX follow D0/RX when the operator turns the radio's VFO knob.
-$txFollowsRxVfo = ((Get-Cfg $cfg 'TX_FOLLOWS_RX_VFO' '0') -eq '1')
+$txFollowsRxVfo = (Get-CfgInt $cfg 'TX_FOLLOWS_RX_VFO' 0 0 1) -eq 1
 
 $ignoreMode= ((Get-Cfg $cfg 'IGNORE_VARAC_MODE_COMMANDS' '1') -ne '0')
 $logPath   = Join-Path $PSScriptRoot (Get-Cfg $cfg 'LOG_FILE' 'QSY-CAT_Proxy.log')
-$logEnabled= (Get-LogCfgInt $cfg 'LOG_ENABLED' 1 0 1) -eq 1
+$logEnabled= (Get-CfgInt $cfg 'LOG_ENABLED' 1 0 1) -eq 1
 if (-not $logEnabled) { $logPath = '' }  # empty path = no log file, console output only
-$logMaxMb  = Get-LogCfgInt $cfg 'LOG_MAX_SIZE_MB' 10 0 1024
-$logBackups= Get-LogCfgInt $cfg 'LOG_BACKUP_COUNT' 5 1 99
+$logMaxMb  = Get-CfgInt $cfg 'LOG_MAX_SIZE_MB' 10 0 1024
+$logBackups= Get-CfgInt $cfg 'LOG_BACKUP_COUNT' 5 1 99
 
 $source = @'
 using System;
@@ -87,7 +87,7 @@ using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 
-namespace QO100CatProxyV506
+namespace QO100CatProxyV507
 {
     public sealed class Proxy : IDisposable
     {
@@ -122,6 +122,14 @@ namespace QO100CatProxyV506
         private long freshRxHz = -1;        // last D0 value actually read; -1 if that read failed
         private long followPendingRxHz = -1; // RX value waiting for a second, identical readback
         private long followRejectedRxHz = -1;
+        private long followStableMs = 800;  // minimum age of the first of two identical readings
+        private long followPollMs = 1000;   // own readback if there was none for this long
+        private long followCatQuietMs = 300; // no own readback this soon after a VarAC CAT frame
+        private bool followPollFailed = false;
+        private bool catPttOn = false;      // PTT passed through from VarAC CAT
+        private readonly Stopwatch followPendingAge = new Stopwatch();
+        private readonly Stopwatch sinceReadback = Stopwatch.StartNew();
+        private readonly Stopwatch sinceCatFrame = Stopwatch.StartNew();
 
         public Proxy(string host, int port, string hamHost, int hamPort, string radioPort, int baud, byte civAddress,
                      long deltaHz, long rxIfMinHz, long rxIfMaxHz, long txIfMinHz, long txIfMaxHz,
@@ -155,18 +163,18 @@ namespace QO100CatProxyV506
 
         public void Run()
         {
-            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.06 SAT AUTO BAND-MAP started ===");
+            Log("=== VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP started ===");
             Log("Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR");
             Log("RADIO INIT: native SATELLITE FULL-DUPLEX; auto-detect D0/D1 band mapping; exchange MAIN/SUB if reversed; QO-100 startup frequencies; USB-D.");
             Log("PTT MODE: native SAT PTT only (1C 00 01 / 1C 00 00); no XCHG.");
-            Log("LIFECYCLE: V5.06 exits automatically when the VarAC CAT connection closes.");
+            Log("LIFECYCLE: V5.07 exits automatically when the VarAC CAT connection closes.");
             Log(varacRf10Hz ? "VARAC CAT: QO-100 RF in 10 Hz BCD units; proxy translates RF to RX IF." :
                 "VARAC CAT: IC-9700 IF in 1 Hz BCD units (V5.03 compatible).");
             Log(String.Format("CAT/Frequency: {0} | Hamlib/PTT: {1} | Radio: {2} | {3} baud | CI-V {4:X2}h",
                 ((IPEndPoint)listener.LocalEndpoint), ((IPEndPoint)hamListener.LocalEndpoint), radio.PortName, radio.BaudRate, civ));
 
-            if (TxFollowsRxVfo)
-                Log("TX FOLLOW: ON | D1/TX follows D0/RX VFO changes seen by VarAC frequency readback.");
+            Log(TxFollowsRxVfo ? "TX FOLLOW: ON | D1/TX follows D0/RX VFO changes; independent of VarAC Read frequency." :
+                "TX FOLLOW: OFF | To enable it, set TX_FOLLOWS_RX_VFO=1 in proxy_config.ini and restart.");
 
             radio.Open();
             Log("COM port to the IC-9700 is open.");
@@ -214,6 +222,7 @@ namespace QO100CatProxyV506
                     PumpApp();
                     PumpHamlib();
                     PumpRadioRaw();
+                    PollRxVfoForFollow();
 
                     // V5.03: VarAC's Application Launcher may close the CAT socket
                     // without generating a read exception. Poll it explicitly so the
@@ -239,7 +248,7 @@ namespace QO100CatProxyV506
                 }
             }
 
-            Log("V5.06 shutdown complete: VarAC CAT disconnected; proxy is exiting.");
+            Log("V5.07 shutdown complete: VarAC CAT disconnected; proxy is exiting.");
         }
 
         private bool InitializeRadio()
@@ -612,7 +621,7 @@ namespace QO100CatProxyV506
 
             if (shouldExit)
             {
-                Log(reason + " V5.06 hard-wired behavior: stopping proxy with VarAC.");
+                Log(reason + " V5.07 hard-wired behavior: stopping proxy with VarAC.");
 
                 // Fail safe: never leave TX asserted when the controlling CAT client exits.
                 try
@@ -823,6 +832,7 @@ namespace QO100CatProxyV506
 
         private void ProcessAppFrame(byte[] f)
         {
+            sinceCatFrame.Restart();
             if (!IsCiv(f))
             {
                 Log("VARAC CAT RX non-CI-V -> passthrough: " + Hex(f));
@@ -1006,6 +1016,7 @@ namespace QO100CatProxyV506
 
         private long QueryRxFrequency()
         {
+            sinceReadback.Restart();
             freshRxHz = -1;
             if (!SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"RX read: select SAT D0/RX")) return lastRxHz;
             byte[] response = SendQuery(BuildCommand(new byte[]{0x03}),0x03,900);
@@ -1015,8 +1026,37 @@ namespace QO100CatProxyV506
             return hz > 0 ? hz : lastRxHz;
         }
 
-        // Called after a VarAC readback has been answered. Retunes D1/TX only when
-        // the operator has moved D0/RX and stopped turning the knob.
+        // VarAC polls the frequency only with "Read frequency" ON. So that TX follow does
+        // not depend on that setting, read the selected side here when VarAC has not done so.
+        // Only 03 is sent: a side the operator selected at the radio stays selected.
+        private void PollRxVfoForFollow()
+        {
+            if (!TxFollowsRxVfo || app == null || pttState || catPttOn) return;
+            if (sinceReadback.ElapsedMilliseconds < (followPollFailed ? 5*followPollMs : followPollMs)) return;
+            // Leave time for the answer to a passed-through VarAC command.
+            if (sinceCatFrame.ElapsedMilliseconds < followCatQuietMs) return;
+            if (appBuffer.Count > 0 || app.DataAvailable || radio.BytesToRead > 0) return;
+
+            sinceReadback.Restart();
+            freshRxHz = -1;
+            byte[] response = SendQuery(BuildCommand(new byte[]{0x03}),0x03,300,false);
+            long hz=-1;
+            if (response != null && response.Length >= 11) TryDecodeBcdFrequency(response,5,out hz);
+            if ((hz <= 0) != followPollFailed)
+            {
+                followPollFailed = hz <= 0;
+                Log(followPollFailed ? "TX FOLLOW: no frequency answer from the radio; retrying every 5 seconds." :
+                    "TX FOLLOW: the radio answers frequency queries again.");
+            }
+            if (hz <= 0) return;
+            // D1/TX is selected at the radio: this is not the D0/RX frequency.
+            if (hz >= txMin && hz <= txMax) { followPendingRxHz = -1; return; }
+            lastRxHz = hz; freshRxHz = hz;
+            FollowRxVfo();
+        }
+
+        // Called after each D0/RX readback, by VarAC or by the proxy itself. Retunes D1/TX
+        // only when the operator has moved D0/RX and stopped turning the knob.
         private void FollowRxVfo()
         {
             if (!TxFollowsRxVfo) return;
@@ -1027,8 +1067,14 @@ namespace QO100CatProxyV506
             if (rxHz <= 0 || txHz == lastTxHz) { followPendingRxHz = -1; return; }
 
             // The knob acts on the selected side. Wait for two identical readbacks so
-            // that D1 is not selected while the operator is still turning D0.
-            if (rxHz != followPendingRxHz) { followPendingRxHz = rxHz; return; }
+            // that D1 is not selected while the operator is still turning D0. They must be
+            // some time apart, because a VarAC poll can come right after the proxy's own.
+            if (rxHz != followPendingRxHz)
+            {
+                followPendingRxHz = rxHz; followPendingAge.Restart();
+                return;
+            }
+            if (followPendingAge.ElapsedMilliseconds < followStableMs) return;
 
             if (rxHz < rxMin || rxHz > rxMax || txHz < txMin || txHz > txMax)
             {
@@ -1072,7 +1118,10 @@ namespace QO100CatProxyV506
         {
             radio.Write(f,0,f.Length);
             if (f.Length >= 8 && f[4] == 0x1C && f[5] == 0x00)
+            {
+                catPttOn = f[6] == 0x01;
                 Log(f[6] == 0x01 ? "PTT -> TX (from VarAC)" : "PTT -> RX (from VarAC)");
+            }
         }
 
         private bool SendAckCommand(byte[] command,int timeoutMs,string label)
@@ -1109,10 +1158,10 @@ namespace QO100CatProxyV506
             return sb.ToString();
         }
 
-        private byte[] SendQuery(byte[] command,byte expectedCmd,int timeoutMs)
+        private byte[] SendQuery(byte[] command,byte expectedCmd,int timeoutMs,bool log = true)
         {
             DrainRadioToApp();
-            Log("QUERY | TX " + Hex(command));
+            if (log) Log("QUERY | TX " + Hex(command));
             radio.Write(command,0,command.Length);
             Stopwatch sw=Stopwatch.StartNew(); List<byte> buf=new List<byte>();
             while (sw.ElapsedMilliseconds < timeoutMs)
@@ -1120,7 +1169,7 @@ namespace QO100CatProxyV506
                 ReadInto(radio,buf); byte[] f;
                 while (TryExtractFrame(buf,out f))
                 {
-                    Log("QUERY | RX " + Hex(f));
+                    if (log) Log("QUERY | RX " + Hex(f));
                     if (f.Length >= 6 && f[2] == civ && f[3] == 0xE0) continue;
                     if (f.Length >= 6 && f[4] == 0xFA) return null;
                     if (f.Length >= 6 && f[4] == expectedCmd) return f;
@@ -1335,13 +1384,14 @@ namespace QO100CatProxyV506
 Add-Type -TypeDefinition $source -Language CSharp -ReferencedAssemblies 'System.dll'
 
 Write-Host ''
-Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.06 SAT AUTO BAND-MAP' -ForegroundColor Cyan
+Write-Host 'VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.07 SAT AUTO BAND-MAP' -ForegroundColor Cyan
 Write-Host 'Author HBØTR Stefan Franz | https://www.qrz.com/db/HB0TR'
 Write-Host ('CAT/Frequency: {0}:{1}   Hamlib/PTT: {2}:{3}' -f $listenHost,$listenPort,$hamHost,$hamPort)
 Write-Host ('Radio: {0}   Baud: {1}' -f $radioPort,$baud)
 Write-Host ('RX/TX offset: {0} Hz' -f $rxTxDelta)
 Write-Host ('VarAC CAT frequency: {0}' -f $(if ($varacRf10Hz) {'QO-100 RF / 10 Hz'} else {'IC-9700 IF / 1 Hz'}))
 Write-Host ('Log file: {0}' -f $(if ($logEnabled) {$logPath} else {'OFF (LOG_ENABLED=0)'}))
+Write-Host ('TX follow: {0}' -f $(if ($txFollowsRxVfo) {'ON'} else {'OFF (TX_FOLLOWS_RX_VFO=0)'}))
 Write-Host ('Startup frequencies: {0}' -f $(if ($startupSetFreq) {'ON'} else {'OFF'}))
 if ($startupSetFreq) {
     Write-Host ('  QO-100 DL RF:   {0:F6} MHz' -f ($qo100DlRfHz/1000000.0))
@@ -1350,10 +1400,10 @@ if ($startupSetFreq) {
     Write-Host ('  D1/TX IF:       {0:F6} MHz' -f ($startupTxHz/1000000.0))
 }
 Write-Host ''
-Write-Host 'V5.06: optional QO-100 RF/10-Hz CAT profile and TX follow; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
+Write-Host 'V5.07: TX follow independent of VarAC Read frequency; automatic exit when VarAC CAT disconnects.' -ForegroundColor Yellow
 Write-Host ''
 
-$proxy = New-Object -TypeName QO100CatProxyV506.Proxy -ArgumentList @(
+$proxy = New-Object -TypeName QO100CatProxyV507.Proxy -ArgumentList @(
     $listenHost,$listenPort,$hamHost,$hamPort,$radioPort,$baud,$civAddr,
     $rxTxDelta,$rxMin,$rxMax,$txMin,$txMax,
     $startupSetFreq,$startupRxHz,$startupTxHz,

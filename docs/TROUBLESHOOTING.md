@@ -10,7 +10,7 @@
 
 ## Startup stops before port 9701 / 4532 opens
 
-V5.06 intentionally fails closed. Check `QSY-CAT_Proxy.log`.
+V5.07 intentionally fails closed. Check `QSY-CAT_Proxy.log`.
 
 Typical causes:
 
@@ -24,7 +24,7 @@ Typical causes:
 
 ## Startup shows reversed D0/D1 bands
 
-V5.06 checks the SAT band assignment before writing modes or frequencies.
+V5.07 checks the SAT band assignment before writing modes or frequencies.
 
 An occasional `INIT ERROR: SATELLITE readback missing` indicates that the IC-9700 did not answer an initial `16 5A` query. This is separate from the VarAC CAT frequency encoding. Check the COM connection and CI-V baud/address; subsequent runs can confirm SAT ON and both bands without any change to QSY handling.
 
@@ -77,7 +77,7 @@ The existing SAT frequencies are retained, but the safety windows and USB-D init
 
 ## VarAC frequency changes do nothing
 
-V5.06 logs every CAT frame received from VarAC. After a slot change or manual frequency entry, check for:
+V5.07 logs every CAT frame received from VarAC. After a slot change or manual frequency entry, check for:
 
 ```text
 VARAC CAT RX: ...
@@ -85,7 +85,7 @@ VARAC CAT SET FREQ via ...
 SAT SET START: ...
 ```
 
-If `VARAC CAT RX` appears but `VARAC CAT SET FREQ` does not, check the logged BCD decode or RF window rejection. V5.06 recognizes Icom `25 00`, `25 01`, `05`, and `00` frequency-set forms.
+If `VARAC CAT RX` appears but `VARAC CAT SET FREQ` does not, check the logged BCD decode or RF window rejection. V5.07 recognizes Icom `25 00`, `25 01`, `05`, and `00` frequency-set forms.
 
 For 10 GHz RF display and QSY, use the custom [RF/10-Hz VarAC CAT section](VarAC-QO100-RF10Hz-CAT.ini). Append it to the installed `VarAC_cat_commands.ini`, select its new rig name in VarAC and set:
 
@@ -125,6 +125,23 @@ Confirm the radio is in native SATELLITE mode and check CI-V responses for `FA` 
 
 If this happens when you turn the VFO knob, check SAT tracking on the radio (**NOR/REV**). With NOR, the IC-9700 moves D1/TX itself. Otherwise set `TX_FOLLOWS_RX_VFO=1`.
 
+If D1/TX still does not follow with `TX_FOLLOWS_RX_VFO=1`, check the log:
+
+| Log | Meaning |
+|---|---|
+| `TX FOLLOW: OFF` at startup | The option is missing from the `proxy_config.ini` in the proxy folder, is set to `0`, or has an invalid value. Restart the proxy after a change. |
+| `TX FOLLOW: ON`, then `TX FOLLOW: SAT D0/RX ...` after turning | D1/TX was set. Check the frequency on the radio. |
+| `TX FOLLOW SAFETY STOP` | RX or TX would be outside its frequency window. |
+| `radio is transmitting or its TX state is unknown` | D1/TX follows once the radio reports receive. |
+| `no frequency answer from the radio` | Check the CI-V connection. |
+| `TX FOLLOW: ON`, but nothing after turning | VarAC CAT must be connected, D0/RX (MAIN) selected, and the knob left alone for about 3 seconds. Please send the complete log. |
+
+Up to V5.06, VarAC **Read frequency** also had to be ON.
+
+## No countdown or automatic acceptance of a QSY invitation
+
+VarAC checks the target frequency against `VarAC_auto_qsy_allowed_frequencies.conf`. Write the frequencies in full down to Hz, for example `10.489.540.000` instead of `10.489.540`. See [Unattended auto QSY](../README.md#unattended-auto-qsy).
+
 ## Radio transmits as soon as the proxy starts
 
 Close the proxy and check **USB SEND** on the IC-9700. It must not be set to DTR or RTS of the COM port in `RADIO_PORT`, normally USB (A), because the proxy opens that port with DTR and RTS HIGH. OFF is the safest choice; the proxy uses CI-V for PTT.
@@ -146,11 +163,11 @@ HAMLIB RX: T 1
 PTT TX ON (1C 00 01) ... OK (FB)
 ```
 
-PTT in V5.06 does not switch D0/D1 and does not use XCHG. `07 B0` is used only during startup if the SAT band assignment is reversed.
+PTT in V5.07 does not switch D0/D1 and does not use XCHG. `07 B0` is used only during startup if the SAT band assignment is reversed.
 
 ## I cannot hear the downlink during TX
 
-V5.06 is designed around native IC-9700 SAT full duplex. Verify:
+V5.07 is designed around native IC-9700 SAT full duplex. Verify:
 
 - SATELLITE mode is ON;
 - D0 is the 433 MHz downlink/RX side;
@@ -166,7 +183,7 @@ Keep:
 IGNORE_VARAC_MODE_COMMANDS=1
 ```
 
-V5.06 initializes USB-D itself. VarAC command `0x26` is acknowledged locally by default rather than being forwarded to the radio.
+V5.07 initializes USB-D itself. VarAC command `0x26` is acknowledged locally by default rather than being forwarded to the radio.
 
 ## Frequency is not displayed in VarAC
 
@@ -183,12 +200,12 @@ The proxy answers `03`, `25 00`, and `25 01` read requests with QO-100 RF/10-Hz 
 
 ## Proxy does not close when VarAC exits
 
-V5.06 is hard-wired to close when the VarAC CAT socket disconnects. The log should end with messages similar to:
+V5.07 is hard-wired to close when the VarAC CAT socket disconnects. The log should end with messages similar to:
 
 ```text
-VarAC CAT connection closed. V5.06 hard-wired behavior: stopping proxy with VarAC.
+VarAC CAT connection closed. V5.07 hard-wired behavior: stopping proxy with VarAC.
 EXIT SAFETY PTT OFF (1C 00 00) ... OK (FB)
-V5.06 shutdown complete: VarAC CAT disconnected; proxy is exiting.
+V5.07 shutdown complete: VarAC CAT disconnected; proxy is exiting.
 ```
 
 The launcher closes automatically after a normal shutdown. It pauses only if PowerShell returns an error code.
