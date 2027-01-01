@@ -272,6 +272,7 @@ namespace QsyCatSimulation
     $env:QSYCAT_TEST_USB_SEND = '2'; Start-Proxy
     Wait-Ui { $script:State -eq 'Stopped' } 'proxy ends when USB SEND is set to its port'
     Assert ($script:ProxyHost.ExitCode -ne 0 -and $UI.NoticeText.Text -eq (T EvUsbSend)) 'the window says what to change'
+    Wait-Ui { $UI.VarAcButton.IsVisible -and -not $UI.VarAcButton.IsEnabled } 'the button for VarAC is visible but not ready while the proxy is stopped'
     Save-Screenshot '4_Betrieb_USB_SEND'
     Assert (-not (Test-Path -LiteralPath $starts)) 'VarAC is not started if the proxy does not start'
     $env:QSYCAT_TEST_USB_SEND = 'FA'; Start-Proxy
@@ -323,7 +324,7 @@ namespace QsyCatSimulation
     Assert (-not (Test-AskBeforeClosing)) 'closing does not ask without VarAC'
     Assert ([IO.File]::ReadAllText($starts) -eq 'x') 'VarAC is not started again while it is running'
     Get-Process -Name 'QsyCat Fake VarAC' | Stop-Process -Force; $script:Prefs.VarAcFile = $fake
-    Wait-Ui { $UI.VarAcButton.IsVisible } 'the button to start VarAC appears when VarAC is not running'
+    Wait-Ui { $UI.VarAcButton.IsVisible -and $UI.VarAcButton.IsEnabled } 'the button to start VarAC is ready when VarAC is not running'
     Save-Screenshot '4_Betrieb_VarAC_starten'
     $UI.VarAcButton.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Button]::ClickEvent)))
     Wait-Ui { [IO.File]::ReadAllText($starts) -eq 'xx' -and -not $UI.VarAcButton.IsVisible } 'the button starts VarAC.exe in its own folder and disappears'

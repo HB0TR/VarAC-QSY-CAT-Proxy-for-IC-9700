@@ -65,7 +65,7 @@ namespace QsyCatGui
 
 $script:Texts = @{
     TabRun = 'Betrieb', 'Operation'; TabCheck = 'Startprüfung', 'Start check'; TabSettings = 'Einstellungen', 'Settings'; TabLog = 'Log', 'Log'
-    Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'; StartVarAc = 'VarAC starten', 'Start VarAC'
+    Close = 'Schliessen', 'Close'; Minimize = 'Minimieren', 'Minimize'; StartProxy = 'Proxy starten', 'Start proxy'; StopProxy = 'Proxy stoppen', 'Stop proxy'; StartVarAc = 'VarAC starten', 'Start VarAC'; VarAcWait = 'Geht, sobald der Proxy läuft und das Funkgerät bereit ist.', 'Possible as soon as the proxy is running and the radio is ready.'
     Stopped = 'Proxy gestoppt', 'Proxy stopped'; Starting = 'Proxy startet', 'Proxy starting'; Running = 'Proxy läuft', 'Proxy running'; Stopping = 'Proxy stoppt', 'Proxy stopping'
     TitleStopped = 'Der Proxy ist gestoppt', 'The proxy is stopped'; TitleStarting = 'Der Proxy startet', 'The proxy is starting'
     TitleRunning = 'Der Proxy läuft', 'The proxy is running'; TitleStopping = 'Der Proxy wird gestoppt', 'The proxy is being stopped'
@@ -188,7 +188,7 @@ $script:Installed = Get-InstalledVersion $Root
 $script:ProxyHost = New-Object QsyCatGui.ProxyHost
 $script:State     = 'Stopped'      # Stopped, Starting, Running, Stopping
 $script:Status    = $null          # last @STATUS of the proxy
-$script:VarAcRuns = $true; $script:VarAcChecked = [Diagnostics.Stopwatch]::StartNew()   # looked up about once per second while the proxy is running
+$script:VarAcRuns = $true; $script:VarAcChecked = [Diagnostics.Stopwatch]::StartNew()   # looked up about once per second
 $script:StopSince = $null
 $script:StartedFollow = $false
 $script:CloseWhenStopped = $false
@@ -248,7 +248,10 @@ function Update-RunPage {
     $UI.RunButton.BorderBrush = $(if ($stop) { '#C9414E' } else { $Yellow })
     $UI.RunButton.Foreground = $(if ($stop) { '#FFFFFF' } else { '#1B1500' })
     # VarAC is never closed from here: it may be in a QSO.
-    $UI.VarAcButton.Visibility = $(if ($live -and -not $status.Cat -and -not $script:VarAcRuns) { 'Visible' } else { 'Collapsed' })
+    $UI.VarAcButton.Visibility = $(if ($script:VarAcRuns -or ($live -and $status.Cat)) { 'Collapsed' } else { 'Visible' })
+    $ready = $live -and -not $script:CloseWhenStopped   # the proxy waits for VarAC
+    $UI.VarAcButton.IsEnabled = $ready; $UI.VarAcButton.Background = $(if ($ready) { $Yellow } else { '#232D4E' }); $UI.VarAcButton.BorderBrush = $(if ($ready) { $Yellow } else { '#36446F' }); $UI.VarAcButton.Foreground = $(if ($ready) { '#1B1500' } else { $White })
+    $UI.VarAcButton.ToolTip = $(if ($ready) { $null } else { T VarAcWait })
     $UI.CheckStart.IsEnabled = $state -eq 'Stopped' -and $script:UpdateState -ne 'Loading' -and @($script:Checks | Where-Object Blocks).Count -eq 0 -and $script:Checks.Count -gt 0
 
     $rx = [long]-1; $tx = [long]-1
@@ -374,7 +377,7 @@ function Step-Window {
         if ($null -eq $line) { break }
         Add-ProxyLine $line; $changed = $true
     }
-    if ($script:State -eq 'Running' -and $script:VarAcChecked.ElapsedMilliseconds -ge 1000) {
+    if ($script:VarAcChecked.ElapsedMilliseconds -ge 1000) {
         $script:VarAcChecked.Restart()
         $runs = Test-VarAcRunning $script:Prefs.VarAcFile
         if ($runs -ne $script:VarAcRuns) { $script:VarAcRuns = $runs; $changed = $true }

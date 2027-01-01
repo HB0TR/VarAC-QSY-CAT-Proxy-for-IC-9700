@@ -91,7 +91,7 @@
         </Border>
         <DockPanel>
           <Button x:Name="RunButton" DockPanel.Dock="Right" Style="{StaticResource Main}" VerticalAlignment="Center" Margin="12,0,0,0"/>
-          <Button x:Name="VarAcButton" Tag="StartVarAc" DockPanel.Dock="Right" Style="{StaticResource Main}" VerticalAlignment="Center" Margin="20,0,0,0" Visibility="Collapsed"/>
+          <Button x:Name="VarAcButton" Tag="StartVarAc" DockPanel.Dock="Right" Style="{StaticResource Main}" VerticalAlignment="Center" Margin="20,0,0,0" ToolTipService.ShowOnDisabled="True"/>
           <StackPanel><TextBlock x:Name="RunTitle" Style="{StaticResource H1}"/><TextBlock x:Name="RunText" Style="{StaticResource Dim}" Margin="0,3,0,0"/></StackPanel>
         </DockPanel>
         <Border Style="{StaticResource Card}" Padding="24,18" Margin="0,16,0,12"><StackPanel>
