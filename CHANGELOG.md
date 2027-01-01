@@ -4,12 +4,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## V5.08-beta2 - Unreleased
+## V5.08-beta2 - 2027-01-02
 
-**Beta.** The proxy itself works as in V5.08-beta. The section on V5.08-beta says what was tested on the IC-9700 and what only automatically.
-
-### Added
-- Button to GitHub Sponsors next to the Lightning address, at the bottom of the settings.
+**Beta.** The functions are the same as in V5.08-beta, only the version number is new. This version serves to test the update from the window with a real release. The section on V5.08-beta says what was tested on the IC-9700 and what only automatically.
 
 ## V5.08-beta - 2027-01-02
 

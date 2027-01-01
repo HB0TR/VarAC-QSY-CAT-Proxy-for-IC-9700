@@ -3,7 +3,7 @@
 
 $script:ProjectUrl    = 'https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700'
 $script:Lightning     = 'hb0tr@bitbox.cash'   # Lightning address for donations
-$script:Sponsors      = 'https://github.com/sponsors/HB0TR'   # no button while empty
+$script:Sponsors      = ''   # https://github.com/sponsors/HB0TR once GitHub has approved the page; no button while empty
 $script:ReleasesUrl   = 'https://api.github.com/repos/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases?per_page=30'
 $script:StopEventName = 'Local\VarAC_QSY-CAT_Proxy_Stop'   # same name as in the proxy
 $script:CatSection    = 'IC-9700 QO-100 Proxy RF 10Hz'
