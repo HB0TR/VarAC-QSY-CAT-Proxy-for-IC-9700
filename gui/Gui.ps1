@@ -75,7 +75,8 @@ $script:Texts = @{
     SubRunning = 'Funkgerät und VarAC sind verbunden.', 'Radio and VarAC are connected.'
     SubStopping = 'Zuerst wird der Sender ausgeschaltet.', 'The transmitter is switched off first.'
     Downlink = 'QO-100-Downlink', 'QO-100 downlink'; RxIf = 'RX am IC-9700', 'RX at the IC-9700'
-    TxSet = 'TX, zuletzt gesetzt', 'TX, last set'; TxPlan = 'TX am IC-9700', 'TX at the IC-9700'
+    TxPlan = 'TX am IC-9700', 'TX at the IC-9700'
+    TxReading = 'wird gelesen …', 'being read …'
     TxUnknown = 'Bitte am Funkgerät ablesen', 'Please read it on the radio'
     Receiving = 'Empfang', 'Receiving'; Sending = 'SENDET', 'TRANSMITTING'; NoRadio = 'Keine Verbindung zum Funkgerät', 'Not connected to the radio'
     FollowOn = 'TX folgt dem VFO-Knopf: ein', 'TX follows the VFO knob: on'; FollowOff = 'TX folgt dem VFO-Knopf: aus', 'TX follows the VFO knob: off'
@@ -185,7 +186,6 @@ $script:State     = 'Stopped'      # Stopped, Starting, Running, Stopping
 $script:Status    = $null          # last @STATUS of the proxy
 $script:StopSince = $null
 $script:StartedFollow = $false
-$script:RxAtTx = [long]-1   # RX at the moment the proxy last reported a new TX
 $script:CloseWhenStopped = $false
 $script:Update = $null; $script:UpdateState = 'Off'   # Off, Wait, Ok, NoNet, New, Loading
 $script:Background = $null
@@ -225,11 +225,6 @@ function Show-Page([string]$Name) {
     if ($Name -eq 'Log') { Show-LogEnd }
 }
 
-# The radio may move TX itself when RX is turned (SAT tracking). If it does not report TX,
-# TX is only certain while RX is where it was when TX was set, or where a QSY puts it.
-function Test-TxKnown($Status) {
-    return $Status.TxRead -or $Status.Rx -eq $script:RxAtTx -or ($script:Config -and "$($Status.Rx - $Status.Tx)" -eq $script:Config.RX_TX_DELTA_HZ)
-}
 # Closing cuts off VarAC only if it is connected. Otherwise there is nothing to ask.
 function Test-AskBeforeClosing { return $script:State -eq 'Running' -and $script:Status -and ($script:Status.Cat -or $script:Status.Ham) }
 
@@ -255,10 +250,11 @@ function Update-RunPage {
     $show = { param($hz) if ($hz -gt 0) { (ConvertTo-MHzText $hz $script:Prefs.Language) + ' MHz' } else { [string][char]0x2013 } }
     $UI.RfText.Text = & $show $(if ($rx -gt 0 -and $script:Config) { $rx + [long]$script:Config.RX_CONVERTER_LO_HZ } else { -1 })
     $UI.RxText.Text = & $show $rx
-    $known = -not $status -or $tx -le 0 -or (Test-TxKnown $status)
-    $UI.TxText.Text = $(if ($known) { & $show $tx } else { T TxUnknown })
+    # The radio may move TX itself when RX is turned (SAT tracking): an old value is not shown.
+    $known = -not $status -or $tx -le 0 -or $status.TxRead -eq 1
+    $UI.TxText.Text = $(if ($known) { & $show $tx } elseif ($status.TxRead -eq 2) { T TxUnknown } else { T TxReading })
     $UI.TxText.FontSize = $(if ($known) { 25 } else { 17 }); $UI.TxText.Foreground = $(if ($known) { $Yellow } else { $Dim })
-    $UI.TxLabel.Text = T $(if ($status -and $known -and -not $status.TxRead) { 'TxSet' } else { 'TxPlan' })
+    $UI.TxLabel.Text = T TxPlan
 
     $sending = $live -and $status.Ptt
     $UI.PttText.Text = T $(if ($sending) { 'Sending' } elseif ($live) { 'Receiving' } else { 'NoRadio' })
@@ -294,7 +290,6 @@ function Add-Event([string]$Key, [string]$Time = (Get-Date).ToString('HH:mm:ss')
 function Add-ProxyLine([string]$Line) {
     $status = ConvertFrom-StatusLine $Line
     if ($status) {
-        if (-not $status.TxRead -and (-not $script:Status -or (-not $script:Status.TxRead -and $status.Tx -ne $script:Status.Tx))) { $script:RxAtTx = $status.Rx }
         $script:Status = $status; return
     }
     if ($Line.Trim() -eq '') { return }

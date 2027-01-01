@@ -116,9 +116,11 @@ namespace QO100CatProxyV508
         private long lastRxHz = -1;
         private bool pttState = false;
         private long lastTxHz = -1;
-        private long shownTxHz = -1;       // TX as read from the radio, only for the status line; -1 = unknown
-        private int shownTxFailures = 0;
-        private readonly Stopwatch sinceShownRx = Stopwatch.StartNew(), sinceShownTx = Stopwatch.StartNew();
+        private long txReadAtRx = -1;      // D0/RX for which lastTxHz is known to be right
+        private bool txReadFailed = false; // TX could not be read at txReadAtRx
+        private long shownPendingRxHz = -1;
+        private long displayStableMs = 2000; // RX must stay the same this long before D1/TX is read
+        private readonly Stopwatch sinceShownRx = Stopwatch.StartNew(), shownPendingAge = Stopwatch.StartNew();
         private bool stopRequested = false;
         private bool catWasConnected = false;
 
@@ -324,7 +326,8 @@ namespace QO100CatProxyV508
             if (!StatusLines) return;
             string status = String.Format(CultureInfo.InvariantCulture,
                 "@STATUS rx={0} tx={1} ptt={2} cat={3} ham={4} txread={5}",
-                lastRxHz,shownTxHz > 0 ? shownTxHz : lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0,shownTxHz > 0 ? 1 : 0);
+                lastRxHz,lastTxHz,(pttState || catPttOn) ? 1 : 0,client != null ? 1 : 0,hamClient != null ? 1 : 0,
+                lastRxHz != txReadAtRx ? 0 : txReadFailed ? 2 : 1); // TX: 0 not read yet, 1 known, 2 not readable
             if (status == lastStatus) return;
             lastStatus = status;
             WriteConsole(status);
@@ -462,7 +465,7 @@ namespace QO100CatProxyV508
                 return false;
             }
 
-            lastTxHz = d1Hz; shownTxHz = -1;
+            lastTxHz = d1Hz;
             Log(String.Format("INIT OK: D1/TX = {0:F6} MHz",d1Hz/1000000.0));
 
             // 5) Return to D0 and verify D0 did not move after the D1 write.
@@ -483,7 +486,7 @@ namespace QO100CatProxyV508
                 return false;
             }
 
-            lastRxHz = d0FinalHz;
+            lastRxHz = d0FinalHz; txReadAtRx = d0FinalHz; txReadFailed = false;
 
             if (ReadBinaryFunction(0x5A,"SATELLITE") != 1)
             {
@@ -1103,7 +1106,7 @@ namespace QO100CatProxyV508
                 "SAT QSY 5/5 select D0/RX again (07 D0)")) return false;
 
             lastRxHz = rxHz;
-            lastTxHz = txHz; shownTxHz = -1;
+            lastTxHz = txHz; txReadAtRx = rxHz; txReadFailed = false;
 
             Log("SAT SET OK: D0/RX and D1/TX acknowledged with FB; D0/RX selected.");
             return true;
@@ -1150,36 +1153,61 @@ namespace QO100CatProxyV508
             FollowRxVfo();
         }
 
-        // Only for the window: reads RX and TX about once per second. Neither 03 nor 1C 03
-        // selects another side, so the display of the radio stays as it is. The TX value is
-        // not used for PTT or TX follow.
+        // Only for the window. RX is read about once per second with 03, which selects nothing.
+        // TX can only be read by selecting D1, and the display of the radio shows that briefly
+        // (1C 03 returns the RX frequency in SAT mode while receiving). So TX is read once
+        // after RX has changed and then stayed the same.
         private void PollForDisplay()
         {
-            if (!StatusLines || pttState || catPttOn) return;
+            if (!StatusLines || lastTxHz <= 0 || pttState || catPttOn) return;
+            if (sinceShownRx.ElapsedMilliseconds < followPollMs) return;
             if (sinceCatFrame.ElapsedMilliseconds < followCatQuietMs || radio.BytesToRead > 0) return;
             if (app != null && (appBuffer.Count > 0 || app.DataAvailable)) return;
+            // With VarAC and TX follow, the proxy reads RX and sets TX itself.
+            if (TxFollowsRxVfo && app != null && lastRxHz != followRejectedRxHz) return;
 
-            long hz=-1;
-            // With VarAC and TX follow, PollRxVfoForFollow reads RX already.
-            if (!(TxFollowsRxVfo && app != null) && sinceReadback.ElapsedMilliseconds >= followPollMs &&
-                sinceShownRx.ElapsedMilliseconds >= followPollMs)
+            sinceShownRx.Restart();
+            long hz = ReadSelectedForDisplay();
+            if (hz <= 0) return;
+            if (hz >= txMin && hz <= txMax)
             {
-                sinceShownRx.Restart();
-                byte[] rx = SendQuery(BuildCommand(new byte[]{0x03}),0x03,300,false);
-                if (rx != null && rx.Length >= 11 && TryDecodeBcdFrequency(rx,5,out hz) && hz > 0 &&
-                    !(hz >= txMin && hz <= txMax)) lastRxHz = hz; // otherwise D1/TX is selected at the radio
+                // The operator has selected D1/TX at the radio. Leave it selected.
+                lastTxHz = hz; txReadAtRx = lastRxHz; txReadFailed = false;
+                return;
             }
+            if (hz != lastRxHz || hz != shownPendingRxHz)
+            {
+                lastRxHz = hz; shownPendingRxHz = hz; shownPendingAge.Restart();
+                return;
+            }
+            if (hz == txReadAtRx || shownPendingAge.ElapsedMilliseconds < displayStableMs) return;
 
-            if (sinceShownTx.ElapsedMilliseconds < (shownTxFailures >= 3 ? 30*followPollMs : followPollMs)) return;
-            sinceShownTx.Restart();
-            hz = -1;
-            byte[] tx = SendQuery(BuildCommand(new byte[]{0x1C,0x03}),0x1C,300,false);
-            bool ok = tx != null && tx.Length == 12 && tx[5] == 0x03 && TryDecodeBcdFrequency(tx,6,out hz) &&
-                hz >= txMin && hz <= txMax;
-            shownTxHz = ok ? hz : -1;
-            if (ok) { shownTxFailures = 0; return; }
-            if (++shownTxFailures == 3)
-                Log("TX DISPLAY: no usable answer to 1C 03" + (tx != null ? " (" + Hex(tx) + ")" : "") + "; the window shows TX only after the proxy has set it.");
+            // CAT, microphone and front-panel transmit also block selecting D1.
+            byte[] state = SendQuery(BuildCommand(new byte[]{0x1C,0x00}),0x1C,300,false);
+            if (state == null || state.Length != 8 || state[5] != 0x00 || state[6] != 0x00) return;
+
+            long txHz = -1;
+            if (SendAckCommand(BuildCommand(new byte[]{0x07,0xD1}),700,"TX DISPLAY 1/2 select D1/TX (07 D1)"))
+                txHz = ReadSelectedForDisplay();
+            // Always return to D0/RX, even if selecting or reading D1/TX failed.
+            if (!SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"TX DISPLAY 2/2 select D0/RX again (07 D0)") &&
+                !SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,"TX DISPLAY 2/2 retry select D0/RX (07 D0)"))
+                Log("TX DISPLAY ERROR: D0/RX was not acknowledged; check the selected side at the radio.");
+
+            // The same value as RX means that the side did not change. Do not try again before
+            // RX moves, so that the display of the radio does not keep switching.
+            txReadFailed = txHz <= 0 || txHz == hz;
+            txReadAtRx = hz;
+            if (txReadFailed) { Log("TX DISPLAY: TX could not be read from the radio."); return; }
+            lastTxHz = txHz; // the range check before PTT uses this value, too
+            Log(String.Format("TX DISPLAY: SAT D0/RX {0:F6} MHz | SAT D1/TX {1:F6} MHz",hz/1000000.0,txHz/1000000.0));
+        }
+
+        private long ReadSelectedForDisplay()
+        {
+            byte[] f = SendQuery(BuildCommand(new byte[]{0x03}),0x03,300,false);
+            long hz = -1;
+            return f != null && f.Length >= 11 && TryDecodeBcdFrequency(f,5,out hz) ? hz : -1;
         }
 
         // Called after each D0/RX readback, by VarAC or by the proxy itself. Retunes D1/TX
@@ -1227,7 +1255,7 @@ namespace QO100CatProxyV508
                 "TX FOLLOW 1/3 select D1/TX (07 D1)");
             if (ok) ok = SendAckCommand(BuildSetFreq05(txHz),700,
                 "TX FOLLOW 2/3 set D1/TX frequency (05)");
-            if (ok) { lastTxHz = txHz; shownTxHz = -1; }
+            if (ok) { lastTxHz = txHz; txReadAtRx = rxHz; txReadFailed = false; }
 
             // Always return to D0/RX, even if selecting or setting D1/TX failed.
             bool d0Ok = SendAckCommand(BuildCommand(new byte[]{0x07,0xD0}),700,
