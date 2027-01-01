@@ -4,7 +4,7 @@
 
 All notable changes to this project will be documented in this file.
 
-## V5.08-beta3 - Unreleased
+## V5.08-beta3 - 2027-01-02
 
 **Beta.** The proxy itself works as in V5.08-beta2. Only the window has something new, so far tested only automatically.
 
