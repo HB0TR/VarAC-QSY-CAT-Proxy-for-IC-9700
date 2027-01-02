@@ -96,7 +96,10 @@
     <Border x:Name="Notice" DockPanel.Dock="Top" Visibility="Collapsed" Background="#3A1620" BorderBrush="#8F2530" BorderThickness="0,0,0,1" Padding="22,10">
       <DockPanel><Button x:Name="NoticeClose" Tag="Close" DockPanel.Dock="Right" Margin="16,0,0,0"/><TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center"/></DockPanel>
     </Border>
-    <Button x:Name="SupportLink" Tag="Support" DockPanel.Dock="Bottom" Style="{StaticResource Link}" HorizontalAlignment="Right" Margin="0,0,22,8"/>
+    <DockPanel DockPanel.Dock="Bottom" Margin="22,0,22,8" LastChildFill="False">
+      <Button x:Name="ProjectLink" Tag="ProjectPage" Style="{StaticResource Link}" DockPanel.Dock="Left"/>
+      <Button x:Name="SupportLink" Tag="Support" Style="{StaticResource Link}" DockPanel.Dock="Right"/>
+    </DockPanel>
     <Grid Margin="22,18,22,8">
       <ScrollViewer x:Name="PageRun" VerticalScrollBarVisibility="Auto"><StackPanel>
         <Border x:Name="UpdateBar" Style="{StaticResource Card}" Padding="16,9" Margin="0,0,0,16" Visibility="Collapsed">
