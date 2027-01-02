@@ -162,4 +162,6 @@ jobs:
             exit 0
           }
 
-          gh release create $tag $archive SHA256SUMS.txt --target "${{ github.event.workflow_run.head_sha }}" --title "VarAC QSY-CAT Proxy for IC-9700 by HBØTR V$version" --notes-file "RELEASE_NOTES.md" --prerelease
+          # A beta is a pre-release, every other version becomes "Latest".
+          $kind = if ($version -match "-beta") { "--prerelease" } else { "--latest" }
+          gh release create $tag $archive SHA256SUMS.txt --target "${{ github.event.workflow_run.head_sha }}" --title "VarAC QSY-CAT Proxy for IC-9700 by HBØTR V$version" --notes-file "RELEASE_NOTES.md" $kind

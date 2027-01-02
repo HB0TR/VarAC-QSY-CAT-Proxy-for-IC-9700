@@ -4,6 +4,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## V6.00 - Unreleased
+
+V6.00 is the finished version of the V5.08 betas and works like V5.08-beta5. The sections on V5.08-beta to V5.08-beta5 list every change.
+
+### New since V5.07
+- Graphical interface in English and German, started with `Start_Proxy_GUI.bat`: start and stop, frequencies, connections, start check, settings, log and guide. Nothing has to be installed. The proxy still works without the window.
+- The window can start VarAC, or VarAC can start the window.
+- Updates from GitHub after a click, with a check and a backup of the previous version.
+- The proxy reads USB SEND from the radio at every start and does not start if this setting could key the transmitter.
+- Clean stop: the transmitter is switched off first, then the proxy ends.
+
+### Tested
+- On an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5 (IF/1-Hz mode): window, start check, starting VarAC, 25 frequency changes, 4 transmissions, RX and TX display, end together with VarAC. This was before V5.08-beta.
+- Only automatically, with a simulated radio: start from VarAC's Application Launcher, **Enter in VarAC**, protection against a second window, the note about SAT tracking.
+- Not tested on the radio yet: the window with the 10 GHz mode and with `TX_FOLLOWS_RX_VFO=1`. Make the first test without transmitting.
+
 ## V5.08-beta5 - 2027-01-02
 
 **Beta.** The proxy itself works as in V5.08-beta4.

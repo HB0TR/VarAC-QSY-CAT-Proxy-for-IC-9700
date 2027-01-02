@@ -1,22 +1,22 @@
-# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V5.08-beta5
+# VarAC QSY-CAT Proxy for IC-9700 by HBØTR V6.00
 
 **English** | [Deutsch](README.de.md)
 
-A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 transverter setup. V5.08-beta5 adds an optional graphical interface. It keeps the optional TX follow and the 10 Hz CAT transport for QO-100 RF frequencies, the native SATELLITE/full-duplex and automatic D0/D1 band mapping.
+A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 transverter setup. V6.00 adds an optional graphical interface. It keeps the optional TX follow and the 10 Hz CAT transport for QO-100 RF frequencies, the native SATELLITE/full-duplex and automatic D0/D1 band mapping.
 
 **Author:** HBØTR Stefan Franz  
 **QRZ:** https://www.qrz.com/db/HB0TR  
-**Version:** V5.08-beta5
+**Version:** V6.00
 
 > This is an independent amateur-radio project. It is not affiliated with or endorsed by VarAC, Icom, Kuhne electronic, or the VARA software author.
 
-## What's new in V5.08-beta5
+## What's new in V6.00
 
 - **Graphical interface:** `Start_Proxy_GUI.bat` opens a window in English and German to start and stop the proxy, with a start check, all settings, the log, a guide and updates from GitHub after a click. See [Graphical interface](#graphical-interface).
 - **Clean stop from outside:** the proxy switches the transmitter off first and then ends.
 - **USB SEND is checked:** the proxy reads the setting from the radio at every start and refuses to start if it could key the transmitter.
 
-> **Beta:** the window has run on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5, also while transmitting. The classic IF/1-Hz mode was used, not the 10 GHz mode. The start from VarAC, the entry by button, the guide and the note about SAT tracking were added afterwards. So far they have run only in the automatic test. The update from the window worked with a real release.
+> **Tested:** the window has run on an IC-9700 with VarAC 17.1.9 and VARA SAT 4.4.5, also while transmitting. The classic IF/1-Hz mode was used, not the 10 GHz mode. The start from VarAC, the entry by button, the guide and the note about SAT tracking were added afterwards. So far they have run only in the automatic test. The update from the window worked with a real release.
 
 ### V5.07 features retained
 
@@ -24,9 +24,7 @@ A Windows CAT/PTT proxy for **VarAC + VARA SAT + Icom IC-9700** in a QO-100 tran
 - **Visible status:** the log and the proxy window now show whether TX follow is ON or OFF, and a wrong value produces a warning.
 - **Auto QSY documented:** the format of VarAC's `VarAC_auto_qsy_allowed_frequencies.conf` is described in [Unattended auto QSY](#unattended-auto-qsy).
 
-Lutz reported from his station that TX follow did not work there with V5.06. The dependency on VarAC's readback is a possible cause, but no log has confirmed it yet.
-
-> **Tested only offline:** the new readback has run against a simulated radio, not on an IC-9700. Make your first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).
+> **Tested:** Lutz confirmed on 2027-01-01 with V5.07 that TX follow works on his IC-9700, with SAT tracking REV. Make your first test without transmitting. Reports are welcome in [issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2).
 
 ### Radio test (with V5.05)
 
@@ -99,7 +97,7 @@ QO-100 RF/10-Hz CAT units
         |
         v
 +------------------------------------------------+
-| VarAC QSY-CAT Proxy V5.08-beta5                |
+| VarAC QSY-CAT Proxy V6.00                |
 |                                                |
 | CAT/QSY: TCP 127.0.0.1:9701                   |
 | PTT:     Hamlib-compatible TCP 127.0.0.1:4532 |
@@ -161,7 +159,7 @@ No virtual COM-port pair is required.
 8. For 10 GHz RF display and QSY, configure the matching RF/10-Hz CAT section and proxy option below before enabling VarAC frequency readback.
 9. For the first transmit test, use minimum safe drive power and verify the complete converter chain.
 
-When VarAC later closes its CAT connection, V5.08-beta5 shuts itself down automatically.
+When VarAC later closes its CAT connection, V6.00 shuts itself down automatically.
 
 ## Graphical interface
 
@@ -277,9 +275,9 @@ The proxy accepts the Hamlib-style `T 1` / `T 0` PTT commands.
 
 <a href="docs/images/varac-rig-control.jpg"><img src="docs/images/varac-rig-control.jpg" alt="VarAC RIG Control configuration for the IC-9700 proxy" width="100%"></a>
 
-## IC-9700 operation in V5.08-beta5
+## IC-9700 operation in V6.00
 
-V5.08-beta5 is designed for **native SATELLITE mode**.
+V6.00 is designed for **native SATELLITE mode**.
 
 ```text
 SATELLITE mode:        ON
@@ -377,7 +375,7 @@ The helper `tools/Test_QO100_Startup_Frequency_Config_HB0TR.ps1` validates the I
 
 ## QSY sequence
 
-For each valid VarAC QSY mapped to the configured 433 MHz RX window, V5.08-beta5 performs:
+For each valid VarAC QSY mapped to the configured 433 MHz RX window, V6.00 performs:
 
 ```text
 07 D0       select SAT D0/RX
@@ -411,9 +409,9 @@ TX_FOLLOWS_RX_VFO=1
 
 This option was confirmed on an IC-9700 in receive only, in V5.05 and with a test client that polled the frequency. The proxy's own readback and the lock while transmitting have been tested only against a simulated radio; make the first test without transmitting.
 
-### VarAC CAT commands accepted by V5.08-beta5
+### VarAC CAT commands accepted by V6.00
 
-In legacy IF mode, V5.08-beta5 accepts the same modern and classic Icom frequency commands as V5.03. In RF/10-Hz mode, only well-formed commands mapped inside the RX safety window are accepted:
+In legacy IF mode, V6.00 accepts the same modern and classic Icom frequency commands as V5.03. In RF/10-Hz mode, only well-formed commands mapped inside the RX safety window are accepted:
 
 ```text
 25 00 <5 BCD bytes>   set VFO/frequency
@@ -441,7 +439,7 @@ No `07 D0/D1` selection and no `07 B0` XCHG are used for PTT.
 
 ## USB-D initialization and VarAC mode commands
 
-V5.08-beta5 initializes both SAT sides to USB-D using the tested classic CI-V sequence:
+V6.00 initializes both SAT sides to USB-D using the tested classic CI-V sequence:
 
 ```text
 06 01 01
@@ -460,7 +458,7 @@ VarAC Icom mode command `0x26` is acknowledged locally rather than forwarded to 
 
 ## Startup safety / fail-closed behavior
 
-Before opening CAT/PTT listeners, V5.08-beta5 verifies:
+Before opening CAT/PTT listeners, V6.00 verifies:
 
 - SATELLITE mode is ON;
 - D0/D1 contain the expected 70 cm / 2 m band pair, with automatic `07 B0` correction if initially reversed;
@@ -518,13 +516,13 @@ An existing `proxy_config.ini` keeps working. Without the new options, TX follow
 
 ## Upgrade from V5.03
 
-V5.08-beta5 retains the V5.03 SAT band-map, full-duplex control and CAT shutdown. Existing configurations without `VARAC_CAT_RF_10HZ` continue in legacy IF/1-Hz mode. To display and QSY at 10 GHz, use the matching RF/10-Hz CAT section and set the new INI option to `1`.
+V6.00 retains the V5.03 SAT band-map, full-duplex control and CAT shutdown. Existing configurations without `VARAC_CAT_RF_10HZ` continue in legacy IF/1-Hz mode. To display and QSY at 10 GHz, use the matching RF/10-Hz CAT section and set the new INI option to `1`.
 
 Changes to be aware of:
 
 - In RF/10-Hz mode, VarAC Offset Hz must be `0`; load a saved frequency at startup or select the QO-100 preset once. Periodic readback works for preset and slot QSY in the field report. VFO-knob readback (display rounded to 10 Hz) was confirmed on an IC-9700 with a test client, not yet with VarAC itself.
 - The proxy validates RF/10-Hz writes against both IF safety windows and rejects unknown frequency forms.
-- The launcher and configuration headers identify V5.08-beta5.
+- The launcher and configuration headers identify V6.00.
 
 Users upgrading directly from V5.00 or V5.01 should also review the native SATELLITE-mode configuration described above.
 
