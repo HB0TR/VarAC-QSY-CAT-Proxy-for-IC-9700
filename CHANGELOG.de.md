@@ -4,9 +4,12 @@
 
 Hier stehen alle wichtigen Änderungen an diesem Projekt.
 
-## V5.08-beta5 - Unreleased
+## V5.08-beta5 - 2027-01-02
 
 **Beta.** Der Proxy selbst arbeitet wie in V5.08-beta4.
+
+### Neu
+- Link «Projekt auf GitHub» unten links im Fenster.
 
 ### Geändert
 - Der Text zur Lightning-Adresse bittet darum, als Notiz «VarAC-Proxy» anzugeben.

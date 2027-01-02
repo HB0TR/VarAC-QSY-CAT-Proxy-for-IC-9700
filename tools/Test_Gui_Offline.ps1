@@ -433,6 +433,11 @@ namespace QsyCatSimulation
     Show-Page 'Log'; Save-Screenshot '6_Log'
     $UI.TabGuide.RaiseEvent((New-Object Windows.RoutedEventArgs ([Windows.Controls.Primitives.ButtonBase]::ClickEvent))); Step-Ui
     Assert ($UI.PageGuide.IsVisible -and -not $UI.PageLog.IsVisible -and $UI.GuideBody.Children.Count -eq $guide.de.Count) 'the guide opens with every row'
+    $script:opened = ''; function Start-Process { $script:opened = "$args" }
+    Push $UI.ProjectLink; Remove-Item function:Start-Process
+    Assert ($UI.ProjectLink.IsVisible -and $UI.ProjectLink.Content -ceq 'Projekt auf GitHub' -and $script:opened -ceq 'https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700') 'the link opens the project page on GitHub'
+    $place = New-Object Windows.Point 0, 0; $left = $UI.ProjectLink.TranslatePoint($place, $script:Window.Content); $right = $UI.SupportLink.TranslatePoint($place, $script:Window.Content)
+    Assert ($left.X -lt 40 -and $left.Y -eq $right.Y -and $right.X + $UI.SupportLink.ActualWidth -gt $script:Window.Content.ActualWidth - 40) 'GitHub is at the bottom left, donations at the bottom right'
     Push $UI.SupportLink; Step-Ui 200
     Assert ($UI.PageSettings.IsVisible -and $UI.SettingsScroll.VerticalOffset -eq $UI.SettingsScroll.ScrollableHeight -and $UI.SettingsScroll.ScrollableHeight -gt 0) 'the link at the bottom right leads to the donations'
     $typed = $UI.BaudBox.Text; $UI.BaudBox.Text = '1'; $UI.SettingsScroll.ScrollToHome(); Push $UI.SupportLink; Assert ($UI.BaudBox.Text -eq '1') 'the link keeps what is typed in'; $UI.BaudBox.Text = $typed

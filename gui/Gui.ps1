@@ -162,6 +162,7 @@ $script:Texts = @{
     LpFull = 'In VarAC sind schon alle zehn Plätze belegt. Mach dort zuerst einen frei.', 'All ten places in VarAC are taken. Free one there first.'
     LpSwitch = 'Dieses VarAC-Profil kennt den Schalter für den «Applications launcher» nicht. Trag den Pfad bitte in VarAC selbst ein.', 'This VarAC profile has no switch for the "Applications launcher". Please enter the path in VarAC yourself.'
     Support = 'Gefällt dir das Programm? Projekt unterstützen', 'Like this program? Support the project'
+    ProjectPage = 'Projekt auf GitHub', 'Project on GitHub'
     Donate = 'Projekt unterstützen', 'Support the project'; DonateNote = 'Freiwillig, mit Bitcoin über Lightning. Scanne den QR-Code mit der Wallet am Handy oder kopiere die Adresse. Schreib als Notiz gern «VarAC-Proxy» dazu.', 'Voluntary, with Bitcoin over Lightning. Scan the QR code with the wallet on your phone or copy the address. Feel free to add "VarAC-Proxy" as a note.'
     DonateOpen = 'In Wallet öffnen', 'Open in wallet'; DonateNoWallet = 'Auf diesem Computer ist keine Lightning-Wallet eingerichtet. Kopiere die Adresse in deine Wallet.', 'No Lightning wallet is set up on this computer. Copy the address into your wallet.'
     ViewGitHub = 'Auf GitHub ansehen', 'View on GitHub'; Later = 'Später', 'Later'; UpdateProbe = 'Sie startet auf diesem Computer nicht.', 'It does not start on this computer.'
@@ -876,6 +877,7 @@ $UI.CallLineCopy.Add_Click({ Invoke-Safely { [Windows.Clipboard]::SetText($UI.Ca
 $UI.CallYes.Add_Click({ Invoke-Safely { Save-LauncherEntry } })
 $UI.CallEditor.Add_Click({ Invoke-Safely { Start-Process notepad.exe -ArgumentList "`"$($script:LauncherPlan.Launcher)`"" } })
 $UI.CallNo.Add_Click({ $UI.CallPanel.Visibility = 'Collapsed' })
+$UI.ProjectLink.Add_Click({ Invoke-Safely { Start-Process $script:ProjectUrl } })
 $UI.SupportLink.Add_Click({ Invoke-Safely {
     if (-not $UI.PageSettings.IsVisible) { Show-Settings }   # on the page already: keep what is typed in
     $UI.SettingsScroll.UpdateLayout(); $UI.SettingsScroll.ScrollToEnd()
