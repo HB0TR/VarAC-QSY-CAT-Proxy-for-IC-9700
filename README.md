@@ -149,7 +149,9 @@ No virtual COM-port pair is required.
 
 ## Quick start
 
-1. Download or clone the repository.
+The easiest way is the window: download the ZIP of the latest version from the page [Releases](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases/latest), unpack it completely and start `Start_Proxy_GUI.bat`. The page **Guide** leads you through the setup. Without the window, proceed like this:
+
+1. Download the same ZIP and unpack it.
 2. Set `RADIO_PORT` in `proxy_config.ini` if the IC-9700 is not on `COM5` ([find the port](#finding-the-right-com-port)).
 3. Review the converter values and `QO100_DL_RF_HZ` in `proxy_config.ini`.
 4. Start `Start_VarAC_QSY-CAT_Proxy.bat`.
@@ -172,14 +174,14 @@ When VarAC later closes its CAT connection, V6.00 shuts itself down automaticall
 - **Operation:** starts and stops the proxy, starts VarAC while it is not running, and shows the frequencies, the connections to the radio and VarAC, and whether the radio is transmitting. The proxy reads RX about once per second while not transmitting. If you turn RX on the radio, the radio may move TX itself (SAT tracking). Once RX has stayed the same for two seconds, the proxy reads TX once. For that it briefly selects the TX side, which is visible on the radio's display. If TX cannot be read, the window asks you to read it on the radio. The proxy's range check before transmitting uses the value it has read. This was tested on an IC-9700, also with VarAC connected.
 - **Start check:** checks Windows PowerShell, the settings, the COM port, the network ports, the frequencies, the rig definition in VarAC, the settings in VarAC and the start order. VarAC's files are only read for the check of the settings. You get a note if VarAC still starts another proxy, or if address, port, rig or offset do not fit. Where possible, a button fixes the problem. It does not open the COM port. The proxy reads **USB SEND** from the radio itself when it starts.
 - **Settings:** all options of `proxy_config.ini`: radio, frequencies, behavior, log file, connection to VarAC and allowed frequency range. The Lightning address for voluntary donations is at the very bottom, also as a QR code. A link at the bottom left of the window leads to this project page. Wrong entries are refused. If you like, the program also starts VarAC automatically as soon as the radio is ready. For that you choose VarAC.exe or a shortcut. Comments in the file stay as they are.
-- **Log:** the messages of the proxy with a filter, and a package for a bug report. The package is only saved, not sent.
+- **Log:** the messages of the proxy with a filter, a button for the program folder and a package for a bug report. The package is only saved, not sent.
 - **Guide:** how to use the program step by step, from the setup to help with problems. It needs no internet.
 
 **Desktop:** **Create desktop shortcut** in the settings puts a shortcut to `Start_Proxy_GUI.bat` on the desktop, also if OneDrive manages it. If there is one already, it is renewed. It still fits after an update. If you move the program folder, create it again.
 
 **SAT tracking:** if TX did not move along when you turned the knob, a note below the frequencies asks you to set the tracking on the radio to **NOR**. It cannot be read or set remotely, Icom's CI-V Reference Guide (October 2019 edition) has no command for it. With `TX_FOLLOWS_RX_VFO=1` the note does not appear, because the proxy then corrects TX itself. The note has been tested only automatically.
 
-**Minimizing:** the **Minimize** button puts the window into the taskbar. The proxy keeps running.
+**At the top right:** the button **DE** or **EN** changes the language. **Minimize** puts the window into the taskbar, the proxy keeps running.
 
 **Stopping:** before the proxy ends, it switches the transmitter off (`1C 00 00`) and waits for the confirmation. This also happens when you close the window. It asks first only if VarAC is connected. If VarAC closes its CAT connection, the proxy still ends by itself; the window stays open.
 

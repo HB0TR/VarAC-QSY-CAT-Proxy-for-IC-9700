@@ -4,9 +4,9 @@
 
 All notable changes to this project will be documented in this file.
 
-## V6.00 - Unreleased
+## V6.00 - 2027-01-02
 
-V6.00 is the finished version of the V5.08 betas and works like V5.08-beta5. The sections on V5.08-beta to V5.08-beta5 list every change.
+V6.00 is the finished version of the V5.08 betas and works like V5.08-beta5. The guide in the window now explains every button, every setting and every check. The sections on V5.08-beta to V5.08-beta5 list every change.
 
 ### New since V5.07
 - Graphical interface in English and German, started with `Start_Proxy_GUI.bat`: start and stop, frequencies, connections, start check, settings, log and guide. Nothing has to be installed. The proxy still works without the window.

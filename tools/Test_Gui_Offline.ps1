@@ -74,6 +74,16 @@ try {
             if (@($pairs | Where-Object { $english -ccontains $_ }).Count -eq 0) { $unknown += $name }
         }
     }
+    # The other way round: every button, tick, field and check of the window is explained in both languages.
+    $keys = @([regex]::Matches([IO.File]::ReadAllText((Join-Path $repo 'gui/Window.xaml')), '<(?:Button|RadioButton|CheckBox) [^>]*Tag="(\w+)"') | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -notin 'Close', 'Support', 'TabGuide' }) +
+        'StopProxy', 'ComPort', 'Baud', 'Civ', 'StartDownlink', 'Lo', 'Delta', 'LogFileName', 'LogSize', 'LogCount', 'CatHost', 'CatPort', 'PttHost', 'PttPort', 'RxMin', 'RxMax', 'TxMin', 'TxMax', 'CatAdd', 'CatPick', 'UsbDriver' +
+        @($texts.Keys | Where-Object { $_ -cmatch '^Ck[A-Z]' })
+    $missing = @(foreach ($key in $keys | Select-Object -Unique) {
+        $names = $texts[$key]
+        if (-not ($guide.de | Where-Object { $_.Mark -ceq $names[0] -or $_.Text.Contains("$open$($names[0])$close") })) { "$key (de)" }
+        if (-not ($guide.en | Where-Object { $_.Mark -ceq $names[1] -or $_.Text.Contains('"' + $names[1] + '"') })) { "$key (en)" }
+    })
+    Assert ($keys.Count -gt 50 -and $missing.Count -eq 0) "the guide explains all $($keys.Count) names of the window $($missing -join ', ')"
     Assert ($unknown.Count -eq 0) "names in the guide match the window in both languages $($unknown -join ', ')"
 
     # ---- VarAC rig definition

@@ -27,13 +27,19 @@ Andere Ports :: Ist ein Port schon belegt, änderst du ihn hier unter «Verbindu
 # Ohne Klick starten
 Der Proxy startet von selbst :: Setz unter «Einstellungen» den Haken «Proxy nach bestandener Prüfung starten». Ist beim Öffnen des Programms alles in Ordnung, läuft der Proxy ohne Klick los.
 Dieses Programm startet VarAC :: Setz den Haken «VarAC automatisch starten» und wähle darunter VarAC.exe oder eine Verknüpfung aus. VarAC startet, sobald das Funkgerät bereit ist.
-VarAC startet dieses Programm :: Klick unter «Einstellungen» auf «In VarAC eintragen». Das Programm zeigt zuerst, was es in welcher Datei ändert. Geschrieben wird erst nach «Ja, eintragen», nur bei geschlossenem VarAC und mit einer Sicherung. Mit «Im Editor öffnen» machst du es selbst.
+VarAC startet dieses Programm :: Klick unter «Einstellungen» auf «In VarAC eintragen». Das Programm zeigt zuerst, was es in welcher Datei ändert. Geschrieben wird erst nach «Ja, eintragen», nur bei geschlossenem VarAC und mit einer Sicherung. Mit «Im Editor öffnen» machst du es selbst, «Kopieren» legt dafür den Pfad oder die Zeile in die Zwischenablage. «Abbrechen» ändert nichts.
 Beides zusammen :: Das geht. Ist das Fenster schon offen, geht kein zweites auf, und auch der Proxy läuft nur einmal.
 
 # Vor dem ersten Senden
 - Stell am IC-9700 eine kleine Leistung ein, die dein Konverter verträgt.
 - Wechsle in VarAC ein paar Mal die Frequenz, ohne zu senden. Vergleiche RX und TX am Funkgerät mit der Anzeige hier.
 - Sende dann kurz und prüfe, ob das Funkgerät danach wieder auf Empfang geht.
+
+# Oben und unten im Fenster
+Zustand :: Oben steht auf jeder Seite, ob der Proxy läuft. Daneben siehst du die Programmversion.
+Sprache :: Der Knopf oben rechts wechselt zwischen Deutsch und Englisch. Er zeigt die andere Sprache, EN oder DE.
+Projekt auf GitHub :: Der Link unten links öffnet die Projektseite im Browser, mit allen Versionen, der Dokumentation und dem Ort für Fehlermeldungen.
+Projekt unterstützen :: Der kleine Link unten rechts führt zur Lightning-Adresse am Ende der Einstellungen.
 
 # Die Seite «Betrieb»
 QO-100-Downlink :: Die Empfangsfrequenz bei 10 GHz, berechnet aus RX am Funkgerät und dem LO des Konverters.
@@ -43,18 +49,37 @@ Hinweis zum SAT-Tracking :: Er erscheint, wenn TX beim Drehen nicht mitgelaufen 
 TX folgt dem VFO-Knopf :: Mit NOR brauchst du diese Option nicht. Arbeitest du mit REV, schalte sie unter «Einstellungen» ein. Dann setzt der Proxy TX nach dem Drehen selbst richtig, sobald VarAC verbunden ist. Warte vor dem Senden auf das Ereignis «TX dem VFO-Knopf nachgeführt».
 Empfang und SENDET :: Zeigt, ob der Proxy das Senden eingeschaltet hat. Sendest du mit der Taste am Mikrofon, erscheint es hier nicht.
 Die drei Kästchen :: Funkgerät, Frequenz und Senden haben je eine eigene Verbindung. «Wartet auf VarAC» ist normal, solange VarAC nicht läuft. VarAC verbindet die Frequenz oft erst beim ersten Frequenzwechsel.
+Letzte Ereignisse :: Hier stehen Start, Verbindungen, Frequenzwechsel, Senden und Fehler mit der Uhrzeit. Alle Einzelheiten findest du unter «Log».
 
 # Die Seite «Startprüfung»
-Sie läuft bei jedem Programmstart und nach dem Speichern, ohne das Funkgerät anzusprechen. Ein Fehler verhindert den Start des Proxys, ein Hinweis nicht. Wo es geht, behebt ein Knopf das Problem. «Erneut prüfen» wiederholt die Prüfung und sucht auch nach einer neuen Version.
+Sie läuft bei jedem Programmstart und nach dem Speichern, ohne das Funkgerät anzusprechen. Ein Fehler verhindert den Start des Proxys, ein Hinweis nicht. Wo es geht, behebt ein Knopf das Problem. «Erneut prüfen» wiederholt die Prüfung und sucht auch nach einer neuen Version. «Proxy starten» geht auch von hier aus, sobald kein Fehler mehr offen ist.
+Programmversion :: Zeigt deine Version und ob es auf GitHub eine neuere gibt.
+Windows PowerShell :: Nötig ist Version 5.1, und der Programmordner muss beschreibbar sein.
+Einstellungen :: Prüft, ob alle Werte in proxy_config.ini gültig sind.
+Funkgerät am USB :: Sucht den richtigen COM-Port. Fehlt der Port, führt der Knopf «USB-Treiber» zur Seite von Icom.
+Netzwerkports :: Beide Ports müssen frei sein. Läuft schon ein anderer Proxy, beendest du ihn mit dem Knopf daneben.
+Frequenzen :: Prüft, ob die Startfrequenz im erlaubten Bereich liegt.
+Rig-Definition in VarAC :: Nur für den 10-GHz-Modus nötig. Findet das Programm die Datei nicht, zeigst du sie ihm mit «Datei wählen».
+Einstellungen in VarAC :: Vergleicht Adressen, Ports, Rig und Offset von VarAC mit dem Proxy und meldet, wenn VarAC noch einen anderen Proxy startet. Deine Dateien werden dafür nur gelesen.
+Reihenfolge :: Der Proxy soll vor VarAC starten. Läuft VarAC schon, verbinde es nach dem Start des Proxys neu.
 
 # Die Seite «Einstellungen»
+Funkgerät :: Bei «COM-Port» stehen die vorhandenen Anschlüsse zur Auswahl. «Baudrate» und «CI-V-Adresse (hex)» müssen gleich sein wie am IC-9700.
+Frequenzen in MHz :: «LO des RX-Konverters» und «Abstand RX zu TX» hängen von deinen Konvertern ab. «Downlink beim Start» ist die QO-100-Frequenz, mit der du beginnst.
 Startfrequenz am Funkgerät setzen :: Ohne diesen Haken behält das Funkgerät beim Start seine Frequenzen.
 Betriebsart-Befehle von VarAC ignorieren :: Lass den Haken gesetzt, damit beide Seiten auf USB-D bleiben.
-Logdatei :: Wird die Datei zu gross, beginnt der Proxy eine neue und behält die alten bis zur gewählten Anzahl.
-Erlaubter Bereich am IC-9700 in MHz :: Ausserhalb stellt der Proxy nichts ein und sendet nicht. Ändere ihn nur, wenn dein Konverter andere Frequenzen braucht.
-Speichern :: Änderungen gelten ab dem nächsten Start des Proxys.
-Projekt auf GitHub :: Der Link unten links im Fenster öffnet die Projektseite im Browser, mit allen Versionen, der Dokumentation und dem Ort für Fehlermeldungen.
-Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code für die Wallet am Handy. Der kleine Link unten rechts im Fenster führt dorthin. «In Wallet öffnen» geht nur, wenn auf diesem Computer eine Lightning-Wallet eingerichtet ist.
+Verhalten :: Hier stehen auch «Proxy nach bestandener Prüfung starten», «VarAC automatisch starten», «Beim Start nach Updates suchen» und «Auch Vorabversionen anbieten». Mit «Auswählen» zeigst du dem Programm, wo VarAC liegt.
+Desktop :: «Symbol auf Desktop anlegen» genügt einmal. Verschiebst du den Programmordner, leg das Symbol neu an und mach auch «In VarAC eintragen» noch einmal.
+Logdatei :: «Logdatei schreiben» schaltet sie ein oder aus, «Dateiname» legt ihren Namen fest. Ab der Grösse bei «Neue Datei ab MB (0 = nie)» beginnt der Proxy eine neue Datei. Wie viele alte bleiben, steht bei «Alte Dateien behalten (1 bis 99)».
+Verbindung zu VarAC :: «Frequenz: Adresse» und «Frequenz: Port» gelten für CAT, «Senden: Adresse» und «Senden: Port» für PTT. In VarAC müssen dieselben Werte stehen. 127.0.0.1 heisst: nur auf diesem Computer erreichbar.
+Erlaubter Bereich am IC-9700 in MHz :: Die Grenzen sind «RX von», «RX bis», «TX von» und «TX bis». Ausserhalb stellt der Proxy nichts ein und sendet nicht. Ändere ihn nur, wenn dein Konverter andere Frequenzen braucht.
+Speichern :: Ungültige Werte lehnt das Programm ab und nennt das Feld. Änderungen gelten ab dem nächsten Start des Proxys.
+Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code für die Wallet am Handy. Schreib als Notiz gern VarAC-Proxy dazu. «In Wallet öffnen» geht nur, wenn auf diesem Computer eine Lightning-Wallet eingerichtet ist.
+
+# Die Seite «Log»
+Filter :: «Alles» zeigt jede Meldung des Proxys. «Start», «Verbindung», «QSY», «PTT» und «Fehler» zeigen nur die Meldungen dazu.
+Ordner öffnen :: Öffnet den Programmordner. Dort liegen die Logdatei, proxy_config.ini und gespeicherte Pakete.
+Paket für Fehlermeldung :: Speichert Log, Einstellungen und Prüfergebnis in einer ZIP-Datei im Programmordner. Verschickt wird nichts.
 
 # Proxy stoppen und Fenster schliessen
 - «Proxy stoppen» schaltet zuerst den Sender aus und wartet auf die Bestätigung des Funkgeräts. VarAC wird nie von hier aus beendet.
@@ -64,6 +89,8 @@ Projekt unterstützen :: Ganz unten steht die Lightning-Adresse für freiwillige
 # Neue Version
 - Das Programm sucht beim Start und danach alle zwölf Stunden auf GitHub nach einer neuen Version und zeigt sie auf der Seite «Betrieb» an. Betas kommen nur mit dem Haken «Auch Vorabversionen anbieten».
 - Klick auf «Jetzt aktualisieren». Läuft der Proxy, stoppt er zuerst. Ist VarAC noch verbunden, fragt das Programm vorher nach. Danach lädt es die Version, prüft sie, setzt sie ein und startet neu. Deine Einstellungen bleiben, die bisherige Version liegt danach im Ordner _OLD.
+- «Auf GitHub ansehen» zeigt, was neu ist. «Später» blendet den Hinweis bis zum nächsten Programmstart aus.
+- Klappt das Update nicht, bleibt die bisherige Version. Willst du später zurück, schliess das Programm und kopiere den Inhalt des Ordners mit der alten Version aus _OLD in den Programmordner.
 - Ohne deinen Klick ändert sich nichts. Die Suche schaltest du mit «Beim Start nach Updates suchen» aus.
 
 # Wenn etwas nicht geht

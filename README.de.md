@@ -149,7 +149,9 @@ Ein virtuelles COM-Port-Paar ist nicht nötig.
 
 ## Schnellstart
 
-1. Lade das Repository herunter oder klone es.
+Am einfachsten geht es mit dem Fenster: Lade das ZIP der neuesten Version von der Seite [Releases](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/releases/latest) herunter, entpacke es ganz und starte `Start_Proxy_GUI.bat`. Die Seite **Anleitung** führt dich durch die Einrichtung. Ohne Fenster gehst du so vor:
+
+1. Lade dasselbe ZIP herunter und entpacke es.
 2. Passe `RADIO_PORT` in `proxy_config.ini` an, falls der IC-9700 nicht an `COM5` hängt ([Port finden](#den-richtigen-com-port-finden)).
 3. Prüfe in `proxy_config.ini` die Konverterwerte und `QO100_DL_RF_HZ`.
 4. Starte `Start_VarAC_QSY-CAT_Proxy.bat`.
@@ -172,14 +174,14 @@ Schliesst VarAC später die CAT-Verbindung, beendet sich V6.00 von selbst.
 - **Betrieb:** startet und stoppt den Proxy, startet VarAC, solange es nicht läuft, und zeigt die Frequenzen, die Verbindungen zu Funkgerät und VarAC und ob das Funkgerät sendet. RX liest der Proxy etwa einmal pro Sekunde aus, solange nicht gesendet wird. Drehst du RX am Funkgerät, kann dieses TX selbst mitführen (SAT-Tracking). Bleibt RX danach zwei Sekunden gleich, liest der Proxy TX einmal aus. Dafür wählt er kurz die TX-Seite, was am Display des Funkgeräts zu sehen ist. Klappt das Auslesen nicht, bittet dich das Fenster, TX am Funkgerät abzulesen. Die Bereichsprüfung des Proxys vor dem Senden verwendet den ausgelesenen Wert. Das ist am IC-9700 getestet, auch mit verbundenem VarAC.
 - **Startprüfung:** prüft Windows PowerShell, Einstellungen, COM-Port, Netzwerkports, Frequenzen, die Rig-Definition in VarAC, die Einstellungen in VarAC und die Startreihenfolge. Die Dateien von VarAC werden für die Prüfung der Einstellungen nur gelesen. Du bekommst einen Hinweis, wenn VarAC noch einen anderen Proxy startet oder wenn Adresse, Port, Rig oder Offset nicht passen. Wo es geht, behebt ein Knopf das Problem. Der COM-Port wird dabei nicht geöffnet. **USB SEND** liest der Proxy beim Start selbst am Funkgerät aus.
 - **Einstellungen:** alle Optionen aus `proxy_config.ini`: Funkgerät, Frequenzen, Verhalten, Logdatei, Verbindung zu VarAC und erlaubter Frequenzbereich. Ganz unten steht die Lightning-Adresse für freiwillige Spenden, auch als QR-Code. Unten links im Fenster führt ein Link auf diese Projektseite. Falsche Eingaben werden abgelehnt. Auf Wunsch startet das Programm auch VarAC automatisch, sobald das Funkgerät bereit ist. Dafür wählst du VarAC.exe oder eine Verknüpfung aus. Kommentare in der Datei bleiben stehen.
-- **Log:** die Meldungen des Proxys mit Filter, dazu ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
+- **Log:** die Meldungen des Proxys mit Filter, dazu ein Knopf für den Programmordner und ein Paket für eine Fehlermeldung. Das Paket wird nur gespeichert, nicht verschickt.
 - **Anleitung:** die Bedienung Schritt für Schritt, von der Einrichtung bis zur Hilfe bei Problemen. Sie braucht kein Internet.
 
 **Desktop:** **Symbol auf Desktop anlegen** in den Einstellungen legt eine Verknüpfung zu `Start_Proxy_GUI.bat` auf den Desktop, auch wenn OneDrive ihn verwaltet. Ist schon eine da, wird sie erneuert. Nach einem Update passt sie weiterhin. Verschiebst du den Programmordner, leg sie neu an.
 
 **SAT-Tracking:** Ist TX nach dem Drehen nicht mitgelaufen, steht unter den Frequenzen der Hinweis, das Tracking am Funkgerät auf **NOR** zu stellen. Auslesen oder setzen lässt es sich nicht, im CI-V Reference Guide von Icom (Ausgabe Oktober 2019) steht dafür kein Befehl. Mit `TX_FOLLOWS_RX_VFO=1` erscheint der Hinweis nicht, weil der Proxy TX dann selbst nachführt. Der Hinweis ist nur automatisch getestet.
 
-**Minimieren:** Der Knopf **Minimieren** legt das Fenster in die Taskleiste. Der Proxy läuft weiter.
+**Oben rechts:** Der Knopf **EN** oder **DE** wechselt die Sprache. **Minimieren** legt das Fenster in die Taskleiste, der Proxy läuft weiter.
 
 **Stoppen:** Bevor der Proxy endet, schaltet er den Sender aus (`1C 00 00`) und wartet auf die Bestätigung. Das geschieht auch, wenn du das Fenster schliesst. Nachgefragt wird dabei nur, wenn VarAC verbunden ist. Beendet VarAC die CAT-Verbindung, stoppt der Proxy wie bisher von selbst; das Fenster bleibt offen.
 

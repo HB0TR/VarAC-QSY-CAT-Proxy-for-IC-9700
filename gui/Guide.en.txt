@@ -27,13 +27,19 @@ Other ports :: If a port is taken, change it here under "Connection to VarAC" an
 # Start without a click
 The proxy starts by itself :: In the "Settings", tick "Start the proxy after a passed check". If everything is in order when the program opens, the proxy starts without a click.
 This program starts VarAC :: Tick "Start VarAC automatically" and choose VarAC.exe or a shortcut below it. VarAC starts as soon as the radio is ready.
-VarAC starts this program :: In the "Settings", click "Enter in VarAC". The program first shows what it will change in which file. It writes only after "Yes, enter it", only while VarAC is closed, and makes a backup. With "Open in the editor" you do it yourself.
+VarAC starts this program :: In the "Settings", click "Enter in VarAC". The program first shows what it will change in which file. It writes only after "Yes, enter it", only while VarAC is closed, and makes a backup. With "Open in the editor" you do it yourself, and "Copy" puts the path or the line on the clipboard for that. "Cancel" changes nothing.
 Both together :: This works. If the window is already open, no second one opens, and the proxy also runs only once.
 
 # Before the first transmission
 - On the IC-9700, set a low power that your converter can take.
 - Change the frequency in VarAC a few times without transmitting. Compare RX and TX on the radio with the display here.
 - Then transmit briefly and check that the radio goes back to receive.
+
+# Top and bottom of the window
+Status :: The top of every page shows whether the proxy is running. Next to it is the program version.
+Language :: The button at the top right switches between English and German. It shows the other language, DE or EN.
+Project on GitHub :: The link at the bottom left opens the project page in the browser, with all versions, the documentation and the place to report problems.
+Support the project :: The small link at the bottom right leads to the Lightning address at the end of the settings.
 
 # The page "Operation"
 QO-100 downlink :: The receive frequency at 10 GHz, calculated from RX on the radio and the LO of the converter.
@@ -43,18 +49,37 @@ Note about SAT tracking :: It appears if TX did not move along when you turned t
 TX follows the VFO knob :: With NOR you do not need this option. If you work with REV, switch it on in the "Settings". The proxy then corrects TX itself after you turn the knob, as soon as VarAC is connected. Before you transmit, wait for the event "TX followed the VFO knob".
 Receiving and TRANSMITTING :: Shows whether the proxy has switched to transmit. Transmitting with the microphone button does not appear here.
 The three boxes :: Radio, frequency and transmit each have their own connection. "Waiting for VarAC" is normal while VarAC is not running. VarAC often connects the frequency only at the first frequency change.
+Recent events :: Shows the start, connections, frequency changes, transmissions and problems with the time. All details are under "Log".
 
 # The page "Start check"
-It runs at every program start and after saving, without contacting the radio. A problem keeps the proxy from starting, a note does not. Where possible, a button fixes the problem. "Check again" repeats the check and also looks for a new version.
+It runs at every program start and after saving, without contacting the radio. A problem keeps the proxy from starting, a note does not. Where possible, a button fixes the problem. "Check again" repeats the check and also looks for a new version. "Start proxy" works from here too, as soon as no problem is left.
+Program version :: Shows your version and whether there is a newer one on GitHub.
+Windows PowerShell :: Version 5.1 is required, and the program folder must be writable.
+Settings :: Checks whether all values in proxy_config.ini are valid.
+Radio on USB :: Looks for the right COM port. If the port is missing, the button "USB driver" leads to the page of Icom.
+Network ports :: Both ports must be free. If another proxy is already running, you end it with the button next to it.
+Frequencies :: Checks whether the start frequency is within the allowed range.
+Rig definition in VarAC :: Needed only for the 10 GHz mode. If the program does not find the file, show it with "Choose file".
+Settings in VarAC :: Compares addresses, ports, rig and offset of VarAC with the proxy and reports if VarAC still starts another proxy. Your files are only read for this.
+Order :: The proxy should start before VarAC. If VarAC is already running, reconnect it after the proxy has started.
 
 # The page "Settings"
+Radio :: "COM port" lists the ports that are present. "Baud rate" and "CI-V address (hex)" must be the same as on the IC-9700.
+Frequencies in MHz :: "LO of the RX converter" and "RX to TX offset" depend on your converters. "Downlink at the start" is the QO-100 frequency you begin with.
 Set the start frequency on the radio :: Without this tick, the radio keeps its frequencies at the start.
 Ignore mode commands from VarAC :: Leave this ticked so that both sides stay on USB-D.
-Log file :: When the file gets too large, the proxy starts a new one and keeps the old ones up to the chosen number.
-Allowed range at the IC-9700 in MHz :: Outside this range the proxy sets nothing and does not transmit. Change it only if your converter needs other frequencies.
-Save :: Changes apply from the next start of the proxy.
-Project on GitHub :: The link at the bottom left of the window opens the project page in the browser, with all versions, the documentation and the place to report problems.
-Support the project :: At the very bottom is the Lightning address for voluntary donations, also as a QR code for the wallet on your phone. The small link at the bottom right of the window leads there. "Open in wallet" works only if a Lightning wallet is set up on this computer.
+Behavior :: Here you also find "Start the proxy after a passed check", "Start VarAC automatically", "Look for updates at the start" and "Also offer pre-releases". With "Choose" you show the program where VarAC is.
+Desktop :: "Create desktop shortcut" is needed only once. If you move the program folder, create the shortcut again and also repeat "Enter in VarAC".
+Log file :: "Write a log file" switches it on or off, "File name" sets its name. At the size in "New file from MB (0 = never)" the proxy starts a new file. "Old files to keep (1 to 99)" says how many old ones stay.
+Connection to VarAC :: "Frequency: address" and "Frequency: port" are for CAT, "Transmit: address" and "Transmit: port" for PTT. VarAC must use the same values. 127.0.0.1 means: reachable on this computer only.
+Allowed range at the IC-9700 in MHz :: The limits are "RX from", "RX to", "TX from" and "TX to". Outside this range the proxy sets nothing and does not transmit. Change it only if your converter needs other frequencies.
+Save :: The program refuses invalid values and names the field. Changes apply from the next start of the proxy.
+Support the project :: At the very bottom is the Lightning address for voluntary donations, also as a QR code for the wallet on your phone. Feel free to add VarAC-Proxy as a note. "Open in wallet" works only if a Lightning wallet is set up on this computer.
+
+# The page "Log"
+Filter :: "All" shows every message of the proxy. "Start", "Connection", "QSY", "PTT" and "Errors" show only the messages about that.
+Open folder :: Opens the program folder. It holds the log file, proxy_config.ini and saved packages.
+Package for a bug report :: Saves the log, the settings and the check result in a ZIP file in the program folder. Nothing is sent.
 
 # Stop the proxy and close the window
 - "Stop proxy" switches the transmitter off first and waits for the radio to confirm it. VarAC is never closed from here.
@@ -64,6 +89,8 @@ Support the project :: At the very bottom is the Lightning address for voluntary
 # New version
 - The program looks for a new version on GitHub at its start and then every twelve hours, and shows it on the page "Operation". Betas appear only with the tick "Also offer pre-releases".
 - Click "Update now". If the proxy is running, it stops first. If VarAC is still connected, the program asks before that. It then downloads the version, checks it, installs it and restarts. Your settings stay, and the previous version is then in the folder _OLD.
+- "View on GitHub" shows what is new. "Later" hides the note until the next program start.
+- If the update does not work, the current version stays. To go back later, close the program and copy the content of the folder with the old version from _OLD into the program folder.
 - Nothing changes without your click. Switch the search off with "Look for updates at the start".
 
 # If something does not work
