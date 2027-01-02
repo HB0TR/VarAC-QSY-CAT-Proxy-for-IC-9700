@@ -24,7 +24,7 @@ Ein CAT/PTT-Proxy für Windows, für **VarAC + VARA SAT + Icom IC-9700** in eine
 - **Sichtbarer Zustand:** Log und Proxy-Fenster zeigen jetzt, ob die TX-Nachführung ON oder OFF ist, und ein falscher Wert führt zu einer Warnung.
 - **Auto-QSY beschrieben:** Das Format der VarAC-Datei `VarAC_auto_qsy_allowed_frequencies.conf` steht unter [Unbeaufsichtigtes Auto-QSY](#unbeaufsichtigtes-auto-qsy).
 
-> **Getestet:** Lutz hat am 1.1.2027 mit V5.07 bestätigt, dass die TX-Nachführung an seinem IC-9700 funktioniert, mit SAT-Tracking REV. Mach deinen ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
+> **Getestet:** Die TX-Nachführung funktioniert an der Station von Lutz mit einem IC-9700, bestätigt am 1.1.2027 mit V5.07, mit SAT-Tracking REV. Mach deinen ersten Test, ohne zu senden. Rückmeldungen sind in [Issue #2](https://github.com/HB0TR/VarAC-QSY-CAT-Proxy-for-IC-9700/issues/2) willkommen.
 
 ### Test am Funkgerät (mit V5.05)
 
@@ -97,7 +97,7 @@ QO-100-CAT-Einheiten RF/10 Hz
         |
         v
 +------------------------------------------------+
-| VarAC QSY-CAT Proxy V6.00                 |
+| VarAC QSY-CAT Proxy V6.00                       |
 |                                                |
 | CAT/QSY: TCP 127.0.0.1:9701                    |
 | PTT:     Hamlib-kompatibel TCP 127.0.0.1:4532  |
